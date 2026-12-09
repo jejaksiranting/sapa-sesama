@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SAPA Peduli — Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya</title>
 <meta name="description" content="SAPA Peduli adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation). Dari Kita untuk Sesama.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0072a8">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAPA Peduli">
 <style>
 :root{
   --biru:#00a3e0; --biru-gelap:#0072a8; --merah:#ed1c24; --merah-gelap:#c11119; --oranye:#f7941e; --hijau-logo:#8dc63f;
@@ -140,7 +146,9 @@ footer li{margin-bottom:6px}
       <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
         <button class="tombol tombol-merah" onclick="gulirKe('#daftar-campaign')">Mulai Berdonasi</button>
         <button class="tombol tombol-kerangka" onclick="tampilHalaman('galang')">Galang Dana</button>
+        <button id="tombolPasang" class="tombol tombol-kerangka sembunyi" onclick="pasangAplikasi()">Pasang Aplikasi</button>
       </div>
+      <p id="petunjukPasang" class="sembunyi" style="margin-top:12px;font-size:14px;opacity:.95"></p>
       <div class="statistik">
         <div class="stat"><b id="stat-terkumpul">Rp0</b><small>Dana terkumpul (contoh)</small></div>
         <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
@@ -475,6 +483,35 @@ function kirimGalang(){
 function renderProgram(){
   document.getElementById("gridProgram").innerHTML = PROGRAM.map(p=>`
     <div class="kotak"><h4>${p[0]}</h4><p>${p[1]}</p></div>`).join("");
+}
+
+/* ===== PWA: daftarkan service worker & tombol pasang aplikasi ===== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+let acaraPasang = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  acaraPasang = e;
+  document.getElementById("tombolPasang").classList.remove("sembunyi");
+});
+window.addEventListener("appinstalled", () => {
+  document.getElementById("tombolPasang").classList.add("sembunyi");
+  const p = document.getElementById("petunjukPasang");
+  p.textContent = "Aplikasi SAPA Peduli berhasil dipasang. Cek ikonnya di layar utama HP Anda.";
+  p.classList.remove("sembunyi");
+});
+function pasangAplikasi() {
+  if (acaraPasang) {
+    acaraPasang.prompt();
+    acaraPasang.userChoice.then(() => { acaraPasang = null; });
+  } else {
+    const p = document.getElementById("petunjukPasang");
+    p.textContent = "Cara memasang: buka menu browser (titik tiga / bagikan), lalu pilih \u201CTambahkan ke Layar Utama\u201D / \u201CInstall App\u201D.";
+    p.classList.remove("sembunyi");
+  }
 }
 
 renderKategori();
