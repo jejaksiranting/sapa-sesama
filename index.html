@@ -238,13 +238,24 @@ label{font-weight:600;font-size:14px;display:block;margin:14px 0 6px}
 .catatan{background:#fff8e6;border:1px solid #f2d98c;border-radius:10px;padding:12px 16px;font-size:14px;margin-top:16px}
 
 /* ===== Footer ===== */
-footer{background:#123243;color:#cde7ec;margin-top:20px}
+footer{background:#0b3049;color:#cde7ec;margin-top:20px}
 footer .kolom{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px;padding:40px 0 26px}
+@media(min-width:821px){footer .kolom{grid-template-columns:1.35fr .8fr 1.25fr 1fr;gap:34px}}
+footer .logo-kaki{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+footer .logo-kaki img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+footer .logo-kaki b{color:#fff;font-size:19px}
+footer a{color:#cde7ec;text-decoration:none}
+footer a:hover{color:#fff;text-decoration:underline}
+.sosmed-kaki{display:flex;gap:9px;margin-top:16px}
+.sosmed-kaki a{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;color:#cde7ec;background:transparent}
+.sosmed-kaki a:hover{border-color:#fff;color:#fff;text-decoration:none}
+.sosmed-kaki svg{width:18px;height:18px}
 footer h4{color:#fff;margin-bottom:10px}
 footer p,footer li{font-size:14px}
 footer ul{list-style:none}
 footer li{margin-bottom:6px}
-.bawah{border-top:1px solid rgba(255,255,255,.15);padding:16px 0;font-size:13px;text-align:center}
+.bawah{border-top:1px solid rgba(255,255,255,.15);padding:16px 0;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.bawah{justify-content:center;text-align:center}}
 .sembunyi{display:none!important}
 </style>
 </head>
@@ -506,29 +517,40 @@ footer li{margin-bottom:6px}
   <div class="bungkus">
     <div class="kolom">
       <div>
-        <h4>SAPA Sesama</h4>
+        <div class="logo-kaki"><img src="assets/logo.png" alt="Logo SAPA Sesama"><b>SAPA Sesama</b></div>
         <p>Platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation).</p>
         <p style="margin-top:8px;font-style:italic">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
+        <div class="sosmed-kaki">
+          <a href="https://www.instagram.com/yayasansapa" target="_blank" rel="noopener" aria-label="Instagram SAPA Sesama" title="Instagram Yayasan SAPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
+          <a href="https://www.tiktok.com/@yayasansapa" target="_blank" rel="noopener" aria-label="TikTok SAPA Sesama" title="TikTok Yayasan SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.9v3c-1.6 0-3-.5-4.1-1.3v6.6c0 3.4-2.4 5.8-5.7 5.8A5.6 5.6 0 0 1 5.3 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.5 2.5 1.6 0 2.7-1.1 2.7-2.9V3h3.1z"/></svg></a>
+          <a href="https://www.facebook.com/sahabatamal" target="_blank" rel="noopener" aria-label="Facebook SAPA Sesama" title="Facebook Yayasan SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4.5h-3c-2.2 0-4 1.8-4 4V11H7v3.5h3V21h3.5v-6.5h3l.5-3.5h-3.5V8.7c0-.4.3-.7.5-.7z"/></svg></a>
+          <a href="https://www.youtube.com/@jejaksirantingofficial" target="_blank" rel="noopener" aria-label="YouTube SAPA Sesama" title="YouTube Jejak Siranting Official"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a2.8 2.8 0 0 0-2-2C18.3 5.8 12 5.8 12 5.8s-6.3 0-8 .4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1.6 12 29 29 0 0 0 2 15.8a2.8 2.8 0 0 0 2 2c1.7.4 8 .4 8 .4s6.3 0 8-.4a2.8 2.8 0 0 0 2-2 29 29 0 0 0 .4-3.8 29 29 0 0 0-.4-3.8zM9.8 15.3V8.7L15.5 12l-5.7 3.3z"/></svg></a>
+          <a href="https://wa.me/6282111202220" target="_blank" rel="noopener" aria-label="WhatsApp Admin SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
+        </div>
       </div>
       <div>
         <h4>Jelajahi</h4>
         <ul>
           <li><a href="#" onclick="tampilHalaman('beranda');return false;">Beranda &amp; Campaign</a></li>
-          <li><a href="#" onclick="tampilHalaman('galang');return false;">Galang Dana</a></li>
+          <li><a href="#" onclick="tampilHalaman('galang');return false;">Pengajuan</a></li>
+          <li><a href="#" onclick="tampilHalaman('daftar');return false;">Daftar Galang Dana</a></li>
           <li><a href="#" onclick="tampilHalaman('tentang');return false;">Tentang Kami</a></li>
+          <li><a href="#" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#seksi-laporan'),80);return false;">Laporan</a></li>
         </ul>
       </div>
       <div>
         <h4>Kontak Yayasan</h4>
         <p>Jl. Kikisik No. 22, Kp. Cipanengah RT 001 RW 003, Desa Tawangbanteng, Kecamatan Sukaratu, Kabupaten Tasikmalaya, Jawa Barat 46415</p>
-        <p style="margin-top:8px">Admin SAPA — WhatsApp: 0821-1120-2220<br>Email: cs.sahabatamal@gmail.com</p>
+        <p style="margin-top:10px">Admin SAPA &mdash; WhatsApp: <a href="https://wa.me/6282111202220" target="_blank" rel="noopener">0821-1120-2220</a><br>Email: <a href="mailto:cs.sahabatamal@gmail.com">cs.sahabatamal@gmail.com</a></p>
       </div>
       <div>
         <h4>Legalitas</h4>
-        <p>Akta No. 90 (24 September 2020)<br>SK Kemenkumham AHU-0017181.AH.01.04.Tahun 2020</p>
+        <p>Akta Pendirian No. 90<br>(24 September 2020)</p>
+        <p style="margin-top:8px">SK Kemenkumham RI<br>AHU-0017181.AH.01.04.Tahun 2020</p>
+        <p style="margin-top:8px">Kedudukan: Kabupaten Tasikmalaya, Jawa Barat</p>
       </div>
     </div>
-    <div class="bawah">&copy; 2026 Yayasan Sahabat Amal Peduli Sesama Tasikmalaya &mdash; SAPA Sesama. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.</div>
+    <div class="bawah"><span>&copy; 2026 Yayasan Sahabat Amal Peduli Sesama Tasikmalaya &mdash; SAPA Sesama.</span><span>Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.</span></div>
   </div>
 </footer>
 
