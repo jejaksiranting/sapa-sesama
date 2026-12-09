@@ -102,7 +102,7 @@ nav.menu a:hover{color:var(--biru)}
 .banner-titik button.aktif{background:#fff;width:20px;border-radius:5px}
 @media(max-width:640px){.banner{aspect-ratio:16/10;height:auto;min-height:0}}
 /* ===== Menu ikon pintasan ===== */
-.menu-ikon{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:20px;background:linear-gradient(180deg,#ffffff,#f4fafd);border:1px solid #dcebf3;border-radius:18px;padding:18px 10px;box-shadow:0 4px 16px rgba(7,42,64,.07)}
+.menu-ikon{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:20px;background:linear-gradient(180deg,#ffffff,#f4fafd);border:1px solid #dcebf3;border-radius:18px;padding:18px 10px;box-shadow:0 4px 16px rgba(7,42,64,.07)}
 .menu-ikon button{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--teks);font-family:inherit;padding:4px 2px}
 .menu-ikon button:hover{color:var(--biru-gelap)}
 .menu-ikon button:active .ikon-bulat{transform:scale(.93)}
@@ -264,14 +264,15 @@ footer li{margin-bottom:6px}
     </div>
 
     <div class="menu-ikon">
-      <button onclick="tampilHalaman('galang')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#00a3e0,#0072a8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Galang Dana</button>
       <button onclick="gulirKe('#daftar-campaign')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#ff6b6b,#d81f26)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.3 12 21 12 21z" transform="scale(0.92) translate(1,0)"/></svg></span>Donasi</button>
       <button onclick="menuKategori('Kesehatan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#2fd48c,#129a5b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/></svg></span>Kesehatan</button>
       <button onclick="menuKategori('Pendidikan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#a06bff,#7b2ff7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 9l10 5 10-5-10-5zM6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg></span>Pendidikan</button>
       <button onclick="menuKategori('Bencana & Kemanusiaan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#ffb03a,#e07b00)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 14.5a4.6 4.6 0 0 1-.4-9.2 5.8 5.8 0 0 1 11.3 1.3 4 4 0 0 1-.9 7.9H7z"/><path d="M8.5 17.5l-1 2.2M13 17.5l-1 2.2M17.5 17.5l-1 2.2"/></svg></span>Bencana</button>
-      <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#33b5e8,#0e7fc4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.7-3.2 2.9-4.8 5.5-4.8s4.8 1.6 5.5 4.8M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 15.1c1.6.7 2.6 2.1 3 4.4"/></svg></span>Anak &amp; Yatim</button>
-      <button onclick="gulirKe('#seksi-laporan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#f06292,#c2185b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14.5 3v5H20M9 12.5h6M9 16.5h6"/></svg></span>Laporan</button>
-      <button onclick="tampilHalaman('tentang')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#5b7a8c,#33566b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/></svg></span>Tentang Kami</button>
+      <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#33b5e8,#0e7fc4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.7-3.2 2.9-4.8 5.5-4.8s4.8 1.6 5.5 4.8M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 15.1c1.6.7 2.6 2.1 3 4.4"/></svg></span>Santuni Yatim Piatu</button>
+      <button onclick="menuKategori('Peduli Lansia')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#f06292,#c2185b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="4.8" r="2.1"/><path d="M10 7.5V13l2.8 4.5M10 13l-2.6 5M10 9.8l3.2 1.8 1.2 5"/></svg></span>Peduli Lansia</button>
+      <button onclick="menuKategori('Difabel')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#26c6da,#00838f)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M13.5 6.8v4.7h4.8M13.5 9.3h-3.4v4.2"/><path d="M14.8 15.6a5.2 5.2 0 1 1-6.6-6.3"/></svg></span>Difabel</button>
+      <button onclick="menuKategori('Infrastruktur')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#90a4ae,#455a64)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21v-8M19 21v-8M3 12.5L12 5l9 7.5M9.5 21v-6M14.5 21v-6"/></svg></span>Fasilitas Umum</button>
+      <button onclick="gulirKe('#seksi-laporan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#7986cb,#3949ab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14.5 3v5H20M9 12.5h6M9 16.5h6"/></svg></span>Laporan</button>
     </div>
 
     <div class="statistik">
@@ -507,7 +508,7 @@ const NOMOR_WA_YAYASAN = "6282111202220";
 /* Client Key Midtrans (kunci publik, aman tampil di website) — dipakai pada Tahap 2 untuk pembayaran Snap per campaign. */
 const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
 
-const KATEGORI = ["Semua","Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur"];
+const KATEGORI = ["Semua","Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Peduli Lansia","Difabel","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur"];
 
 const CAMPAIGNS = [
  {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:0, sisaHari:90, darurat:true, warna:"linear-gradient(120deg,#0072a8,#00a3e0)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
