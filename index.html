@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAPA Peduli — Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya</title>
-<meta name="description" content="SAPA Peduli adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation). Dari Kita untuk Sesama.">
+<title>SAPA Sesama — Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya</title>
+<meta name="description" content="SAPA Sesama adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation). Dari Kita untuk Sesama.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0072a8">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SAPA Peduli">
+<meta name="apple-mobile-web-app-title" content="SAPA Sesama">
 <style>
 :root{
   --biru:#00a3e0; --biru-gelap:#0072a8; --merah:#ed1c24; --merah-gelap:#c11119; --oranye:#f7941e; --hijau-logo:#8dc63f;
@@ -141,7 +141,7 @@ footer li{margin-bottom:6px}
   <div class="hero">
     <div class="bungkus">
       <h1>Mari Peduli, Mari Berbagi.<br>Dari Kita untuk Sesama.</h1>
-      <p>SAPA Peduli adalah wadah donasi dan galang dana resmi <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> (SAPA Foundation). Setiap rupiah yang Anda titipkan kami salurkan untuk kesehatan, pendidikan, dan kemanusiaan.</p>
+      <p>SAPA Sesama adalah wadah donasi dan galang dana resmi <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> (SAPA Foundation). Setiap rupiah yang Anda titipkan kami salurkan untuk kesehatan, pendidikan, dan kemanusiaan.</p>
       <p class="slogan">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
       <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
         <button class="tombol tombol-merah" onclick="gulirKe('#daftar-campaign')">Mulai Berdonasi</button>
@@ -295,7 +295,7 @@ footer li{margin-bottom:6px}
   <div class="bungkus">
     <div class="kolom">
       <div>
-        <h4>SAPA Peduli</h4>
+        <h4>SAPA Sesama</h4>
         <p>Platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation).</p>
         <p style="margin-top:8px;font-style:italic">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
       </div>
@@ -317,7 +317,7 @@ footer li{margin-bottom:6px}
         <p>Akta No. 90 (24 September 2020)<br>SK Kemenkumham AHU-0017181.AH.01.04.Tahun 2020</p>
       </div>
     </div>
-    <div class="bawah">&copy; 2026 Yayasan Sahabat Amal Peduli Sesama Tasikmalaya &mdash; SAPA Peduli. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.</div>
+    <div class="bawah">&copy; 2026 Yayasan Sahabat Amal Peduli Sesama Tasikmalaya &mdash; SAPA Sesama. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.</div>
   </div>
 </footer>
 
@@ -454,7 +454,7 @@ function kirimDonasi(){
     status.innerHTML=`Terima kasih, ${nama}. Anda akan diarahkan ke halaman pembayaran Midtrans untuk campaign &ldquo;${campaignAktif.judul}&rdquo; sebesar <b>${rp(nominal)}</b>.`;
     window.open(TAUTAN_MIDTRANS,"_blank");
   } else if(NOMOR_WA_YAYASAN){
-    const teks=encodeURIComponent(`Assalamualaikum, saya ${nama} ingin berdonasi ${rp(nominal)} untuk campaign "${campaignAktif.judul}" di SAPA Peduli. Mohon info cara pembayarannya. Terima kasih.`);
+    const teks=encodeURIComponent(`Assalamualaikum, saya ${nama} ingin berdonasi ${rp(nominal)} untuk campaign "${campaignAktif.judul}" di SAPA Sesama. Mohon info cara pembayarannya. Terima kasih.`);
     status.textContent="Anda akan diarahkan ke WhatsApp pengurus untuk menyelesaikan donasi.";
     window.open(`https://wa.me/${NOMOR_WA_YAYASAN}?text=${teks}`,"_blank");
   } else {
@@ -472,7 +472,7 @@ function kirimGalang(){
     hasil.innerHTML="<b>Formulir belum lengkap.</b> Mohon isi semua kolom agar pengurus dapat memverifikasi pengajuan Anda.";
     return;
   }
-  const ringkas=`PENGAJUAN GALANG DANA — SAPA Peduli%0A%0AJudul: ${encodeURIComponent(judul)}%0AKategori: ${encodeURIComponent(kategori)}%0ATarget: Rp${Number(target).toLocaleString("id-ID")}%0APenggalang: ${encodeURIComponent(nama)}%0AWhatsApp: ${encodeURIComponent(wa)}%0A%0ACerita:%0A${encodeURIComponent(cerita)}`;
+  const ringkas=`PENGAJUAN GALANG DANA — SAPA Sesama%0A%0AJudul: ${encodeURIComponent(judul)}%0AKategori: ${encodeURIComponent(kategori)}%0ATarget: Rp${Number(target).toLocaleString("id-ID")}%0APenggalang: ${encodeURIComponent(nama)}%0AWhatsApp: ${encodeURIComponent(wa)}%0A%0ACerita:%0A${encodeURIComponent(cerita)}`;
   if(NOMOR_WA_YAYASAN){
     hasil.innerHTML="Pengajuan Anda siap dikirim. Anda akan diarahkan ke WhatsApp pengurus Yayasan SAPA.";
     window.open(`https://wa.me/${NOMOR_WA_YAYASAN}?text=${ringkas.replace(/%0A/g,"%0A")}`,"_blank");
@@ -502,7 +502,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 window.addEventListener("appinstalled", () => {
   document.getElementById("tombolPasang").classList.add("sembunyi");
   const p = document.getElementById("petunjukPasang");
-  p.textContent = "Aplikasi SAPA Peduli berhasil dipasang. Cek ikonnya di layar utama HP Anda.";
+  p.textContent = "Aplikasi SAPA Sesama berhasil dipasang. Cek ikonnya di layar utama HP Anda.";
   p.classList.remove("sembunyi");
 });
 function pasangAplikasi() {

@@ -1,4 +1,4 @@
-# SAPA Peduli — Website Donasi & Galang Dana Yayasan SAPA
+# SAPA Sesama — Website Donasi & Galang Dana Yayasan SAPA
 
 Website statis (Tahap 1) untuk Yayasan Sahabat Amal Peduli Sesama Tasikmalaya
 (SAPA Foundation), dengan struktur tampilan mengikuti platform galang dana
