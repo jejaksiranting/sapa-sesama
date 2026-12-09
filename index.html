@@ -48,6 +48,12 @@ nav.menu a:hover{color:var(--biru)}
 .hero p{margin:14px 0 22px;max-width:560px;font-size:17px;opacity:.95}
 .hero .slogan{font-style:italic;font-weight:600}
 .statistik{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}
+.hero-media{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 14px 34px rgba(0,40,66,.35);aspect-ratio:4/3;background:#0b5f86}
+.hero-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+.hero-slide.aktif{opacity:1}
+.hero-ket{position:absolute;left:12px;bottom:12px;background:rgba(7,42,64,.8);color:#fff;font-size:12.5px;padding:6px 12px;border-radius:16px;z-index:2}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-media{display:none}}
 .slider{position:relative;overflow:hidden;border-radius:16px;box-shadow:0 4px 18px rgba(7,42,64,.12);background:#fff}
 .slider-jalur{display:flex;transition:transform .6s ease}
 .slide{min-width:100%;display:grid;grid-template-columns:1fr 1.2fr;cursor:pointer}
@@ -153,7 +159,8 @@ footer li{margin-bottom:6px}
 <!-- ================= BERANDA ================= -->
 <main id="hal-beranda" class="halaman tampil">
   <div class="hero">
-    <div class="bungkus">
+    <div class="bungkus hero-grid">
+     <div class="hero-teks">
       <h1>Mari Peduli, Mari Berbagi.<br>Dari Kita untuk Sesama.</h1>
       <p>SAPA Sesama adalah wadah donasi dan galang dana resmi <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> (SAPA Foundation). Setiap rupiah yang Anda titipkan kami salurkan untuk kesehatan, pendidikan, dan kemanusiaan.</p>
       <p class="slogan">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
@@ -168,6 +175,14 @@ footer li{margin-bottom:6px}
         <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
         <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
       </div>
+     </div>
+     <div class="hero-media" aria-hidden="true">
+        <img class="hero-slide aktif" src="assets/wahyu.jpg" alt="">
+        <img class="hero-slide" src="assets/hero-rs.jpg" alt="">
+        <img class="hero-slide" src="assets/wahyu-keluarga.jpg" alt="">
+        <img class="hero-slide" src="assets/hero-rumah.jpg" alt="">
+        <span class="hero-ket">Dokumentasi Pendampingan SAPA</span>
+     </div>
     </div>
   </div>
 
@@ -567,6 +582,13 @@ function geserSlide(arah){
   slideAktif=(slideAktif+arah+n)%n; terapkanSlide();
 }
 function keSlide(i){ slideAktif=i; terapkanSlide(); }
+
+/* ===== Slide foto hero (khusus tampilan lebar/desktop) ===== */
+const heroSlides=document.querySelectorAll(".hero-slide");
+if(heroSlides.length>1){
+  let hi=0;
+  setInterval(()=>{ heroSlides[hi].classList.remove("aktif"); hi=(hi+1)%heroSlides.length; heroSlides[hi].classList.add("aktif"); },4000);
+}
 
 renderKategori();
 renderCampaign();
