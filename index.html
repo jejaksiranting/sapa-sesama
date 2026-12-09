@@ -75,12 +75,12 @@ nav.menu a:hover{color:var(--biru)}
 .banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(7,42,64,.16);aspect-ratio:21/8;min-height:240px;background:#0b5f86}
 .banner-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;cursor:pointer}
 .banner-slide.aktif{opacity:1}
-.banner-slide::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,40,64,.72) 0%,rgba(4,40,64,.35) 55%,rgba(4,40,64,0) 100%)}
-.banner-isi{position:absolute;left:26px;bottom:24px;right:26px;color:#fff;max-width:560px}
+.banner-slide::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,40,64,.38) 0%,rgba(4,40,64,0) 42%)}
+.banner-isi{position:absolute;left:18px;bottom:16px;color:#fff}
 .banner-isi h1{font-size:27px;line-height:1.25;margin:8px 0 6px}
 .banner-isi p{opacity:.95;margin-bottom:12px;font-size:15.5px}
 .banner-chip{background:var(--merah);color:#fff;font-size:12px;font-weight:700;padding:4px 11px;border-radius:14px;letter-spacing:.3px}
-.tombol-kecil{padding:8px 18px;font-size:14px;border-radius:22px}
+.tombol-kecil{padding:6px 14px;font-size:13px;border-radius:20px}
 .banner-titik{position:absolute;bottom:12px;right:16px;display:flex;gap:6px;z-index:3}
 .banner-titik button{width:8px;height:8px;border-radius:50%;border:none;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
 .banner-titik button.aktif{background:#fff;width:20px;border-radius:5px}
@@ -228,9 +228,6 @@ footer li{margin-bottom:6px}
     <div class="banner" id="bannerUtama">
       <div class="banner-slide aktif" style="background-image:url('assets/wahyu.jpg')" onclick="bukaCampaign(7)">
         <div class="banner-isi">
-          <span class="banner-chip">Campaign Mendesak</span>
-          <h1>Perjuangan Wahyu Belum Selesai</h1>
-          <p>Bantu Wahyu melanjutkan pengobatan dan mendapatkan kaki palsu.</p>
           <span class="tombol tombol-merah tombol-kecil">Selengkapnya</span>
         </div>
       </div>
