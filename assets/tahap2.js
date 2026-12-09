@@ -3,7 +3,7 @@
    Dimuat SETELAH script utama situs. Bila database belum aktif
    atau gagal dijangkau, situs tetap memakai data bawaan (Tahap 1).
    ============================================================ */
-const SUPABASE_URL = "https://ltnzgftbkhnxokbqyem.supabase.co";
+const SUPABASE_URL = "https://ltnzgftbhkhnxokbqyem.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
 const SNAP_AKTIF = false; // diaktifkan setelah Edge Functions + Server Key siap
 
