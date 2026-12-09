@@ -275,11 +275,7 @@ footer li{margin-bottom:6px}
       <button onclick="gulirKe('#seksi-laporan')"><span class="ikon-bulat" style="background:linear-gradient(135deg,#7986cb,#3949ab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14.5 3v5H20M9 12.5h6M9 16.5h6"/></svg></span>Laporan</button>
     </div>
 
-    <div class="statistik">
-      <div class="stat"><b id="stat-terkumpul">Rp0</b><small>Dana terkumpul (contoh)</small></div>
-      <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
-      <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
-    </div>
+
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
       <p id="petunjukPasang" class="sembunyi" style="font-size:14px;color:var(--abu)"></p>
     </div>
@@ -333,6 +329,12 @@ footer li{margin-bottom:6px}
     <div class="bungkus">
       <h2 class="judul-bagian">Laporan Penyaluran &amp; Kegiatan</h2>
       <p class="subjudul">Kabar terbaru penyaluran dan pendampingan Yayasan SAPA kepada penerima manfaat.</p>
+      <div class="statistik" style="margin-bottom:22px">
+        <div class="stat"><b id="stat-terkumpul">Rp0</b><small>Dana terkumpul (contoh)</small></div>
+        <div class="stat"><b id="stat-tersalurkan">Rp0</b><small>Dana tersalurkan (contoh)</small></div>
+        <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
+        <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
+      </div>
       <div class="laporan-jalur" id="jalurLaporan"></div>
     </div>
   </section>
@@ -505,6 +507,7 @@ footer li{margin-bottom:6px}
    ============================================================ */
 const TAUTAN_MIDTRANS = "https://app.midtrans.com/payment-links/donasi-sapa-sesama-xI0mBH8w";
 const NOMOR_WA_YAYASAN = "6282111202220";
+const DANA_TERSALURKAN = 0; // total dana yang sudah disalurkan yayasan (diperbarui manual lewat Juno)
 /* Client Key Midtrans (kunci publik, aman tampil di website) — dipakai pada Tahap 2 untuk pembayaran Snap per campaign. */
 const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
 
@@ -610,6 +613,7 @@ function renderCampaign(filterTeks=""){
   document.getElementById("stat-terkumpul").textContent = rp(CAMPAIGNS.reduce((a,c)=>a+c.terkumpul,0));
   document.getElementById("stat-campaign").textContent = CAMPAIGNS.length;
   document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
+  document.getElementById("stat-tersalurkan").textContent = rp(DANA_TERSALURKAN);
 }
 function cariCampaign(){
   const teks=document.getElementById("kotakCari").value;
