@@ -80,6 +80,7 @@ nav.menu a:hover{color:var(--biru)}
 .banner-isi h1{font-size:27px;line-height:1.25;margin:8px 0 6px}
 .banner-isi p{opacity:.95;margin-bottom:12px;font-size:15.5px}
 .banner-chip{background:var(--merah);color:#fff;font-size:12px;font-weight:700;padding:4px 11px;border-radius:14px;letter-spacing:.3px}
+.tombol-kecil{padding:8px 18px;font-size:14px;border-radius:22px}
 .banner-titik{position:absolute;bottom:12px;right:16px;display:flex;gap:6px;z-index:3}
 .banner-titik button{width:8px;height:8px;border-radius:50%;border:none;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
 .banner-titik button.aktif{background:#fff;width:20px;border-radius:5px}
@@ -230,26 +231,10 @@ footer li{margin-bottom:6px}
           <span class="banner-chip">Campaign Mendesak</span>
           <h1>Perjuangan Wahyu Belum Selesai</h1>
           <p>Bantu Wahyu melanjutkan pengobatan dan mendapatkan kaki palsu.</p>
-          <span class="tombol tombol-merah">Donasi Sekarang</span>
+          <span class="tombol tombol-merah tombol-kecil">Selengkapnya</span>
         </div>
       </div>
-      <div class="banner-slide" style="background-image:url('assets/hero-rs.jpg')" onclick="gulirKe('#daftar-campaign')">
-        <div class="banner-isi">
-          <span class="banner-chip">SAPA Sesama</span>
-          <h1>Mari Peduli, Mari Berbagi.<br>Dari Kita untuk Sesama.</h1>
-          <p>Wadah donasi resmi Yayasan Sahabat Amal Peduli Sesama Tasikmalaya.</p>
-          <span class="tombol tombol-merah">Lihat Campaign</span>
-        </div>
-      </div>
-      <div class="banner-slide" style="background-image:url('assets/wahyu-keluarga.jpg')" onclick="tampilHalaman('galang')">
-        <div class="banner-isi">
-          <span class="banner-chip">Galang Dana</span>
-          <h1>Ada yang Membutuhkan di Sekitarmu?</h1>
-          <p>Ajukan galang dana — pengajuanmu tercatat dan diverifikasi Admin SAPA.</p>
-          <span class="tombol tombol-merah">Ajukan Sekarang</span>
-        </div>
-      </div>
-      <div class="banner-titik" id="bannerTitik"></div>
+      <div class="banner-titik sembunyi" id="bannerTitik"></div>
     </div>
 
     <div class="menu-ikon">
@@ -701,7 +686,8 @@ function keSlide(i){ slideAktif=i; terapkanSlide(); }
 /* ===== Banner utama otomatis ===== */
 const bannerSlides=document.querySelectorAll(".banner-slide");
 const bannerTitik=document.getElementById("bannerTitik");
-if(bannerSlides.length){
+if(bannerSlides.length>1){
+  bannerTitik.classList.remove("sembunyi");
   bannerSlides.forEach((_,i)=>{
     const b=document.createElement("button");
     if(i===0)b.classList.add("aktif");
