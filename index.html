@@ -36,6 +36,9 @@ header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1
 .cari button{padding:8px 14px;border:none;background:var(--biru);color:#fff;border-radius:0 20px 20px 0;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:6px;font-size:13.5px}
 .cari button svg{width:15px;height:15px}
 header .tombol{padding:9px 18px;font-size:14px;white-space:nowrap;border-radius:22px}
+.tombol-kerangka-biru{background:#fff;color:var(--biru-gelap);border:1.5px solid var(--biru);cursor:pointer;font-weight:700}
+.tombol-kerangka-biru:hover{background:#e8f6fd}
+@media(max-width:640px){header .tombol{padding:7px 11px;font-size:12.5px}}
 @media(max-width:640px){
   .header-dalam{gap:9px;padding:4px 0}
   .logo{font-size:16px}
@@ -244,6 +247,7 @@ footer li{margin-bottom:6px}
       <a href="#" onclick="tampilHalaman('galang');return false;">Pengajuan</a>
       <a href="#" onclick="tampilHalaman('daftar');return false;">Daftar Galang Dana</a>
     </nav>
+    <button id="tombolPasang" class="tombol tombol-kerangka-biru sembunyi" onclick="pasangAplikasi()">Download Aplikasi</button>
   </div>
 </header>
 
@@ -276,7 +280,6 @@ footer li{margin-bottom:6px}
       <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
     </div>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
-      <button id="tombolPasang" class="tombol tombol-putih sembunyi" onclick="pasangAplikasi()">Pasang Aplikasi SAPA Sesama</button>
       <p id="petunjukPasang" class="sembunyi" style="font-size:14px;color:var(--abu)"></p>
     </div>
   </div>
