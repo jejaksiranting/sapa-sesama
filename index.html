@@ -48,6 +48,20 @@ nav.menu a:hover{color:var(--biru)}
 .hero p{margin:14px 0 22px;max-width:560px;font-size:17px;opacity:.95}
 .hero .slogan{font-style:italic;font-weight:600}
 .statistik{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.slider{position:relative;overflow:hidden;border-radius:16px;box-shadow:0 4px 18px rgba(7,42,64,.12);background:#fff}
+.slider-jalur{display:flex;transition:transform .6s ease}
+.slide{min-width:100%;display:grid;grid-template-columns:1fr 1.2fr;cursor:pointer}
+.slide .slide-foto{min-height:230px;background-size:cover;background-position:center;position:relative}
+.slide .lencana-darurat{position:absolute;top:12px;left:12px;background:var(--merah);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;letter-spacing:.4px}
+.slide .slide-isi{padding:22px}
+.slide .slide-isi h3{font-size:20px;line-height:1.35;margin:6px 0 8px}
+.slide .slide-isi .kategori-teks{color:var(--biru);font-size:13px;font-weight:600}
+.slider-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--biru-gelap);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:3}
+.slider-kiri{left:10px}.slider-kanan{right:10px}
+.slider-titik{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3}
+.slider-titik button{width:9px;height:9px;border-radius:50%;border:none;background:rgba(255,255,255,.65);cursor:pointer;padding:0}
+.slider-titik button.aktif{background:var(--merah)}
+@media(max-width:640px){.slide{grid-template-columns:1fr}.slide .slide-foto{min-height:170px}}
 .stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:var(--radius);padding:14px 20px;min-width:170px}
 .stat b{font-size:22px;display:block}
 .stat small{opacity:.9}
@@ -156,6 +170,19 @@ footer li{margin-bottom:6px}
       </div>
     </div>
   </div>
+
+  <section id="seksi-darurat" class="sembunyi">
+    <div class="bungkus">
+      <h2 class="judul-bagian" style="color:var(--merah)">Butuh Segera</h2>
+      <p class="subjudul">Campaign darurat yang paling mendesak untuk dibantu saat ini.</p>
+      <div class="slider" id="sliderDarurat">
+        <div class="slider-jalur" id="sliderJalur"></div>
+        <button class="slider-nav slider-kiri" onclick="geserSlide(-1)" aria-label="Sebelumnya">&#8249;</button>
+        <button class="slider-nav slider-kanan" onclick="geserSlide(1)" aria-label="Berikutnya">&#8250;</button>
+        <div class="slider-titik" id="sliderTitik"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="daftar-campaign">
     <div class="bungkus">
@@ -334,7 +361,7 @@ const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
 const KATEGORI = ["Semua","Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur"];
 
 const CAMPAIGNS = [
- {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:0, sisaHari:90, warna:"linear-gradient(120deg,#0072a8,#00a3e0)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
+ {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:0, sisaHari:90, darurat:true, warna:"linear-gradient(120deg,#0072a8,#00a3e0)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
   cerita:"Assalamu'alaikum warahmatullahi wabarakatuh. Halo #SahabatSAPA.\n\nAda perjuangan yang tidak selesai hanya karena satu operasi telah dilakukan. Begitulah perjalanan Wahyu. Sejak 2018, Relawan SAPA telah mendampingi pengobatan Wahyu yang sejak kecil berjuang dengan kondisi serius pada kakinya. Perjalanan itu melewati berbagai rumah sakit dan tindakan medis, hingga akhirnya Wahyu harus menjalani amputasi pada tahun 2025.\n\nKondisi Wahyu kini sedikit membaik. Namun perjuangan itu belum selesai. Setelah amputasi, Wahyu seharusnya tetap kontrol dan pemeriksaan lanjutan secara rutin. Karena keterbatasan ekonomi, akses pengobatannya kembali terhenti: ia baru dapat kontrol ke RSHS Bandung sebanyak 1 kali dan ke RSUD Kota Tasikmalaya sebanyak 2 kali; selebihnya hanya ke puskesmas terdekat.\n\nDokter puskesmas menyarankan kontrol rutin sekitar satu minggu sekali untuk fisioterapi, terapi okupasi, terapi cermin (mirror therapy), terapi sensorimotor, serta konseling atau dukungan psikologis. Kami khawatir, sebab di area bekas operasi amputasi kini muncul benjolan baru — benjolan yang sebelumnya sudah diinformasikan dokter RSHS Bandung agar senantiasa dipantau melalui kontrol.\n\nWahyu tinggal bersama ibunya yang sudah renta di rumah bantuan program RUTILAHU yang kini atapnya bocor, dapurnya dari bambu mulai kropos, dan belum memiliki toilet yang layak. Sang ibu berikhtiar berjualan keliling berjalan puluhan kilometer, menjual sapu lidi dan bakul buatannya sendiri — satu bakul dibuat 2-3 hari dan dijual hanya Rp25.000-Rp40.000, itu pun jarang terjual. Di rumah itu juga ada adik Wahyu yang masih duduk di bangku SMP.\n\nWahyu sendiri tidak ingin hanya menunggu bantuan. Ia berusaha mencari penghasilan sebisanya: kadang berjualan tisu, kadang menjadi pak ogah di sekitar penambangan pasir dekat rumahnya dengan penghasilan sekitar Rp30.000-Rp40.000 per hari, itu pun tidak setiap hari. Kehilangan kaki bukan berarti kehilangan keinginan untuk hidup — ia masih ingin membahagiakan ibunya, dan salah satu hal yang sampai hari ini belum dapat ia miliki adalah kaki palsu.\n\nDukungan yang diberikan akan diarahkan untuk operasional pengobatan, kebutuhan penunjang pengobatan, perjalanan dan kebutuhan selama proses kontrol, serta ikhtiar pengadaan kaki palsu bagi Wahyu, sesuai kebutuhan dan perkembangan pengobatannya.\n\nKami tidak ingin Wahyu berhenti berobat hanya karena keterbatasan. Mungkin bagi kita bantuan itu terasa kecil, tetapi bagi Wahyu itu dapat berarti satu kali perjalanan menuju rumah sakit, satu kali pemeriksaan, atau satu langkah menuju kehidupan yang lebih mandiri.\n\nWahyu sudah berjuang sejauh ini. Mari kita bantu agar langkah berikutnya tidak berhenti. Bagi Sahabat SAPA yang belum dapat berdonasi, membagikan campaign ini juga merupakan bentuk dukungan yang sangat berarti.\n\nMari Peduli, Mari Berbagi! Dari Kita untuk Sesama.",
   donatur:[]},
  /* Campaign contoh di bawah ini adalah contoh tampilan — ganti dengan campaign asli dari pengurus */
@@ -344,7 +371,7 @@ const CAMPAIGNS = [
  {id:2, judul:"Santunan & Perlengkapan Sekolah Anak Yatim", kategori:"Anak & Yatim", penggalang:"Relawan SAPA Tasikmalaya", target:15000000, terkumpul:9250000, sisaHari:14, warna:"linear-gradient(120deg,#e62129,#ff7a45)",
   cerita:"Menjelang tahun ajaran baru, puluhan anak yatim dan dhuafa di wilayah Tasikmalaya membutuhkan tas, buku, alat tulis, dan seragam sekolah.\n\nMelalui campaign ini, Yayasan SAPA mengajak para donatur untuk berbagi kebahagiaan: setiap paket perlengkapan sekolah akan diserahkan langsung kepada anak-anak dalam kegiatan santunan yang didokumentasikan.",
   donatur:[["Pak Haji A",500000,"Untuk anak-anak hebat."],["Hamba Allah",75000,"Semoga bermanfaat."]]},
- {id:3, judul:"Siaga Bencana: Paket Logistik untuk Korban Banjir & Longsor", kategori:"Bencana & Kemanusiaan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:18900000, sisaHari:30, warna:"linear-gradient(120deg,#0b7bab,#1faa6b)",
+ {id:3, judul:"Siaga Bencana: Paket Logistik untuk Korban Banjir & Longsor", kategori:"Bencana & Kemanusiaan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:18900000, sisaHari:30, darurat:true, warna:"linear-gradient(120deg,#0b7bab,#1faa6b)",
   cerita:"Musim hujan meningkatkan risiko banjir dan tanah longsor di Jawa Barat. Yayasan SAPA menyiapkan stok paket logistik darurat berisi sembako, selimut, perlengkapan kebersihan, dan kebutuhan bayi.\n\nDana siaga ini membuat relawan dapat bergerak cepat pada 24 jam pertama bencana tanpa menunggu penggalangan baru.",
   donatur:[["Komunitas Tasik Peduli",1000000,"Siaga untuk sesama."],["Hamba Allah",200000,"Semoga tidak ada bencana, tapi kita siap."]]},
  {id:4, judul:"Beasiswa & Bimbingan Belajar Anak Dhuafa", kategori:"Pendidikan", penggalang:"Yayasan SAPA", target:30000000, terkumpul:8400000, sisaHari:45, warna:"linear-gradient(120deg,#7b2ff7,#12b5e5)",
@@ -498,8 +525,52 @@ function pasangAplikasi() {
   }
 }
 
+/* ===== Slider campaign darurat (otomatis) ===== */
+let slideAktif=0, timerSlide=null;
+function renderSlider(){
+  const darurat=CAMPAIGNS.filter(c=>c.darurat);
+  const seksi=document.getElementById("seksi-darurat");
+  if(!darurat.length){ seksi.classList.add("sembunyi"); return; }
+  seksi.classList.remove("sembunyi");
+  document.getElementById("sliderJalur").innerHTML=darurat.map(c=>{
+    const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
+    const latar=c.foto?`background-image:url('${c.foto}')`:`background:${c.warna}`;
+    return `<div class="slide" onclick="bukaCampaign(${c.id})">
+      <div class="slide-foto" style="${latar}"><span class="lencana-darurat">DARURAT</span></div>
+      <div class="slide-isi">
+        <span class="kategori-teks">${c.kategori}</span>
+        <h3>${c.judul}</h3>
+        <div class="progres"><span style="width:${persen}%"></span></div>
+        <div class="meta"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${c.sisaHari} hari lagi</span></div>
+        <span class="tombol tombol-merah" style="margin-top:12px">Donasi Sekarang</span>
+      </div></div>`;
+  }).join("");
+  document.getElementById("sliderTitik").innerHTML=darurat.map((_,i)=>`<button class="${i===0?'aktif':''}" onclick="event.stopPropagation();keSlide(${i})" aria-label="Slide ${i+1}"></button>`).join("");
+  slideAktif=0; terapkanSlide();
+  clearInterval(timerSlide);
+  if(darurat.length>1){
+    const mulai=()=>{ clearInterval(timerSlide); timerSlide=setInterval(()=>geserSlide(1),5000); };
+    mulai();
+    const sl=document.getElementById("sliderDarurat");
+    sl.onmouseenter=()=>clearInterval(timerSlide);
+    sl.onmouseleave=mulai;
+    sl.ontouchstart=()=>clearInterval(timerSlide);
+    sl.ontouchend=mulai;
+  }
+}
+function terapkanSlide(){
+  document.getElementById("sliderJalur").style.transform=`translateX(-${slideAktif*100}%)`;
+  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===slideAktif));
+}
+function geserSlide(arah){
+  const n=CAMPAIGNS.filter(c=>c.darurat).length; if(!n) return;
+  slideAktif=(slideAktif+arah+n)%n; terapkanSlide();
+}
+function keSlide(i){ slideAktif=i; terapkanSlide(); }
+
 renderKategori();
 renderCampaign();
+renderSlider();
 renderProgram();
 </script>
 </body>
