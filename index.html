@@ -111,6 +111,16 @@ nav.menu a:hover{color:var(--biru)}
 .ikon-bulat svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 @media(max-width:820px){.menu-ikon{grid-template-columns:repeat(4,1fr);gap:14px 4px}}
 .verif{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--biru);color:#fff;font-size:10px;font-weight:700;vertical-align:-2px}
+/* ===== Program Prioritas (karosel kartu) ===== */
+.darurat-bingkai{position:relative;overflow:hidden}
+.darurat-jalur{display:flex;gap:16px;padding:4px 2px}
+.kartu-darurat{flex:0 0 calc((100% - 32px)/3)}
+@media(max-width:820px){
+  .kartu-darurat{flex-basis:100%}
+  .darurat-jalur .kartu{display:block}
+  .darurat-jalur .kartu .sampul{width:100%;min-width:0;height:150px;min-height:150px;font-size:15px;padding:12px}
+  .darurat-jalur .kartu .sampul .lencana{font-size:11px;top:10px;left:10px;padding:3px 9px}
+}
 /* ===== Daftar Galang Dana per kategori ===== */
 .katalog-baris{margin-top:30px}
 .katalog-baris h3{font-size:20px;color:var(--biru-gelap);display:flex;align-items:baseline;gap:10px}
@@ -283,14 +293,14 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-darurat" class="sembunyi">
     <div class="bungkus">
-      <h2 class="judul-bagian" style="color:var(--merah)">Butuh Segera</h2>
-      <p class="subjudul">Campaign darurat yang paling mendesak untuk dibantu saat ini.</p>
-      <div class="slider" id="sliderDarurat">
-        <div class="slider-jalur" id="sliderJalur"></div>
-        <button class="slider-nav slider-kiri" onclick="geserSlide(-1)" aria-label="Sebelumnya">&#8249;</button>
-        <button class="slider-nav slider-kanan" onclick="geserSlide(1)" aria-label="Berikutnya">&#8250;</button>
-        <div class="slider-titik" id="sliderTitik"></div>
+      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Prioritas</h2>
+      <p class="subjudul">Campaign pilihan yang saat ini menjadi prioritas Yayasan SAPA.</p>
+      <div class="darurat-bingkai" id="bingkaiDarurat">
+        <div class="darurat-jalur" id="daruratJalur"></div>
+        <button class="slider-nav slider-kiri" onclick="geserSlideD(-1)" aria-label="Sebelumnya">&#8249;</button>
+        <button class="slider-nav slider-kanan" onclick="geserSlideD(1)" aria-label="Berikutnya">&#8250;</button>
       </div>
+      <div class="slider-titik" id="sliderTitik" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -518,7 +528,7 @@ const CAMPAIGNS = [
   cerita:"Assalamu'alaikum warahmatullahi wabarakatuh. Halo #SahabatSAPA.\n\nAda perjuangan yang tidak selesai hanya karena satu operasi telah dilakukan. Begitulah perjalanan Wahyu. Sejak 2018, Relawan SAPA telah mendampingi pengobatan Wahyu yang sejak kecil berjuang dengan kondisi serius pada kakinya. Perjalanan itu melewati berbagai rumah sakit dan tindakan medis, hingga akhirnya Wahyu harus menjalani amputasi pada tahun 2025.\n\nKondisi Wahyu kini sedikit membaik. Namun perjuangan itu belum selesai. Setelah amputasi, Wahyu seharusnya tetap kontrol dan pemeriksaan lanjutan secara rutin. Karena keterbatasan ekonomi, akses pengobatannya kembali terhenti: ia baru dapat kontrol ke RSHS Bandung sebanyak 1 kali dan ke RSUD Kota Tasikmalaya sebanyak 2 kali; selebihnya hanya ke puskesmas terdekat.\n\nDokter puskesmas menyarankan kontrol rutin sekitar satu minggu sekali untuk fisioterapi, terapi okupasi, terapi cermin (mirror therapy), terapi sensorimotor, serta konseling atau dukungan psikologis. Kami khawatir, sebab di area bekas operasi amputasi kini muncul benjolan baru — benjolan yang sebelumnya sudah diinformasikan dokter RSHS Bandung agar senantiasa dipantau melalui kontrol.\n\nWahyu tinggal bersama ibunya yang sudah renta di rumah bantuan program RUTILAHU yang kini atapnya bocor, dapurnya dari bambu mulai kropos, dan belum memiliki toilet yang layak. Sang ibu berikhtiar berjualan keliling berjalan puluhan kilometer, menjual sapu lidi dan bakul buatannya sendiri — satu bakul dibuat 2-3 hari dan dijual hanya Rp25.000-Rp40.000, itu pun jarang terjual. Di rumah itu juga ada adik Wahyu yang masih duduk di bangku SMP.\n\nWahyu sendiri tidak ingin hanya menunggu bantuan. Ia berusaha mencari penghasilan sebisanya: kadang berjualan tisu, kadang menjadi pak ogah di sekitar penambangan pasir dekat rumahnya dengan penghasilan sekitar Rp30.000-Rp40.000 per hari, itu pun tidak setiap hari. Kehilangan kaki bukan berarti kehilangan keinginan untuk hidup — ia masih ingin membahagiakan ibunya, dan salah satu hal yang sampai hari ini belum dapat ia miliki adalah kaki palsu.\n\nDukungan yang diberikan akan diarahkan untuk operasional pengobatan, kebutuhan penunjang pengobatan, perjalanan dan kebutuhan selama proses kontrol, serta ikhtiar pengadaan kaki palsu bagi Wahyu, sesuai kebutuhan dan perkembangan pengobatannya.\n\nKami tidak ingin Wahyu berhenti berobat hanya karena keterbatasan. Mungkin bagi kita bantuan itu terasa kecil, tetapi bagi Wahyu itu dapat berarti satu kali perjalanan menuju rumah sakit, satu kali pemeriksaan, atau satu langkah menuju kehidupan yang lebih mandiri.\n\nWahyu sudah berjuang sejauh ini. Mari kita bantu agar langkah berikutnya tidak berhenti. Bagi Sahabat SAPA yang belum dapat berdonasi, membagikan campaign ini juga merupakan bentuk dukungan yang sangat berarti.\n\nMari Peduli, Mari Berbagi! Dari Kita untuk Sesama.",
   donatur:[]},
  /* Campaign contoh di bawah ini adalah contoh tampilan — ganti dengan campaign asli dari pengurus */
- {id:1, judul:"Bantu Biaya Pengobatan Warga Sukaratu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:25000000, terkumpul:13750000, sisaHari:21, warna:"linear-gradient(120deg,#0e9bd8,#12b5e5)",
+ {id:1, judul:"Bantu Biaya Pengobatan Warga Sukaratu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:25000000, terkumpul:13750000, sisaHari:21, darurat:true, warna:"linear-gradient(120deg,#0e9bd8,#12b5e5)",
   cerita:"Seorang warga Kecamatan Sukaratu membutuhkan bantuan biaya pengobatan dan kontrol rutin. Keluarga telah berupaya semaksimal mungkin, namun biaya yang besar membuat mereka membutuhkan uluran tangan kita bersama.\n\nDana yang terkumpul akan digunakan untuk biaya pengobatan, transportasi ke rumah sakit, dan kebutuhan pendukung selama masa perawatan. Setiap perkembangan akan dilaporkan secara berkala oleh pengurus Yayasan SAPA.",
   donatur:[["Hamba Allah",100000,"Semoga lekas sembuh."],["Keluarga Besar RST",250000,"Dari kita untuk sesama."],["Ibu R",50000,"Titip doa terbaik."]]},
  {id:2, judul:"Santunan & Perlengkapan Sekolah Anak Yatim", kategori:"Anak & Yatim", penggalang:"Relawan SAPA Tasikmalaya", target:15000000, terkumpul:9250000, sisaHari:14, warna:"linear-gradient(120deg,#e62129,#ff7a45)",
@@ -705,48 +715,51 @@ function pasangAplikasi() {
   }
 }
 
-/* ===== Slider campaign darurat (otomatis) ===== */
-let slideAktif=0, timerSlide=null;
+/* ===== Program Prioritas: karosel kartu, geser otomatis ===== */
+let idxD=0, timerD=null;
+function jumlahPrioritas(){ return CAMPAIGNS.filter(c=>c.darurat).length; }
 function renderSlider(){
   const darurat=CAMPAIGNS.filter(c=>c.darurat);
   const seksi=document.getElementById("seksi-darurat");
   if(!darurat.length){ seksi.classList.add("sembunyi"); return; }
   seksi.classList.remove("sembunyi");
-  document.getElementById("sliderJalur").innerHTML=darurat.map(c=>{
-    const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-    const latar=c.foto?`background-image:url('${c.foto}')`:`background:${c.warna}`;
-    return `<div class="slide" onclick="bukaCampaign(${c.id})">
-      <div class="slide-foto" style="${latar}"><span class="lencana-darurat">DARURAT</span></div>
-      <div class="slide-isi">
-        <span class="kategori-teks">${c.kategori}</span>
-        <h3>${c.judul}</h3>
-        <div class="progres"><span style="width:${persen}%"></span></div>
-        <div class="meta"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${c.sisaHari} hari lagi</span></div>
-        <span class="tombol tombol-merah" style="margin-top:12px">Donasi Sekarang</span>
-      </div></div>`;
-  }).join("");
-  document.getElementById("sliderTitik").innerHTML=darurat.map((_,i)=>`<button class="${i===0?'aktif':''}" onclick="event.stopPropagation();keSlide(${i})" aria-label="Slide ${i+1}"></button>`).join("");
-  slideAktif=0; terapkanSlide();
-  clearInterval(timerSlide);
+  const kartu=darurat.map(c=>kartuHTML(c).replace('class="kartu"','class="kartu kartu-darurat"')).join("");
+  document.getElementById("daruratJalur").innerHTML=kartu+kartu; /* duplikat untuk putaran mulus */
+  document.getElementById("sliderTitik").innerHTML=darurat.map((_,i)=>`<button class="${i===0?'aktif':''}" onclick="keSlideD(${i})" aria-label="Slide ${i+1}"></button>`).join("");
+  idxD=0; terapkanSlideD(false);
+  clearInterval(timerD);
   if(darurat.length>1){
-    const mulai=()=>{ clearInterval(timerSlide); timerSlide=setInterval(()=>geserSlide(1),5000); };
+    const mulai=()=>{ clearInterval(timerD); timerD=setInterval(()=>geserSlideD(1),4500); };
     mulai();
-    const sl=document.getElementById("sliderDarurat");
-    sl.onmouseenter=()=>clearInterval(timerSlide);
-    sl.onmouseleave=mulai;
-    sl.ontouchstart=()=>clearInterval(timerSlide);
-    sl.ontouchend=mulai;
+    const bk=document.getElementById("bingkaiDarurat");
+    bk.onmouseenter=()=>clearInterval(timerD);
+    bk.onmouseleave=mulai;
+    bk.ontouchstart=()=>clearInterval(timerD);
+    bk.ontouchend=mulai;
   }
 }
-function terapkanSlide(){
-  document.getElementById("sliderJalur").style.transform=`translateX(-${slideAktif*100}%)`;
-  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===slideAktif));
+function langkahD(){
+  const k=document.querySelector("#daruratJalur .kartu-darurat");
+  return k? k.offsetWidth+16 : 0;
 }
-function geserSlide(arah){
-  const n=CAMPAIGNS.filter(c=>c.darurat).length; if(!n) return;
-  slideAktif=(slideAktif+arah+n)%n; terapkanSlide();
+function terapkanSlideD(anim=true){
+  const j=document.getElementById("daruratJalur");
+  j.style.transition=anim? "transform .6s ease" : "none";
+  j.style.transform=`translateX(-${idxD*langkahD()}px)`;
+  const n=jumlahPrioritas();
+  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===((idxD%n)+n)%n));
 }
-function keSlide(i){ slideAktif=i; terapkanSlide(); }
+function geserSlideD(arah){
+  const n=jumlahPrioritas(); if(n<2) return;
+  idxD+=arah;
+  if(idxD>=n){ terapkanSlideD(true); setTimeout(()=>{ idxD=0; terapkanSlideD(false); },650); }
+  else if(idxD<0){ idxD=n-1; terapkanSlideD(true); }
+  else terapkanSlideD(true);
+  const n2=jumlahPrioritas();
+  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===((idxD%n2)+n2)%n2));
+}
+function keSlideD(i){ idxD=i; terapkanSlideD(true); }
+window.addEventListener("resize",()=>terapkanSlideD(false));
 
 /* ===== Banner utama otomatis ===== */
 const bannerSlides=document.querySelectorAll(".banner-slide");
