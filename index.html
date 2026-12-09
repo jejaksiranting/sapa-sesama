@@ -68,9 +68,74 @@ nav.menu a:hover{color:var(--biru)}
 .slider-titik button{width:9px;height:9px;border-radius:50%;border:none;background:rgba(255,255,255,.65);cursor:pointer;padding:0}
 .slider-titik button.aktif{background:var(--merah)}
 @media(max-width:640px){.slide{grid-template-columns:1fr}.slide .slide-foto{min-height:170px}}
-.stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:var(--radius);padding:14px 20px;min-width:170px}
-.stat b{font-size:22px;display:block}
-.stat small{opacity:.9}
+.stat{background:#fff;border:1px solid #dcebf3;border-radius:var(--radius);padding:14px 20px;min-width:170px;box-shadow:0 2px 10px rgba(7,42,64,.05);flex:1}
+.stat b{font-size:22px;display:block;color:var(--biru-gelap)}
+.stat small{color:var(--abu)}
+/* ===== Banner utama ===== */
+.banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(7,42,64,.16);aspect-ratio:21/8;min-height:240px;background:#0b5f86}
+.banner-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;cursor:pointer}
+.banner-slide.aktif{opacity:1}
+.banner-slide::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,40,64,.72) 0%,rgba(4,40,64,.35) 55%,rgba(4,40,64,0) 100%)}
+.banner-isi{position:absolute;left:26px;bottom:24px;right:26px;color:#fff;max-width:560px}
+.banner-isi h1{font-size:27px;line-height:1.25;margin:8px 0 6px}
+.banner-isi p{opacity:.95;margin-bottom:12px;font-size:15.5px}
+.banner-chip{background:var(--merah);color:#fff;font-size:12px;font-weight:700;padding:4px 11px;border-radius:14px;letter-spacing:.3px}
+.banner-titik{position:absolute;bottom:12px;right:16px;display:flex;gap:6px;z-index:3}
+.banner-titik button{width:8px;height:8px;border-radius:50%;border:none;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
+.banner-titik button.aktif{background:#fff;width:20px;border-radius:5px}
+@media(max-width:640px){.banner{aspect-ratio:auto;height:300px}.banner-isi h1{font-size:21px;left:18px;right:18px;bottom:18px}}
+/* ===== Menu ikon pintasan ===== */
+.menu-ikon{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:20px;background:#fff;border:1px solid #dcebf3;border-radius:16px;padding:16px 10px;box-shadow:0 2px 10px rgba(7,42,64,.05)}
+.menu-ikon button{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;color:var(--teks);font-family:inherit;padding:4px 2px}
+.menu-ikon button:hover{color:var(--biru-gelap)}
+.ikon-bulat{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.ikon-bulat svg{width:24px;height:24px}
+@media(max-width:820px){.menu-ikon{grid-template-columns:repeat(4,1fr);gap:14px 4px}}
+.verif{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--biru);color:#fff;font-size:10px;font-weight:700;vertical-align:-2px}
+.progres{height:8px;background:#e3eef5;border-radius:6px;overflow:hidden;margin:10px 0 8px}
+.progres span{display:block;height:100%;background:linear-gradient(90deg,var(--biru),#33b5e8);border-radius:6px}
+.meta{display:flex;justify-content:space-between;color:var(--abu);font-size:13.5px}
+.meta b{color:var(--teks)}
+/* ===== Slide darurat model kartu ===== */
+.slide{grid-template-columns:1fr;grid-template-rows:200px auto}
+.slide .slide-foto{min-height:200px}
+/* ===== Laporan penyaluran ===== */
+.laporan-jalur{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.laporan-kartu{min-width:320px;max-width:320px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(7,42,64,.09);scroll-snap-align:start;cursor:pointer}
+.laporan-kartu .lap-foto{height:180px;background-size:cover;background-position:center;position:relative}
+.laporan-kartu .lap-tgl{position:absolute;left:12px;bottom:12px;background:rgba(7,42,64,.82);color:#fff;font-size:12px;padding:4px 10px;border-radius:12px}
+.laporan-kartu .lap-isi{padding:16px}
+.laporan-kartu .lap-kat{color:var(--biru);font-size:13px;font-weight:600}
+.laporan-kartu h3{font-size:17px;margin:5px 0 7px;line-height:1.4}
+.laporan-kartu p{color:#3c4f5e;font-size:14px}
+.laporan-kartu .lap-link{color:var(--biru-gelap);font-weight:700;font-size:14px;margin-top:10px;display:inline-block}
+@media(max-width:640px){.laporan-kartu{min-width:82vw;max-width:82vw}}
+/* ===== Kartu profil yayasan ===== */
+.kartu-profil{background:#fff;border-radius:20px;box-shadow:0 4px 18px rgba(7,42,64,.09);padding:34px 26px;text-align:center;max-width:760px;margin:0 auto}
+.kartu-profil img{width:92px;height:92px;object-fit:contain}
+.kartu-profil h2{font-size:23px;margin:12px 0 8px;color:var(--biru-gelap)}
+.kartu-profil p{color:#3c4f5e;max-width:560px;margin:0 auto}
+.kartu-profil .slogan-profil{font-style:italic;font-weight:600;color:var(--biru-gelap);margin-top:12px}
+.sosmed{display:flex;gap:12px;justify-content:center;margin-top:20px}
+.sosmed a{width:46px;height:46px;border-radius:50%;border:1.5px solid #dcebf3;display:flex;align-items:center;justify-content:center;color:var(--biru-gelap);background:#fff}
+.sosmed a:hover{border-color:var(--biru);color:var(--biru)}
+.sosmed svg{width:22px;height:22px}
+/* ===== Navigasi bawah (HP) ===== */
+.nav-bawah{display:none}
+@media(max-width:820px){
+  .nav-bawah{display:flex;position:fixed;left:10px;right:10px;bottom:10px;background:#fff;border-radius:20px;box-shadow:0 8px 28px rgba(7,42,64,.22);z-index:60;padding:8px 6px;justify-content:space-around}
+  .nav-bawah button{background:none;border:none;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--abu);cursor:pointer;padding:6px 10px;border-radius:14px}
+  .nav-bawah button svg{width:22px;height:22px}
+  .nav-bawah button.aktif{color:var(--biru-gelap);background:#e8f6fd;font-weight:700}
+  body{padding-bottom:86px}
+  /* Kartu campaign model daftar di HP */
+  .grid{grid-template-columns:1fr}
+  .kartu{display:flex}
+  .kartu .sampul{width:118px;min-width:118px;height:auto;min-height:118px;font-size:0;padding:0}
+  .kartu .sampul .lencana{font-size:10px;top:6px;left:6px;padding:2px 7px}
+  .kartu .isi{flex:1;padding:12px 14px}
+  .kartu h3{font-size:15px}
+}
 
 /* ===== Bagian umum ===== */
 section{padding:42px 0}
@@ -158,31 +223,54 @@ footer li{margin-bottom:6px}
 
 <!-- ================= BERANDA ================= -->
 <main id="hal-beranda" class="halaman tampil">
-  <div class="hero">
-    <div class="bungkus hero-grid">
-     <div class="hero-teks">
-      <h1>Mari Peduli, Mari Berbagi.<br>Dari Kita untuk Sesama.</h1>
-      <p>SAPA Sesama adalah wadah donasi dan galang dana resmi <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> (SAPA Foundation). Setiap rupiah yang Anda titipkan kami salurkan untuk kesehatan, pendidikan, dan kemanusiaan.</p>
-      <p class="slogan">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
-      <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
-        <button class="tombol tombol-merah" onclick="gulirKe('#daftar-campaign')">Mulai Berdonasi</button>
-        <button class="tombol tombol-kerangka" onclick="tampilHalaman('galang')">Galang Dana</button>
-        <button id="tombolPasang" class="tombol tombol-kerangka sembunyi" onclick="pasangAplikasi()">Pasang Aplikasi</button>
+  <div class="bungkus" style="padding-top:16px">
+    <div class="banner" id="bannerUtama">
+      <div class="banner-slide aktif" style="background-image:url('assets/wahyu.jpg')" onclick="bukaCampaign(7)">
+        <div class="banner-isi">
+          <span class="banner-chip">Campaign Mendesak</span>
+          <h1>Perjuangan Wahyu Belum Selesai</h1>
+          <p>Bantu Wahyu melanjutkan pengobatan dan mendapatkan kaki palsu.</p>
+          <span class="tombol tombol-merah">Donasi Sekarang</span>
+        </div>
       </div>
-      <p id="petunjukPasang" class="sembunyi" style="margin-top:12px;font-size:14px;opacity:.95"></p>
-      <div class="statistik">
-        <div class="stat"><b id="stat-terkumpul">Rp0</b><small>Dana terkumpul (contoh)</small></div>
-        <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
-        <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
+      <div class="banner-slide" style="background-image:url('assets/hero-rs.jpg')" onclick="gulirKe('#daftar-campaign')">
+        <div class="banner-isi">
+          <span class="banner-chip">SAPA Sesama</span>
+          <h1>Mari Peduli, Mari Berbagi.<br>Dari Kita untuk Sesama.</h1>
+          <p>Wadah donasi resmi Yayasan Sahabat Amal Peduli Sesama Tasikmalaya.</p>
+          <span class="tombol tombol-merah">Lihat Campaign</span>
+        </div>
       </div>
-     </div>
-     <div class="hero-media" aria-hidden="true">
-        <img class="hero-slide aktif" src="assets/wahyu.jpg" alt="">
-        <img class="hero-slide" src="assets/hero-rs.jpg" alt="">
-        <img class="hero-slide" src="assets/wahyu-keluarga.jpg" alt="">
-        <img class="hero-slide" src="assets/hero-rumah.jpg" alt="">
-        <span class="hero-ket">Dokumentasi Pendampingan SAPA</span>
-     </div>
+      <div class="banner-slide" style="background-image:url('assets/wahyu-keluarga.jpg')" onclick="tampilHalaman('galang')">
+        <div class="banner-isi">
+          <span class="banner-chip">Galang Dana</span>
+          <h1>Ada yang Membutuhkan di Sekitarmu?</h1>
+          <p>Ajukan galang dana — pengajuanmu tercatat dan diverifikasi Admin SAPA.</p>
+          <span class="tombol tombol-merah">Ajukan Sekarang</span>
+        </div>
+      </div>
+      <div class="banner-titik" id="bannerTitik"></div>
+    </div>
+
+    <div class="menu-ikon">
+      <button onclick="tampilHalaman('galang')"><span class="ikon-bulat" style="background:#e8f6fd;color:#0072a8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>Galang Dana</button>
+      <button onclick="gulirKe('#daftar-campaign')"><span class="ikon-bulat" style="background:#fdecec;color:#d81f26"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.3 12 21 12 21z" transform="scale(0.92) translate(1,0)"/></svg></span>Donasi</button>
+      <button onclick="menuKategori('Kesehatan')"><span class="ikon-bulat" style="background:#e9f9f0;color:#1faa6b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16" stroke-linecap="round"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg></span>Kesehatan</button>
+      <button onclick="menuKategori('Pendidikan')"><span class="ikon-bulat" style="background:#f1eafd;color:#7b2ff7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 9l10 5 10-5-10-5zM6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg></span>Pendidikan</button>
+      <button onclick="menuKategori('Bencana & Kemanusiaan')"><span class="ikon-bulat" style="background:#fff4e0;color:#e07b00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 15.5a4.5 4.5 0 0 0-1.6-8.7 6 6 0 0 0-11.6 1.6A4 4 0 0 0 7 16.5M8 19v2M12 19v2M16 19v2"/></svg></span>Bencana</button>
+      <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat" style="background:#e8f6fd;color:#0072a8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.6-5 7-5s6.2 1.6 7 5"/></svg></span>Anak &amp; Yatim</button>
+      <button onclick="gulirKe('#seksi-laporan')"><span class="ikon-bulat" style="background:#fdecec;color:#d81f26"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></span>Laporan</button>
+      <button onclick="tampilHalaman('tentang')"><span class="ikon-bulat" style="background:#eef2f5;color:#3c4f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg></span>Tentang Kami</button>
+    </div>
+
+    <div class="statistik">
+      <div class="stat"><b id="stat-terkumpul">Rp0</b><small>Dana terkumpul (contoh)</small></div>
+      <div class="stat"><b id="stat-campaign">0</b><small>Campaign aktif</small></div>
+      <div class="stat"><b id="stat-donatur">0</b><small>Donatur bergabung (contoh)</small></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button id="tombolPasang" class="tombol tombol-putih sembunyi" onclick="pasangAplikasi()">Pasang Aplikasi SAPA Sesama</button>
+      <p id="petunjukPasang" class="sembunyi" style="font-size:14px;color:var(--abu)"></p>
     </div>
   </div>
 
@@ -227,6 +315,32 @@ footer li{margin-bottom:6px}
       <h2 class="judul-bagian">Bidang Program Yayasan SAPA</h2>
       <p class="subjudul">Sepuluh bidang kegiatan sesuai Anggaran Dasar Yayasan SAPA.</p>
       <div class="program" id="gridProgram"></div>
+    </div>
+  </section>
+
+  <section id="seksi-laporan">
+    <div class="bungkus">
+      <h2 class="judul-bagian">Laporan Penyaluran &amp; Kegiatan</h2>
+      <p class="subjudul">Kabar terbaru penyaluran dan pendampingan Yayasan SAPA kepada penerima manfaat.</p>
+      <div class="laporan-jalur" id="jalurLaporan"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bungkus">
+      <div class="kartu-profil">
+        <img src="assets/logo.png" alt="Logo Yayasan SAPA">
+        <h2>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</h2>
+        <p>Lembaga sosial kemanusiaan dan pendidikan yang menjembatani kebaikan Anda untuk masyarakat yang membutuhkan di Tasikmalaya dan sekitarnya. Berdiri resmi sejak 2020 dan berizin Kemenkumham RI.</p>
+        <p class="slogan-profil">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
+        <div class="sosmed">
+          <a href="#" onclick="return false" aria-label="Instagram SAPA Sesama" title="Instagram (tautan menyusul)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" onclick="return false" aria-label="TikTok SAPA Sesama" title="TikTok (tautan menyusul)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.9v3c-1.6 0-3-.5-4.1-1.3v6.6c0 3.4-2.4 5.8-5.7 5.8A5.6 5.6 0 0 1 5.3 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.5 2.5 1.6 0 2.7-1.1 2.7-2.9V3h3.1z"/></svg></a>
+          <a href="#" onclick="return false" aria-label="Facebook SAPA Sesama" title="Facebook (tautan menyusul)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4.5h-3c-2.2 0-4 1.8-4 4V11H7v3.5h3V21h3.5v-6.5h3l.5-3.5h-3.5V8.7c0-.4.3-.7.5-.7z"/></svg></a>
+          <a href="#" onclick="return false" aria-label="YouTube SAPA Sesama" title="YouTube (tautan menyusul)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a2.8 2.8 0 0 0-2-2C18.3 5.8 12 5.8 12 5.8s-6.3 0-8 .4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1.6 12 29 29 0 0 0 2 15.8a2.8 2.8 0 0 0 2 2c1.7.4 8 .4 8 .4s6.3 0 8-.4a2.8 2.8 0 0 0 2-2 29 29 0 0 0 .4-3.8 29 29 0 0 0-.4-3.8zM9.8 15.3V8.7L15.5 12l-5.7 3.3z"/></svg></a>
+          <a href="https://wa.me/6282111202220" target="_blank" rel="noopener" aria-label="WhatsApp Admin SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -420,6 +534,7 @@ let campaignAktif = null;
 function tampilHalaman(nama){
   document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("tampil"));
   document.getElementById("hal-"+nama).classList.add("tampil");
+  document.querySelectorAll(".nav-bawah button").forEach(b=>b.classList.toggle("aktif",b.dataset.hal===nama));
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:"smooth"}); }
@@ -440,10 +555,10 @@ function renderCampaign(filterTeks=""){
       <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
       <div class="isi">
         <h3>${c.judul}</h3>
-        <div class="penggalang">oleh <b>${c.penggalang}</b></div>
+        <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
         <div class="bar"><i style="width:${persen}%"></i></div>
         <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-        <div class="angka"><span>dari ${rp(c.target)}</span><span>${c.sisaHari} hari lagi</span></div>
+        <div class="angka"><span>${c.donatur.length} Donatur</span><span>${c.sisaHari} hari lagi</span></div>
       </div></article>`;
   }).join("");
   document.getElementById("stat-terkumpul").textContent = rp(CAMPAIGNS.reduce((a,c)=>a+c.terkumpul,0));
@@ -583,17 +698,66 @@ function geserSlide(arah){
 }
 function keSlide(i){ slideAktif=i; terapkanSlide(); }
 
-/* ===== Slide foto hero (khusus tampilan lebar/desktop) ===== */
-const heroSlides=document.querySelectorAll(".hero-slide");
-if(heroSlides.length>1){
-  let hi=0;
-  setInterval(()=>{ heroSlides[hi].classList.remove("aktif"); hi=(hi+1)%heroSlides.length; heroSlides[hi].classList.add("aktif"); },4000);
+/* ===== Banner utama otomatis ===== */
+const bannerSlides=document.querySelectorAll(".banner-slide");
+const bannerTitik=document.getElementById("bannerTitik");
+if(bannerSlides.length){
+  bannerSlides.forEach((_,i)=>{
+    const b=document.createElement("button");
+    if(i===0)b.classList.add("aktif");
+    b.setAttribute("aria-label","Banner "+(i+1));
+    b.onclick=e=>{ e.stopPropagation(); keBanner(i); };
+    bannerTitik.appendChild(b);
+  });
+  let bi=0;
+  window.keBanner=i=>{
+    bannerSlides[bi].classList.remove("aktif");
+    bannerTitik.children[bi].classList.remove("aktif");
+    bi=i;
+    bannerSlides[bi].classList.add("aktif");
+    bannerTitik.children[bi].classList.add("aktif");
+  };
+  setInterval(()=>keBanner((bi+1)%bannerSlides.length),5000);
+}
+function menuKategori(k){
+  tampilHalaman('beranda');
+  pilihKategori(k);
+  gulirKe('#daftar-campaign');
+}
+
+/* ===== Laporan penyaluran & kegiatan ===== */
+const LAPORAN=[
+ {judul:"Pendampingan Pengobatan Wahyu Terus Berlanjut", kategori:"Pendampingan Kesehatan", tanggal:"Des 2026", foto:"assets/hero-rs.jpg", campaign:7,
+  ringkas:"Relawan SAPA terus mendampingi Wahyu — pasien yang kami dampingi sejak 2018 — menjalani masa pemulihan pasca-amputasi 2025, termasuk kontrol ke RSHS Bandung dan RSUD Kota Tasikmalaya."},
+ {judul:"Menengok Kondisi Wahyu dan Keluarga di Rumah", kategori:"Kunjungan & Asesmen", tanggal:"Des 2026", foto:"assets/hero-rumah.jpg", campaign:7,
+  ringkas:"Tim SAPA mengunjungi rumah Wahyu yang ia tinggali bersama ibunda tercinta — rumah bantuan RUTILAHU yang kini membutuhkan perhatian — untuk memetakan kebutuhan pengobatan dan kaki palsu."},
+ {judul:"Bersama Ibu Wahyu: Penyerahan Dukungan", kategori:"Penyaluran Bantuan", tanggal:"Nov 2026", foto:"assets/wahyu-keluarga.jpg", campaign:7,
+  ringkas:"Dukungan para donatur diserahkan dan didokumentasikan bersama keluarga Wahyu sebagai bentuk pertanggungjawaban SAPA kepada para donatur."}
+];
+function renderLaporan(){
+  document.getElementById("jalurLaporan").innerHTML=LAPORAN.map(l=>`
+   <article class="laporan-kartu" onclick="bukaCampaign(${l.campaign})">
+     <div class="lap-foto" style="background-image:url('${l.foto}')"><span class="lap-tgl">${l.tanggal}</span></div>
+     <div class="lap-isi">
+       <span class="lap-kat">${l.kategori}</span>
+       <h3>${l.judul}</h3>
+       <p>${l.ringkas}</p>
+       <span class="lap-link">Lihat Campaign &rarr;</span>
+     </div>
+   </article>`).join("");
 }
 
 renderKategori();
 renderCampaign();
 renderSlider();
+renderLaporan();
 renderProgram();
 </script>
+<nav class="nav-bawah">
+  <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
+  <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-campaign'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
+  <button data-hal="galang" onclick="tampilHalaman('galang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Galang Dana</button>
+  <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
+</nav>
 </body>
 </html>
