@@ -239,37 +239,20 @@ footer li{margin-bottom:6px}
   <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:760px">
     <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
     <h2 class="judul-bagian">Galang Dana Baru</h2>
-    <p class="subjudul">Isi formulir ini untuk mengajukan campaign. Pengajuan akan masuk ke WhatsApp pengurus Yayasan SAPA untuk diverifikasi sebelum ditayangkan — sama seperti proses kurasi di platform galang dana pada umumnya.</p>
+    <p class="subjudul">Ajukan campaign melalui formulir resmi SAPA Sesama. Setiap pengajuan tercatat otomatis dan akan diverifikasi oleh Admin SAPA sebelum ditayangkan — sama seperti proses kurasi di platform galang dana pada umumnya.</p>
     <div class="kotak-putih" style="margin-top:0">
-      <label for="gJudul">Judul campaign</label>
-      <input id="gJudul" type="text" placeholder="Contoh: Bantu Biaya Operasi Pak Dedi">
-      <label for="gKategori">Kategori</label>
-      <select id="gKategori"></select>
-      <label for="gTarget">Target dana (Rp)</label>
-      <input id="gTarget" type="number" min="100000" step="10000" placeholder="Contoh: 25000000">
-      <label for="gNama">Nama penggalang dana</label>
-      <input id="gNama" type="text" placeholder="Nama lengkap Anda / lembaga">
-      <label for="gWa">Nomor WhatsApp penggalang dana</label>
-      <input id="gWa" type="tel" placeholder="08xxxxxxxxxx">
-      <label for="gCerita">Cerita dan latar belakang</label>
-      <textarea id="gCerita" rows="6" placeholder="Ceritakan siapa yang dibantu, apa kebutuhannya, dan bagaimana dana akan digunakan..."></textarea>
-
-      <h3 style="margin-top:24px">Dokumentasi &amp; Berkas Pendukung <span style="color:var(--abu);font-weight:400;font-size:13px">(opsional, mempercepat verifikasi)</span></h3>
-      <label for="gFotoKondisi">Foto kondisi penerima manfaat — minimal 5 foto bila melampirkan</label>
-      <input id="gFotoKondisi" type="file" accept="image/*" multiple>
-      <p style="font-size:13px;color:var(--abu);margin-top:4px">Foto keadaan penerima manfaat saat ini, tempat tinggal, dan kondisi yang membutuhkan bantuan.</p>
-      <label for="gKK">Kartu Keluarga (KK)</label>
-      <input id="gKK" type="file" accept="image/*,.pdf">
-      <label for="gKTP">KTP penggalang dana / penerima manfaat</label>
-      <input id="gKTP" type="file" accept="image/*,.pdf">
-      <label for="gMedis">Surat rujukan / hasil pemeriksaan <span style="color:var(--abu);font-weight:400">(khusus kategori kesehatan)</span></label>
-      <input id="gMedis" type="file" accept="image/*,.pdf">
-      <label for="gSKTM">SKTM (Surat Keterangan Tidak Mampu)</label>
-      <input id="gSKTM" type="file" accept="image/*,.pdf">
-      <p style="font-size:13px;color:var(--abu);margin-top:10px">Catatan: berkas tidak terkirim lewat website. Setelah tombol di bawah ditekan, WhatsApp akan terbuka — <b>lampirkan berkas-berkas tersebut di dalam chat WhatsApp</b> kepada Admin SAPA. Nama berkas yang Anda pilih akan tercatat otomatis dalam pesan pengajuan.</p>
-
-      <button class="tombol tombol-biru" style="width:100%;margin-top:20px" onclick="kirimGalang()">Kirim Pengajuan via WhatsApp</button>
-      <div id="gHasil" class="catatan sembunyi"></div>
+      <h3 style="margin-bottom:8px">Yang perlu disiapkan</h3>
+      <ul style="color:#3c4f5e;padding-left:20px;display:grid;gap:6px">
+        <li>Judul campaign, kategori, dan target dana</li>
+        <li>Cerita dan latar belakang penerima manfaat</li>
+        <li>Foto kondisi penerima manfaat (minimal 5 foto)</li>
+        <li>Kartu Keluarga (KK) dan KTP</li>
+        <li>Surat rujukan / hasil pemeriksaan (khusus kategori kesehatan)</li>
+        <li>SKTM (Surat Keterangan Tidak Mampu) bila ada</li>
+      </ul>
+      <p style="color:var(--abu);font-size:14px;margin-top:10px">Berkas bersifat opsional, namun melengkapinya mempercepat proses verifikasi. Untuk mengunggah berkas, formulir akan meminta Anda masuk dengan akun Google.</p>
+      <a class="tombol tombol-merah" style="display:block;text-align:center;margin-top:18px;font-size:17px;padding:14px" href="https://docs.google.com/forms/d/e/1FAIpQLSeBlN0GXe0OrAAqFTp3cbrOtB2dc_zyv0BFyk6lHVcWk8hktA/viewform?usp=header" target="_blank" rel="noopener">Ajukan Sekarang</a>
+      <p style="color:var(--abu);font-size:14px;margin-top:12px;text-align:center">Ada kendala mengisi formulir? Hubungi Admin SAPA melalui WhatsApp di bawah ini.</p>
     </div>
   </div>
 </main>
@@ -402,8 +385,6 @@ function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollInt
 function renderKategori(){
   const w=document.getElementById("daftarKategori");
   w.innerHTML = KATEGORI.map(k=>`<button class="${k===kategoriAktif?'aktif':''}" onclick="pilihKategori('${k}')">${k}</button>`).join("");
-  const sel=document.getElementById("gKategori");
-  sel.innerHTML = KATEGORI.slice(1).map(k=>`<option>${k}</option>`).join("");
 }
 function pilihKategori(k){ kategoriAktif=k; renderKategori(); renderCampaign(); }
 
@@ -482,45 +463,6 @@ function kirimDonasi(){
   }
 }
 
-function kirimGalang(){
-  const ambil=id=>document.getElementById(id).value.trim();
-  const judul=ambil("gJudul"), kategori=ambil("gKategori"), target=ambil("gTarget"),
-        nama=ambil("gNama"), wa=ambil("gWa"), cerita=ambil("gCerita");
-  const hasil=document.getElementById("gHasil");
-  hasil.classList.remove("sembunyi");
-  if(!judul||!target||!nama||!wa||!cerita){
-    hasil.innerHTML="<b>Formulir belum lengkap.</b> Mohon isi semua kolom agar pengurus dapat memverifikasi pengajuan Anda.";
-    return;
-  }
-  const namaBerkas=id=>{ const f=document.getElementById(id).files; return f&&f.length?[...f].map(x=>x.name):[]; };
-  const fotoKondisi=namaBerkas("gFotoKondisi");
-  if(fotoKondisi.length>0 && fotoKondisi.length<5){
-    hasil.innerHTML=`<b>Foto kondisi baru ${fotoKondisi.length}.</b> Bila melampirkan dokumentasi kondisi, mohon lengkapi menjadi minimal 5 foto — atau kosongkan sekalian bila belum siap, berkas dapat menyusul lewat WhatsApp.`;
-    return;
-  }
-  const berkas=[
-    ["Foto kondisi penerima manfaat", fotoKondisi],
-    ["Kartu Keluarga (KK)", namaBerkas("gKK")],
-    ["KTP", namaBerkas("gKTP")],
-    ["Surat rujukan / hasil pemeriksaan", namaBerkas("gMedis")],
-    ["SKTM", namaBerkas("gSKTM")]
-  ];
-  const adaBerkas=berkas.some(b=>b[1].length>0);
-  const daftarBerkas=berkas.filter(b=>b[1].length>0)
-    .map(b=>`- ${b[0]}: ${b[1].join(", ")}`).join("\n");
-  const teksBerkas=adaBerkas
-    ? `\n\nBerkas yang akan saya lampirkan di chat ini:\n${daftarBerkas}`
-    : `\n\nBerkas pendukung: belum dilampirkan (akan menyusul bila diperlukan).`;
-  const ringkas=`PENGAJUAN GALANG DANA — SAPA Sesama\n\nJudul: ${judul}\nKategori: ${kategori}\nTarget: Rp${Number(target).toLocaleString("id-ID")}\nPenggalang: ${nama}\nWhatsApp: ${wa}\n\nCerita:\n${cerita}${teksBerkas}`;
-  if(NOMOR_WA_YAYASAN){
-    hasil.innerHTML="Pengajuan Anda siap dikirim. Anda akan diarahkan ke WhatsApp Admin SAPA." +
-      (adaBerkas?"<br><b>Penting:</b> jangan lupa lampirkan berkas yang tadi Anda pilih di dalam chat WhatsApp tersebut, agar pengajuan dapat diverifikasi.":"");
-    window.open(`https://wa.me/${NOMOR_WA_YAYASAN}?text=${encodeURIComponent(ringkas)}`,"_blank");
-  } else {
-    hasil.innerHTML="<b>Pengajuan Anda sudah tersusun.</b> Nomor WhatsApp pengurus belum dipasang di website, jadi untuk sementara salin ringkasan berikut dan kirimkan ke pengurus Yayasan SAPA:<br><br>" +
-      ringkas.replace(/\n/g,"<br>");
-  }
-}
 
 function renderProgram(){
   document.getElementById("gridProgram").innerHTML = PROGRAM.map(p=>`
