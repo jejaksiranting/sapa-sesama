@@ -164,7 +164,7 @@ footer li{margin-bottom:6px}
       <div class="kategori" id="daftarKategori"></div>
       <div class="grid" id="gridCampaign"></div>
       <p id="hasilKosong" class="sembunyi" style="color:var(--abu)">Tidak ada campaign pada kategori ini.</p>
-      <div class="catatan"><b>Catatan:</b> Campaign pada versi pertama ini adalah <b>contoh tampilan</b>. Campaign asli Yayasan SAPA akan ditayangkan oleh pengurus setelah melalui proses verifikasi.</div>
+      <div class="catatan"><b>Catatan:</b> Campaign <b>Perjuangan Wahyu</b> adalah campaign resmi Yayasan SAPA yang sedang berjalan. Sebagian campaign lain pada halaman ini masih berupa <b>contoh tampilan</b> dan akan diganti campaign asli setelah melalui proses verifikasi pengurus.</div>
     </div>
   </section>
 
@@ -199,6 +199,7 @@ footer li{margin-bottom:6px}
         <div class="kotak-putih">
           <h2 style="margin-bottom:8px">Cerita Campaign</h2>
           <p id="dCerita" style="white-space:pre-line;color:#3c4f5e"></p>
+          <div id="dGaleri" style="margin-top:16px"></div>
         </div>
         <div class="kotak-putih">
           <h2 style="margin-bottom:6px">Donatur Terbaru</h2>
@@ -336,8 +337,11 @@ const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
 
 const KATEGORI = ["Semua","Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur"];
 
-/* Campaign contoh — ganti dengan campaign asli dari pengurus */
 const CAMPAIGNS = [
+ {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:0, sisaHari:90, warna:"linear-gradient(120deg,#0072a8,#00a3e0)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
+  cerita:"Assalamu'alaikum warahmatullahi wabarakatuh. Halo #SahabatSAPA.\n\nAda perjuangan yang tidak selesai hanya karena satu operasi telah dilakukan. Begitulah perjalanan Wahyu. Sejak 2018, Relawan SAPA telah mendampingi pengobatan Wahyu yang sejak kecil berjuang dengan kondisi serius pada kakinya. Perjalanan itu melewati berbagai rumah sakit dan tindakan medis, hingga akhirnya Wahyu harus menjalani amputasi pada tahun 2025.\n\nKondisi Wahyu kini sedikit membaik. Namun perjuangan itu belum selesai. Setelah amputasi, Wahyu seharusnya tetap kontrol dan pemeriksaan lanjutan secara rutin. Karena keterbatasan ekonomi, akses pengobatannya kembali terhenti: ia baru dapat kontrol ke RSHS Bandung sebanyak 1 kali dan ke RSUD Kota Tasikmalaya sebanyak 2 kali; selebihnya hanya ke puskesmas terdekat.\n\nDokter puskesmas menyarankan kontrol rutin sekitar satu minggu sekali untuk fisioterapi, terapi okupasi, terapi cermin (mirror therapy), terapi sensorimotor, serta konseling atau dukungan psikologis. Kami khawatir, sebab di area bekas operasi amputasi kini muncul benjolan baru — benjolan yang sebelumnya sudah diinformasikan dokter RSHS Bandung agar senantiasa dipantau melalui kontrol.\n\nWahyu tinggal bersama ibunya yang sudah renta di rumah bantuan program RUTILAHU yang kini atapnya bocor, dapurnya dari bambu mulai kropos, dan belum memiliki toilet yang layak. Sang ibu berikhtiar berjualan keliling berjalan puluhan kilometer, menjual sapu lidi dan bakul buatannya sendiri — satu bakul dibuat 2-3 hari dan dijual hanya Rp25.000-Rp40.000, itu pun jarang terjual. Di rumah itu juga ada adik Wahyu yang masih duduk di bangku SMP.\n\nWahyu sendiri tidak ingin hanya menunggu bantuan. Ia berusaha mencari penghasilan sebisanya: kadang berjualan tisu, kadang menjadi pak ogah di sekitar penambangan pasir dekat rumahnya dengan penghasilan sekitar Rp30.000-Rp40.000 per hari, itu pun tidak setiap hari. Kehilangan kaki bukan berarti kehilangan keinginan untuk hidup — ia masih ingin membahagiakan ibunya, dan salah satu hal yang sampai hari ini belum dapat ia miliki adalah kaki palsu.\n\nDukungan yang diberikan akan diarahkan untuk operasional pengobatan, kebutuhan penunjang pengobatan, perjalanan dan kebutuhan selama proses kontrol, serta ikhtiar pengadaan kaki palsu bagi Wahyu, sesuai kebutuhan dan perkembangan pengobatannya.\n\nKami tidak ingin Wahyu berhenti berobat hanya karena keterbatasan. Mungkin bagi kita bantuan itu terasa kecil, tetapi bagi Wahyu itu dapat berarti satu kali perjalanan menuju rumah sakit, satu kali pemeriksaan, atau satu langkah menuju kehidupan yang lebih mandiri.\n\nWahyu sudah berjuang sejauh ini. Mari kita bantu agar langkah berikutnya tidak berhenti. Bagi Sahabat SAPA yang belum dapat berdonasi, membagikan campaign ini juga merupakan bentuk dukungan yang sangat berarti.\n\nMari Peduli, Mari Berbagi! Dari Kita untuk Sesama.",
+  donatur:[]},
+ /* Campaign contoh di bawah ini adalah contoh tampilan — ganti dengan campaign asli dari pengurus */
  {id:1, judul:"Bantu Biaya Pengobatan Warga Sukaratu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:25000000, terkumpul:13750000, sisaHari:21, warna:"linear-gradient(120deg,#0e9bd8,#12b5e5)",
   cerita:"Seorang warga Kecamatan Sukaratu membutuhkan bantuan biaya pengobatan dan kontrol rutin. Keluarga telah berupaya semaksimal mungkin, namun biaya yang besar membuat mereka membutuhkan uluran tangan kita bersama.\n\nDana yang terkumpul akan digunakan untuk biaya pengobatan, transportasi ke rumah sakit, dan kebutuhan pendukung selama masa perawatan. Setiap perkembangan akan dilaporkan secara berkala oleh pengurus Yayasan SAPA.",
   donatur:[["Hamba Allah",100000,"Semoga lekas sembuh."],["Keluarga Besar RST",250000,"Dari kita untuk sesama."],["Ibu R",50000,"Titip doa terbaik."]]},
@@ -397,7 +401,7 @@ function renderCampaign(filterTeks=""){
   grid.innerHTML = daftar.map(c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
     return `<article class="kartu" onclick="bukaCampaign(${c.id})">
-      <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.judul}</div>
+      <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
       <div class="isi">
         <h3>${c.judul}</h3>
         <div class="penggalang">oleh <b>${c.penggalang}</b></div>
@@ -418,8 +422,11 @@ function cariCampaign(){
 function bukaCampaign(id){
   campaignAktif = CAMPAIGNS.find(c=>c.id===id);
   const c=campaignAktif, persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-  document.getElementById("dSampul").style.background=c.warna;
-  document.getElementById("dSampul").textContent=c.judul;
+  const sampul=document.getElementById("dSampul");
+  sampul.style.background=c.warna;
+  if(c.foto){ sampul.innerHTML=`<img src="${c.foto}" alt="${c.judul}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`; }
+  else { sampul.textContent=c.judul; }
+  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" style="width:100%;border-radius:10px;margin-top:10px">`).join(""):"";
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("dPenggalang").textContent=c.penggalang;
@@ -429,9 +436,9 @@ function bukaCampaign(id){
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=c.sisaHari+" hari lagi";
   document.getElementById("dCerita").textContent=c.cerita;
-  document.getElementById("dDonatur").innerHTML=c.donatur.map(d=>`
+  document.getElementById("dDonatur").innerHTML=c.donatur.length?c.donatur.map(d=>`
     <div class="donatur"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
-    <div><b>${d[0]}</b> &middot; ${rp(d[1])}<br><span style="color:var(--abu);font-size:14px">&ldquo;${d[2]}&rdquo;</span></div></div>`).join("");
+    <div><b>${d[0]}</b> &middot; ${rp(d[1])}<br><span style="color:var(--abu);font-size:14px">&ldquo;${d[2]}&rdquo;</span></div></div>`).join(""):'<p style="color:var(--abu)">Belum ada donatur tercatat. Jadilah orang baik pertama yang membantu campaign ini.</p>';
   document.getElementById("dStatusDonasi").textContent="";
   tampilHalaman("detail");
 }

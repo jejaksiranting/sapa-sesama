@@ -1,12 +1,14 @@
 /* SAPA Sesama — Service Worker (PWA) */
-const CACHE = "sapa-sesama-v1";
+const CACHE = "sapa-sesama-v2";
 const INTI = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./assets/logo.png",
   "./assets/icon-192.png",
-  "./assets/icon-512.png"
+  "./assets/icon-512.png",
+  "./assets/wahyu.jpg",
+  "./assets/wahyu-keluarga.jpg"
 ];
 
 self.addEventListener("install", (e) => {
