@@ -5,7 +5,7 @@
    ============================================================ */
 const SUPABASE_URL = "https://ltnzgftbhkhnxokbqyem.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
-const SNAP_AKTIF = false; // diaktifkan setelah Edge Functions + Server Key siap
+const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
 
 (async function integrasiTahap2(){
   if (SUPABASE_ANON_KEY.startsWith("ISI_")) return; // belum dikonfigurasi
