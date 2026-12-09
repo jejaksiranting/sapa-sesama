@@ -440,6 +440,7 @@ footer li{margin-bottom:6px}
         <input id="dNominal" type="number" min="1000" step="500" value="50000" placeholder="Atau tulis nominal lain">
         <label for="dNama">Nama Anda (boleh &ldquo;Hamba Allah&rdquo;)</label>
         <input id="dNama" type="text" placeholder="Nama donatur">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px;cursor:pointer"><input type="checkbox" id="dSembunyi" style="width:auto"> Sembunyikan nama saya (tampilkan sebagai &ldquo;Hamba Allah&rdquo;)</label>
         <label for="dPesan">Doa / pesan kebaikan (opsional)</label>
         <textarea id="dPesan" rows="2" placeholder="Semoga lekas sembuh..."></textarea>
         <button class="tombol tombol-merah" style="width:100%;margin-top:18px" onclick="kirimDonasi()">Donasi Sekarang</button>
@@ -885,5 +886,6 @@ renderProgram();
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/tahap2.js"></script>
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script>
 </body>
 </html>
