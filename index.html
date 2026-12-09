@@ -113,6 +113,8 @@ nav.menu a:hover{color:var(--biru)}
 .verif{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--biru);color:#fff;font-size:10px;font-weight:700;vertical-align:-2px}
 /* ===== Program Prioritas (karosel kartu) ===== */
 #seksi-darurat{padding:16px 0 28px}
+#seksi-unggulan{padding:10px 0 28px}
+#daftar-campaign{padding-top:16px}
 .darurat-bingkai{position:relative;overflow:hidden}
 .darurat-jalur{display:flex;gap:16px;padding:4px 2px}
 .kartu-darurat{flex:0 0 calc((100% - 32px)/3)}
@@ -303,6 +305,19 @@ footer li{margin-bottom:6px}
         <button class="slider-nav slider-kanan" onclick="geserSlideD(1)" aria-label="Berikutnya">&#8250;</button>
       </div>
       <div class="slider-titik" id="sliderTitik" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="seksi-unggulan" class="sembunyi">
+    <div class="bungkus">
+      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Unggulan</h2>
+      <p class="subjudul">Campaign dengan dukungan donasi terbesar yang masih berjalan saat ini.</p>
+      <div class="darurat-bingkai" id="bingkaiUnggulan">
+        <div class="darurat-jalur" id="unggulanJalur"></div>
+        <button class="slider-nav slider-kiri" onclick="geserSlideU(-1)" aria-label="Sebelumnya">&#8249;</button>
+        <button class="slider-nav slider-kanan" onclick="geserSlideU(1)" aria-label="Berikutnya">&#8250;</button>
+      </div>
+      <div class="slider-titik" id="unggulanTitik" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -717,51 +732,55 @@ function pasangAplikasi() {
   }
 }
 
-/* ===== Program Prioritas: karosel kartu, geser otomatis ===== */
-let idxD=0, timerD=null;
-function jumlahPrioritas(){ return CAMPAIGNS.filter(c=>c.darurat).length; }
-function renderSlider(){
-  const darurat=CAMPAIGNS.filter(c=>c.darurat);
-  const seksi=document.getElementById("seksi-darurat");
-  if(!darurat.length){ seksi.classList.add("sembunyi"); return; }
-  seksi.classList.remove("sembunyi");
-  const kartu=darurat.map(c=>kartuHTML(c).replace('class="kartu"','class="kartu kartu-darurat"')).join("");
-  document.getElementById("daruratJalur").innerHTML=kartu+kartu; /* duplikat untuk putaran mulus */
-  document.getElementById("sliderTitik").innerHTML=darurat.map((_,i)=>`<button class="${i===0?'aktif':''}" onclick="keSlideD(${i})" aria-label="Slide ${i+1}"></button>`).join("");
-  idxD=0; terapkanSlideD(false);
-  clearInterval(timerD);
-  if(darurat.length>1){
-    const mulai=()=>{ clearInterval(timerD); timerD=setInterval(()=>geserSlideD(1),4500); };
+/* ===== Karosel kartu (Program Prioritas & Program Unggulan) ===== */
+function buatKarosel(jalurId, titikId, daftar){
+  const jalur=document.getElementById(jalurId);
+  const titik=document.getElementById(titikId);
+  const kartu=daftar.map(c=>kartuHTML(c).replace('class="kartu"','class="kartu kartu-darurat"')).join("");
+  jalur.innerHTML=kartu+kartu; /* duplikat untuk putaran mulus */
+  titik.innerHTML=daftar.map((_,i)=>`<button class="${i===0?'aktif':''}" aria-label="Slide ${i+1}"></button>`).join("");
+  const K={idx:0, n:daftar.length, timer:null};
+  const langkah=()=>{ const k=jalur.querySelector(".kartu-darurat"); return k? k.offsetWidth+16 : 0; };
+  const terapkan=(anim=true)=>{
+    jalur.style.transition=anim? "transform .6s ease" : "none";
+    jalur.style.transform=`translateX(-${K.idx*langkah()}px)`;
+    titik.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("aktif",i===((K.idx%K.n)+K.n)%K.n));
+  };
+  K.geser=(arah)=>{
+    if(K.n<2) return;
+    K.idx+=arah;
+    if(K.idx>=K.n){ terapkan(true); setTimeout(()=>{ K.idx=0; terapkan(false); },650); }
+    else if(K.idx<0){ K.idx=K.n-1; terapkan(true); }
+    else terapkan(true);
+  };
+  K.ke=(i)=>{ K.idx=i; terapkan(true); };
+  titik.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>K.ke(i));
+  if(K.n>1){
+    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),4500); };
     mulai();
-    const bk=document.getElementById("bingkaiDarurat");
-    bk.onmouseenter=()=>clearInterval(timerD);
+    const bk=jalur.parentElement;
+    bk.onmouseenter=()=>clearInterval(K.timer);
     bk.onmouseleave=mulai;
-    bk.ontouchstart=()=>clearInterval(timerD);
+    bk.ontouchstart=()=>clearInterval(K.timer);
     bk.ontouchend=mulai;
   }
+  window.addEventListener("resize",()=>terapkan(false));
+  terapkan(false);
+  return K;
 }
-function langkahD(){
-  const k=document.querySelector("#daruratJalur .kartu-darurat");
-  return k? k.offsetWidth+16 : 0;
+let karoselD=null, karoselU=null;
+function geserSlideD(arah){ if(karoselD) karoselD.geser(arah); }
+function geserSlideU(arah){ if(karoselU) karoselU.geser(arah); }
+function renderSlider(){
+  const darurat=CAMPAIGNS.filter(c=>c.darurat);
+  const seksiD=document.getElementById("seksi-darurat");
+  if(!darurat.length){ seksiD.classList.add("sembunyi"); }
+  else { seksiD.classList.remove("sembunyi"); karoselD=buatKarosel("daruratJalur","sliderTitik",darurat); }
+  const unggulan=[...CAMPAIGNS].filter(c=>c.terkumpul>=10000000 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6);
+  const seksiU=document.getElementById("seksi-unggulan");
+  if(!unggulan.length){ seksiU.classList.add("sembunyi"); }
+  else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
 }
-function terapkanSlideD(anim=true){
-  const j=document.getElementById("daruratJalur");
-  j.style.transition=anim? "transform .6s ease" : "none";
-  j.style.transform=`translateX(-${idxD*langkahD()}px)`;
-  const n=jumlahPrioritas();
-  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===((idxD%n)+n)%n));
-}
-function geserSlideD(arah){
-  const n=jumlahPrioritas(); if(n<2) return;
-  idxD+=arah;
-  if(idxD>=n){ terapkanSlideD(true); setTimeout(()=>{ idxD=0; terapkanSlideD(false); },650); }
-  else if(idxD<0){ idxD=n-1; terapkanSlideD(true); }
-  else terapkanSlideD(true);
-  const n2=jumlahPrioritas();
-  document.querySelectorAll("#sliderTitik button").forEach((b,i)=>b.classList.toggle("aktif",i===((idxD%n2)+n2)%n2));
-}
-function keSlideD(i){ idxD=i; terapkanSlideD(true); }
-window.addEventListener("resize",()=>terapkanSlideD(false));
 
 /* ===== Banner utama otomatis ===== */
 const bannerSlides=document.querySelectorAll(".banner-slide");
