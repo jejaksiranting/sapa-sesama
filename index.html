@@ -114,6 +114,7 @@ nav.menu a:hover{color:var(--biru)}
 /* ===== Program Prioritas (karosel kartu) ===== */
 #seksi-darurat{padding:16px 0 28px}
 #seksi-unggulan{padding:10px 0 28px}
+#seksi-panjang{padding:10px 0 28px}
 #daftar-campaign{padding-top:16px}
 .darurat-bingkai{position:relative;overflow:hidden}
 .darurat-jalur{display:flex;gap:16px;padding:4px 2px}
@@ -318,6 +319,19 @@ footer li{margin-bottom:6px}
         <button class="slider-nav slider-kanan" onclick="geserSlideU(1)" aria-label="Berikutnya">&#8250;</button>
       </div>
       <div class="slider-titik" id="unggulanTitik" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="seksi-panjang" class="sembunyi">
+    <div class="bungkus">
+      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Jangka Panjang</h2>
+      <p class="subjudul">Campaign berkelanjutan dengan masa penggalangan yang masih panjang.</p>
+      <div class="darurat-bingkai" id="bingkaiPanjang">
+        <div class="darurat-jalur" id="panjangJalur"></div>
+        <button class="slider-nav slider-kiri" onclick="geserSlideP(-1)" aria-label="Sebelumnya">&#8249;</button>
+        <button class="slider-nav slider-kanan" onclick="geserSlideP(1)" aria-label="Berikutnya">&#8250;</button>
+      </div>
+      <div class="slider-titik" id="panjangTitik" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -768,9 +782,10 @@ function buatKarosel(jalurId, titikId, daftar){
   terapkan(false);
   return K;
 }
-let karoselD=null, karoselU=null;
+let karoselD=null, karoselU=null, karoselP=null;
 function geserSlideD(arah){ if(karoselD) karoselD.geser(arah); }
 function geserSlideU(arah){ if(karoselU) karoselU.geser(arah); }
+function geserSlideP(arah){ if(karoselP) karoselP.geser(arah); }
 function renderSlider(){
   const darurat=CAMPAIGNS.filter(c=>c.darurat);
   const seksiD=document.getElementById("seksi-darurat");
@@ -780,6 +795,10 @@ function renderSlider(){
   const seksiU=document.getElementById("seksi-unggulan");
   if(!unggulan.length){ seksiU.classList.add("sembunyi"); }
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
+  const panjang=[...CAMPAIGNS].filter(c=>c.sisaHari>=30).sort((a,b)=>b.sisaHari-a.sisaHari).slice(0,6);
+  const seksiP=document.getElementById("seksi-panjang");
+  if(!panjang.length){ seksiP.classList.add("sembunyi"); }
+  else { seksiP.classList.remove("sembunyi"); karoselP=buatKarosel("panjangJalur","panjangTitik",panjang); }
 }
 
 /* ===== Banner utama otomatis ===== */
