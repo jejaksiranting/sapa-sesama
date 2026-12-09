@@ -108,6 +108,17 @@ nav.menu a:hover{color:var(--biru)}
 .ikon-bulat svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 @media(max-width:820px){.menu-ikon{grid-template-columns:repeat(4,1fr);gap:14px 4px}}
 .verif{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--biru);color:#fff;font-size:10px;font-weight:700;vertical-align:-2px}
+/* ===== Daftar Galang Dana per kategori ===== */
+.katalog-baris{margin-top:30px}
+.katalog-baris h3{font-size:20px;color:var(--biru-gelap);display:flex;align-items:baseline;gap:10px}
+.katalog-baris h3 small{color:var(--abu);font-size:13.5px;font-weight:500}
+.katalog-jalur{display:flex;gap:16px;overflow-x:auto;padding:12px 2px 16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.katalog-jalur .kartu{min-width:272px;max-width:272px;scroll-snap-align:start}
+@media(max-width:820px){
+  .katalog-jalur .kartu{display:block;min-width:238px;max-width:238px}
+  .katalog-jalur .kartu .sampul{width:100%;min-width:0;height:128px;min-height:128px;font-size:15px;padding:12px}
+  .katalog-jalur .kartu .sampul .lencana{font-size:11px;top:10px;left:10px;padding:3px 9px}
+}
 .progres{height:8px;background:#e3eef5;border-radius:6px;overflow:hidden;margin:10px 0 8px}
 .progres span{display:block;height:100%;background:linear-gradient(90deg,var(--biru),#33b5e8);border-radius:6px}
 .meta{display:flex;justify-content:space-between;color:var(--abu);font-size:13.5px}
@@ -229,9 +240,9 @@ footer li{margin-bottom:6px}
       <button onclick="cariCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>Cari</span></button>
     </div>
     <nav class="menu">
-      <a href="#" onclick="tampilHalaman('beranda');return false;">Beranda</a>
       <a href="#" onclick="tampilHalaman('tentang');return false;">Tentang Kami</a>
-      <a href="#" onclick="tampilHalaman('galang');return false;">Galang Dana</a>
+      <a href="#" onclick="tampilHalaman('galang');return false;">Pengajuan</a>
+      <a href="#" onclick="tampilHalaman('daftar');return false;">Daftar Galang Dana</a>
     </nav>
   </div>
 </header>
@@ -387,10 +398,20 @@ footer li{margin-bottom:6px}
 </main>
 
 <!-- ================= GALANG DANA ================= -->
+<!-- ================= DAFTAR GALANG DANA ================= -->
+<main id="hal-daftar" class="halaman">
+  <div class="bungkus" style="padding-top:26px;padding-bottom:42px">
+    <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
+    <h2 class="judul-bagian">Daftar Galang Dana</h2>
+    <p class="subjudul">Seluruh campaign SAPA Sesama, tersusun per kategori. Geser tiap baris untuk melihat semua campaign di kategorinya, dan klik campaign untuk membuka detailnya.</p>
+    <div id="daftarKatalog"></div>
+  </div>
+</main>
+
 <main id="hal-galang" class="halaman">
   <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:760px">
     <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
-    <h2 class="judul-bagian">Galang Dana Baru</h2>
+    <h2 class="judul-bagian">Pengajuan Galang Dana</h2>
     <p class="subjudul">Ajukan campaign melalui formulir resmi SAPA Sesama. Setiap pengajuan tercatat otomatis dan akan diverifikasi oleh Admin SAPA sebelum ditayangkan — sama seperti proses kurasi di platform galang dana pada umumnya.</p>
     <div class="kotak-putih" style="margin-top:0">
       <h3 style="margin-bottom:8px">Yang perlu disiapkan</h3>
@@ -534,6 +555,31 @@ function tampilHalaman(nama){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:"smooth"}); }
+
+function kartuHTML(c){
+  const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
+  return `<article class="kartu" onclick="bukaCampaign(${c.id})">
+    <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
+    <div class="isi">
+      <h3>${c.judul}</h3>
+      <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
+      <div class="bar"><i style="width:${persen}%"></i></div>
+      <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
+      <div class="angka"><span>${c.donatur.length} Donatur</span><span>${c.sisaHari} hari lagi</span></div>
+    </div></article>`;
+}
+function renderDaftar(){
+  const w=document.getElementById("daftarKatalog");
+  if(!w) return;
+  w.innerHTML=KATEGORI.filter(k=>k!=="Semua").map(k=>{
+    const isi=CAMPAIGNS.filter(c=>c.kategori===k);
+    if(!isi.length) return "";
+    return `<div class="katalog-baris">
+      <h3>Katalog ${k} <small>${isi.length} campaign</small></h3>
+      <div class="katalog-jalur">${isi.map(kartuHTML).join("")}</div>
+    </div>`;
+  }).join("");
+}
 
 function renderKategori(){
   const w=document.getElementById("daftarKategori");
@@ -746,6 +792,7 @@ function renderLaporan(){
 
 renderKategori();
 renderCampaign();
+renderDaftar();
 renderSlider();
 renderLaporan();
 renderProgram();
@@ -753,7 +800,7 @@ renderProgram();
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-campaign'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
-  <button data-hal="galang" onclick="tampilHalaman('galang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Galang Dana</button>
+  <button data-hal="galang" onclick="tampilHalaman('galang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Pengajuan</button>
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 </body>
