@@ -255,7 +255,7 @@ section{padding:42px 0}
 .doa-reaksi{display:flex;gap:8px;margin-top:12px}
 .doa-reaksi button{flex:1;border:1.5px solid #d9edf2;background:#fff;border-radius:20px;padding:7px 10px;font-family:inherit;font-size:13px;font-weight:700;color:var(--biru-gelap);cursor:pointer;transition:all .15s}
 .doa-reaksi button.aktif{background:#e6f5f7;border-color:var(--biru);color:var(--biru)}
-.doa-reaksi button.love.aktif{background:#fdeef2;border-color:#e0245e;color:#e0245e}.area-doa{grid-area:doa}.kotak-putih{background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:22px;margin-top:20px}.detail .kotak-putih{margin-top:0}
+.doa-reaksi .love-simbol{color:#e0245e}.doa-reaksi button.aktif{background:#fdeef2;border-color:#e0245e;color:#e0245e}.area-doa{grid-area:doa}.kotak-putih{background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:22px;margin-top:20px}.detail .kotak-putih{margin-top:0}
 .nominal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
 .nominal button{padding:11px 4px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font-weight:700;cursor:pointer;font-size:14px}
 .nominal button.aktif{border-color:var(--biru);background:#e9f6f8;color:var(--biru-gelap)}
@@ -755,20 +755,42 @@ function sesuaikanStat(){
   });
 }
 window.addEventListener("resize", sesuaikanStat);
-function kunciReaksi(jenis,nama){ return "reaksi-"+jenis+"-"+(campaignAktif?campaignAktif.id:0)+"-"+nama; }
-function reaksiDoa(tombol,jenis,nama){
-  const k=kunciReaksi(jenis,nama);
-  if(localStorage.getItem(k)) localStorage.removeItem(k);
-  else localStorage.setItem(k,"1");
+function tokenPerangkat(){
+  let t=localStorage.getItem("sapa-perangkat");
+  if(!t){ t="p-"+Date.now()+"-"+Math.random().toString(36).slice(2,10); localStorage.setItem("sapa-perangkat",t); }
+  return t;
+}
+function kunciReaksi(nama){ return "aamiin-"+(campaignAktif?campaignAktif.id:0)+"-"+nama; }
+async function reaksiDoa(tombol){
+  const nama=tombol.dataset.nama, donasiId=tombol.dataset.donasi;
+  const k=kunciReaksi(nama), sudah=!!localStorage.getItem(k);
+  if(sudah) localStorage.removeItem(k); else localStorage.setItem(k,"1");
+  segarkanReaksi();
+  if(window.__sb && donasiId){
+    try{
+      if(sudah) await window.__sb.from("reaksi_doa").delete().eq("donation_id",donasiId).eq("perangkat",tokenPerangkat());
+      else await window.__sb.from("reaksi_doa").insert({donation_id:Number(donasiId), perangkat:tokenPerangkat()});
+      await muatTotalAamiin();
+    }catch(e){}
+  }
+}
+async function muatTotalAamiin(){
+  if(!window.__sb || !campaignAktif) return;
+  const ids=campaignAktif.donatur.map(d=>d[3]).filter(Boolean);
+  if(!ids.length) return;
+  const {data,error}=await window.__sb.from("reaksi_doa").select("donation_id").in("donation_id",ids);
+  if(error) return;
+  window.__totalAamiin={};
+  (data||[]).forEach(r=>window.__totalAamiin[r.donation_id]=(window.__totalAamiin[r.donation_id]||0)+1);
   segarkanReaksi();
 }
 function segarkanReaksi(){
   document.querySelectorAll(".doa-reaksi button").forEach(b=>{
-    const cocok=b.getAttribute("onclick").match(/reaksiDoa\(this,'(\w+)','([^']+)'\)/);
-    if(!cocok) return;
-    const aktif=!!localStorage.getItem(kunciReaksi(cocok[1],cocok[2]));
+    const aktif=!!localStorage.getItem(kunciReaksi(b.dataset.nama));
     b.classList.toggle("aktif",aktif);
-    b.querySelector("span").textContent=aktif?"1":"";
+    const totalServer=(window.__totalAamiin||{})[b.dataset.donasi];
+    const total=totalServer!==undefined?totalServer:(aktif?1:0);
+    b.querySelector(".total-aamiin").textContent=total>0?total:"";
   });
 }
 let timerDoa=null;
@@ -819,11 +841,10 @@ function bukaCampaign(id){
     <div><b>${d[0]}</b><br><span style="color:var(--abu);font-size:13px">berdonasi ${rp(d[1])}</span></div></div>
     ${d[2]?`<p>&ldquo;${d[2]}&rdquo;</p>`:""}
     <div class="doa-reaksi">
-      <button onclick="reaksiDoa(this,'aamiin','${d[0]}')">🤲 Aamiin <span></span></button>
-      <button class="love" onclick="reaksiDoa(this,'love','${d[0]}')">♥ <span></span></button>
+      <button data-donasi="${d[3]||''}" data-nama="${d[0]}" onclick="reaksiDoa(this)">🤲 Aamiin <span class="love-simbol">♥</span> <span class="total-aamiin"></span></button>
     </div></div>`).join("")+'</div>'
     :'<p style="color:var(--abu)">Belum ada doa tercatat. Jadilah orang baik pertama yang membantu dan mendoakan campaign ini.</p>';
-  mulaiGeserDoa(); segarkanReaksi();
+  mulaiGeserDoa(); segarkanReaksi(); muatTotalAamiin();
   document.getElementById("dStatusDonasi").textContent="";
   tampilHalaman("detail");
 }

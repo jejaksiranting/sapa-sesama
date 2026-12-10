@@ -16,7 +16,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
       sb.from("reports").select("*").order("id",{ascending:false}),
       sb.from("settings").select("*"),
-      sb.from("donations").select("campaign_id,nama_tampil,jumlah").eq("status","sukses").order("id",{ascending:false}).limit(300),
+      sb.from("donations").select("id,campaign_id,nama_tampil,jumlah").eq("status","sukses").order("id",{ascending:false}).limit(300),
     ]);
     if (cmp.error || !cmp.data || !cmp.data.length) return; // pakai data bawaan
 
@@ -24,7 +24,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     (don.data||[]).forEach(d=>{
       (donaturPer[d.campaign_id] = donaturPer[d.campaign_id] || []);
       if (donaturPer[d.campaign_id].length < 10)
-        donaturPer[d.campaign_id].push([d.nama_tampil, d.jumlah, ""]);
+        donaturPer[d.campaign_id].push([d.nama_tampil, d.jumlah, "", d.id]);
     });
 
     CAMPAIGNS.length = 0;
