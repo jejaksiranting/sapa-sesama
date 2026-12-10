@@ -789,6 +789,10 @@ function bukaCampaign(id){
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=c.sisaHari+" hari lagi";
   document.getElementById("dCerita").textContent=c.cerita;
+  if(new URLSearchParams(location.search).has("uji-doa") && !c.donatur.length)
+    c.donatur=[["Hamba Allah",10000,"Semoga Wahyu lekas pulih dan bisa berjalan kembali. Aamiin."],
+               ["Keluarga Besar RST",25000,"Titip doa terbaik untuk kesembuhan Wahyu."],
+               ["Ibu R",50000,"Semoga Allah mudahkan segala urusan pengobatan ini."]];
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
     <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
