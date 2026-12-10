@@ -578,7 +578,28 @@ const DANA_TERSALURKAN = 0; // total dana yang sudah disalurkan yayasan (diperba
 /* Client Key Midtrans (kunci publik, aman tampil di website) — dipakai pada Tahap 2 untuk pembayaran Snap per campaign. */
 const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
 
-const KATEGORI = ["Semua","Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Peduli Lansia","Difabel","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur","Inovasi Anak Bangsa"];
+const POHON_KATEGORI = {
+  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis"],
+  "Peduli Lansia": ["Lansia Sebatang Kara","Lansia Pejuang Nafkah","Perawatan & Pengobatan Lansia"],
+  "Anak & Yatim": ["Santunan Yatim Piatu","Beasiswa Anak Yatim","Gizi & Perlengkapan Sekolah"],
+  "Pendidikan": ["Beasiswa Pendidikan","Sarana Belajar","Guru Honorer"],
+  "Bencana & Kemanusiaan": ["Tanggap Darurat","Pemulihan Pasca Bencana","Rumah Layak Huni"],
+  "Ekonomi & UMKM": ["Modal Usaha","Pelatihan & Pendampingan","Petani & Nelayan"],
+  "Fasilitas Umum": ["Air Bersih","Masjid & Mushola","Jembatan & Jalan"],
+  "Keagamaan": ["Wakaf","Zakat","Sarana Dakwah"],
+  "Lingkungan": ["Penghijauan","Pengelolaan Sampah"],
+  "Difabel": ["Alat Bantu & Aksesibilitas","Pendampingan & Pelatihan Difabel"],
+  "Inovasi Anak Bangsa": ["Robotik","Energi Terbarukan","Alat Tepat Guna"]
+};
+function indukKategori(k){
+  if(POHON_KATEGORI[k]) return k;
+  for(const induk in POHON_KATEGORI) if(POHON_KATEGORI[induk].includes(k)) return induk;
+  return k;
+}
+function cocokKategori(c, aktif){
+  return aktif==="Semua" || c.kategori===aktif || indukKategori(c.kategori)===aktif;
+}
+const KATEGORI = ["Semua", ...Object.keys(POHON_KATEGORI)];
 
 const CAMPAIGNS = [
  {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:0, sisaHari:90, darurat:true, warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
@@ -651,7 +672,7 @@ function renderDaftar(){
   const w=document.getElementById("daftarKatalog");
   if(!w) return;
   w.innerHTML=KATEGORI.filter(k=>k!=="Semua").map(k=>{
-    const isi=CAMPAIGNS.filter(c=>c.kategori===k);
+    const isi=CAMPAIGNS.filter(c=>indukKategori(c.kategori)===k);
     if(!isi.length) return "";
     return `<div class="katalog-baris">
       <h3>Katalog ${k} <small>${isi.length} campaign</small></h3>
@@ -663,14 +684,16 @@ function renderDaftar(){
 function renderKategori(){
   const w=document.getElementById("pilihKategori");
   if(!w) return;
-  w.innerHTML = KATEGORI.map(k=>`<option value="${k}"${k===kategoriAktif?' selected':''}>${k}</option>`).join("");
+  w.innerHTML = `<option value="Semua">Semua</option>` + Object.entries(POHON_KATEGORI).map(([induk,subs])=>
+    `<optgroup label="${induk}"><option value="${induk}">Semua ${induk}</option>` +
+    subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
   w.value = kategoriAktif;
 }
 function pilihKategori(k){ kategoriAktif=k; renderKategori(); renderCampaign(); }
 
 function renderCampaign(filterTeks=""){
   const grid=document.getElementById("gridCampaign");
-  const daftar=CAMPAIGNS.filter(c=>(kategoriAktif==="Semua"||c.kategori===kategoriAktif) && c.judul.toLowerCase().includes(filterTeks.toLowerCase()));
+  const daftar=CAMPAIGNS.filter(c=>cocokKategori(c,kategoriAktif) && c.judul.toLowerCase().includes(filterTeks.toLowerCase()));
   document.getElementById("hasilKosong").classList.toggle("sembunyi", daftar.length>0);
   grid.innerHTML = daftar.map(c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));

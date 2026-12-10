@@ -141,7 +141,27 @@ const SUPABASE_URL = "https://ltnzgftbhkhnxokbqyem.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
 // ==============================================================
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const KATEGORI = ["Kesehatan","Pendidikan","Bencana & Kemanusiaan","Anak & Yatim","Peduli Lansia","Difabel","Ekonomi & UMKM","Lingkungan","Keagamaan","Infrastruktur","Inovasi Anak Bangsa"];
+const POHON_KATEGORI = {
+  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis"],
+  "Peduli Lansia": ["Lansia Sebatang Kara","Lansia Pejuang Nafkah","Perawatan & Pengobatan Lansia"],
+  "Anak & Yatim": ["Santunan Yatim Piatu","Beasiswa Anak Yatim","Gizi & Perlengkapan Sekolah"],
+  "Pendidikan": ["Beasiswa Pendidikan","Sarana Belajar","Guru Honorer"],
+  "Bencana & Kemanusiaan": ["Tanggap Darurat","Pemulihan Pasca Bencana","Rumah Layak Huni"],
+  "Ekonomi & UMKM": ["Modal Usaha","Pelatihan & Pendampingan","Petani & Nelayan"],
+  "Fasilitas Umum": ["Air Bersih","Masjid & Mushola","Jembatan & Jalan"],
+  "Keagamaan": ["Wakaf","Zakat","Sarana Dakwah"],
+  "Lingkungan": ["Penghijauan","Pengelolaan Sampah"],
+  "Difabel": ["Alat Bantu & Aksesibilitas","Pendampingan & Pelatihan Difabel"],
+  "Inovasi Anak Bangsa": ["Robotik","Energi Terbarukan","Alat Tepat Guna"]
+};
+function indukKategori(k){
+  if(POHON_KATEGORI[k]) return k;
+  for(const induk in POHON_KATEGORI) if(POHON_KATEGORI[induk].includes(k)) return induk;
+  return k;
+}
+function cocokKategori(c, aktif){
+  return aktif==="Semua" || c.kategori===aktif || indukKategori(c.kategori)===aktif;
+}
 const rupiah = n => "Rp" + Number(n||0).toLocaleString("id-ID");
 let daftarCampaign = [];
 
@@ -163,7 +183,9 @@ async function tampilPanel(){
   document.getElementById("layarPanel").classList.remove("sembunyi");
   document.getElementById("btnKeluar").classList.remove("sembunyi");
   const sel = document.getElementById("cKategori");
-  sel.innerHTML = KATEGORI.map(k=>`<option>${k}</option>`).join("");
+  sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
+    `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
+    subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
   await muatCampaign(); await muatBanner(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
 }
 function pindahTab(tab){
