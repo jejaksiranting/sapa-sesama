@@ -46,6 +46,8 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
 
     renderKategori(); renderCampaign(); renderDaftar();
     renderSlider(); renderLaporan(); renderProgram();
+    const pc=new URLSearchParams(location.search).get("campaign");
+    if(pc) bukaCampaign(Number(pc));
 
     // Statistik nyata: hilangkan label "(contoh)" & pakai dana tersalurkan dari database
     const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);
