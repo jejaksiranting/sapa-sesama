@@ -129,6 +129,15 @@
         <label>Total dana tersalurkan resmi (Rp) — tampil di statistik beranda</label>
         <input id="sTersalurkan" type="number" min="0">
         <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
+        <label>Tautan YouTube</label>
+        <input id="sVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+        <button class="btn" style="margin-top:12px" onclick="simpanVideoYoutube()">Pasang Video YouTube</button>
+        <label style="margin-top:20px">Atau unggah file video manual (MP4, sebaiknya di bawah 50 MB)</label>
+        <input id="sVideoFile" type="file" accept="video/*">
+        <button class="btn" style="margin-top:12px" onclick="simpanVideoFile()">Unggah &amp; Pasang Video</button>
+        <p id="videoAktif" style="margin-top:14px;color:#6b7a88;font-size:13px"></p>
       </div>
     </div>
   </section>
@@ -329,8 +338,33 @@ async function hapusLaporan(id){
 
 /* ---------- Pengaturan ---------- */
 async function muatPengaturan(){
-  const { data } = await sb.from("settings").select("*").eq("kunci","dana_tersalurkan").single();
-  if (data) document.getElementById("sTersalurkan").value = data.nilai;
+  const { data } = await sb.from("settings").select("*");
+  const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
+  if (m.dana_tersalurkan !== undefined) document.getElementById("sTersalurkan").value = m.dana_tersalurkan;
+  if (m.video_url) document.getElementById("sVideoUrl").value = m.video_url;
+  const va = document.getElementById("videoAktif");
+  if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
+    m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
+}
+async function simpanVideoYoutube(){
+  const url = document.getElementById("sVideoUrl").value.trim();
+  if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
+  const { error } = await sb.from("settings").upsert([
+    { kunci:"video_url", nilai:url }, { kunci:"video_sumber", nilai:"youtube" }
+  ]);
+  pesan("panelPesan", error ? error.message : "Video YouTube terpasang di beranda.", !error);
+  muatPengaturan();
+}
+async function simpanVideoFile(){
+  try {
+    const url = await unggahFoto("sVideoFile");
+    if (!url) return pesan("panelPesan", "Pilih file video dulu.", false);
+    const { error } = await sb.from("settings").upsert([
+      { kunci:"video_file", nilai:url }, { kunci:"video_sumber", nilai:"file" }
+    ]);
+    pesan("panelPesan", error ? error.message : "Video unggahan terpasang di beranda.", !error);
+    muatPengaturan();
+  } catch(e){ pesan("panelPesan", e.message, false); }
 }
 async function simpanPengaturan(){
   const { error } = await sb.from("settings").upsert({ kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" });

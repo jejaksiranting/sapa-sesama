@@ -201,6 +201,15 @@ section{padding:42px 0}
 .kategori-dropdown label{font-weight:700;color:var(--biru-gelap);font-size:14px}
 .kategori-dropdown select{flex:1;max-width:340px;padding:10px 14px;border:1.5px solid var(--garis);border-radius:12px;background:#fff;font-weight:600;font-size:14px;color:#39505f;font-family:inherit;cursor:pointer;outline:none}
 .kategori-dropdown select:focus{border-color:var(--biru)}
+.panel-video{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,var(--biru-gelap),#0aa6bd);box-shadow:0 10px 30px rgba(0,60,100,.14)}
+.panel-video img.sampul-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.panel-video iframe,.panel-video video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.video-segera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}
+.video-segera h3{margin:0 0 8px;font-size:20px}
+.video-segera p{margin:0;font-size:14px;line-height:1.6;opacity:.92;max-width:460px}
+.tombol-putar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;border:none;background:rgba(247,148,30,.95);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .18s ease}
+.tombol-putar:hover{transform:translate(-50%,-50%) scale(1.07)}
+.tombol-putar svg{width:30px;height:30px;fill:#fff;margin-left:4px}
 
 /* ===== Kartu campaign ===== */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:20px}
@@ -358,6 +367,16 @@ footer li{margin-bottom:6px}
         <button class="slider-nav slider-kanan" onclick="geserSlideP(1)" aria-label="Berikutnya">&#8250;</button>
       </div>
       <div class="slider-titik" id="panjangTitik" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="seksi-video">
+    <div class="bungkus">
+      <h2 class="judul-bagian" style="color:var(--biru-gelap)">SAPA Sesama dalam Gerak</h2>
+      <p class="subjudul">Lihat langsung perjuangan penerima manfaat dan gerak kepedulian Yayasan SAPA.</p>
+      <div class="panel-video" id="panelVideo">
+        <div class="video-segera"><h3>Video Segera Hadir</h3><p>Mohon doa dan dukungan terbaiknya, semoga segera ada video perjuangan yang tampil di sini. Aamiin.</p></div>
+      </div>
     </div>
   </section>
 
