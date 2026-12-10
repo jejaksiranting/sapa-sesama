@@ -255,6 +255,7 @@ section{padding:42px 0}
 .kartu-doa p::-webkit-scrollbar{display:none}
 .teks-doa-kosong{color:var(--abu);font-size:12px;line-height:1.55;max-height:56px;overflow-y:auto;scrollbar-width:none}
 .teks-doa-kosong::-webkit-scrollbar{display:none}
+.tombol-rincian{border:1.5px solid #d9edf2;background:#f4fafc;color:var(--biru-gelap);border-radius:999px;padding:3px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .reaksi-campaign{display:flex;gap:6px}
 .reaksi-campaign button{border:1.5px solid #d9edf2;background:#f4fafc;border-radius:999px;padding:4px 10px;font-family:inherit;font-size:15px;cursor:pointer;line-height:1.4}
 .reaksi-campaign button.aktif{background:#fff1e6;border-color:#f7941e}
@@ -485,13 +486,26 @@ footer li{margin-bottom:6px}
         <div style="color:var(--abu);font-size:13px;margin-top:6px">Penggalang dana</div>
         <div style="display:flex;align-items:center;gap:6px;margin-top:2px"><b style="color:#1c2b36;font-size:15px" id="dPenggalang"></b><span class="verif-biru" title="Sudah terverifikasi" aria-label="Sudah terverifikasi"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12L20.1 5.6z"/></svg></span></div>
         <div class="bar" style="margin-top:10px"><i id="dBar"></i></div>
-        <div class="angka"><span><b id="dTerkumpul"></b> terkumpul</span><span id="dPersen"></span></div>
-        <div class="angka" style="margin-top:4px"><span>Harapan capaian <b id="dTarget"></b></span><span id="dSisa"></span></div>
+        <div class="angka"><span><b id="dTerkumpul"></b> terkumpul</span><span id="dPersen"></span><span id="dSisa"></span></div>
+        <div class="angka" style="margin-top:4px;justify-content:flex-start;gap:8px;flex-wrap:wrap"><span>Harapan capaian <b id="dTarget"></b></span><button class="tombol-rincian" onclick="bukaRincian()">Rincian penggunaan dana &rsaquo;</button></div>
         <div class="baris-tombol">
           <button class="tombol-donasi-utama" onclick="bukaFormulirDonasi()">Donasi Sekarang</button>
           <button class="tombol-bagikan" onclick="bagikanCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg> Bagikan</button>
         </div>
       </aside>
+    </div>
+  </div>
+</main>
+
+<!-- ================= HALAMAN RINCIAN ================= -->
+<main id="hal-rincian" class="halaman">
+  <div class="bungkus" style="padding-top:10px;padding-bottom:42px;max-width:640px">
+    <a class="kembali" onclick="tampilHalaman('detail')">&larr; Kembali ke campaign</a>
+    <div class="kotak-putih" style="margin-top:12px">
+      <h2 style="margin:0 0 4px;color:var(--biru-gelap);font-size:18px">Rincian Penggunaan Dana</h2>
+      <p id="rincianJudul" style="color:var(--abu);font-size:13px;margin:0 0 12px"></p>
+      <div id="rincianIsi"></div>
+      <p style="color:var(--abu);font-size:12px;margin-top:14px">Bila dana terkumpul melebihi kebutuhan, kelebihannya dialihkan untuk program sejenis bagi penerima manfaat lain. Bila belum mencukupi, Yayasan SAPA tetap mendampingi semampunya. Laporan penyaluran diterbitkan di bagian Laporan Penyaluran &amp; Kegiatan.</p>
     </div>
   </div>
 </main>
@@ -808,6 +822,38 @@ function sesuaikanStat(){
   });
 }
 window.addEventListener("resize", sesuaikanStat);
+const RINCIAN_BAWAAN={
+  "Wahyu":[["Kaki palsu & penyesuaian",25000000],["Pengobatan & kontrol lanjutan",12000000],["Transportasi & akomodasi berobat",6000000],["Pendampingan relawan",4000000],["Kebutuhan penunjang pemulihan",3000000]],
+  "Noval":[["Biaya operasional pasien",30000000],["Pembelian obat-obatan",40000000],["Donasi lembaga pendamping",20000000],["Promosi & penggalangan",13500000]],
+  "Givar":[["Operasi mata",20000000],["Bola mata palsu baru",15000000],["Transportasi & akomodasi ke Bandung",8000000],["Pendampingan selama pengobatan",7000000]],
+  "Aulia":[["Pengobatan & kemoterapi berkala",22000000],["Resep obat di luar BPJS",10000000],["Transportasi Tasikmalaya–Bandung",9000000],["Kebutuhan selama pengobatan & tempat tinggal sementara",9000000]],
+  "Rehan":[["Pengobatan & pemeriksaan lanjutan",15000000],["Susu khusus rekomendasi dokter",6000000],["Pendampingan selama perawatan",5000000],["Kebutuhan penunjang lainnya",4000000]],
+  "Putri":[["Biaya rumah sakit",135000000],["Biaya operasional pengobatan",30000000],["Biaya penunjang pengobatan",45000000],["Biaya operasional pendampingan",20000000]]
+};
+function rincianCampaign(c){
+  if(c.rincian && c.rincian.length) return c.rincian;
+  for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return RINCIAN_BAWAAN[k];
+  return [];
+}
+function bukaRincian(){
+  if(!campaignAktif) return;
+  document.getElementById("rincianJudul").textContent=campaignAktif.judul;
+  const daftar=rincianCampaign(campaignAktif);
+  document.getElementById("rincianIsi").innerHTML=daftar.length?
+    daftar.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px"><span>${r[0]}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>`).join("")
+    +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
+    :'<p style="color:var(--abu);font-size:14px">Rincian penggunaan dana campaign ini sedang disiapkan dan akan segera diterbitkan di sini.</p>';
+  tampilHalaman("rincian");
+}
+function labelSisaHari(c){
+  let sisa=c.sisaHari;
+  if(c.tanggalBerakhir){
+    sisa=Math.ceil((new Date(c.tanggalBerakhir)-new Date())/86400000);
+  }
+  if(sisa<=0) return "Berakhir";
+  if(sisa===1) return "Hari terakhir";
+  return sisa+" hari lagi";
+}
 function bukaFormulirDonasi(){
   if(!campaignAktif) return;
   document.getElementById("donasiFoto").src=campaignAktif.foto||"";
@@ -937,7 +983,7 @@ function bukaCampaign(id){
   document.getElementById("dTerkumpul").textContent=rp(c.terkumpul);
   document.getElementById("dPersen").textContent=persen+"%";
   document.getElementById("dTarget").textContent=rp(c.target);
-  document.getElementById("dSisa").textContent=c.sisaHari+" hari lagi";
+  document.getElementById("dSisa").textContent=labelSisaHari(c);
   document.getElementById("dCerita").textContent=c.cerita;
   if(new URLSearchParams(location.search).has("uji-doa") && !c.donatur.length)
     c.donatur=[["Hamba Allah",10000,"Semoga Wahyu lekas pulih dan bisa berjalan kembali. Aamiin."],
