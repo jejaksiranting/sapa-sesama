@@ -83,7 +83,7 @@ function pasangBannerDB(daftar){
   titik.classList.toggle("sembunyi", daftar.length < 2);
   let bi = 0, slides = wadah.querySelectorAll(".banner-slide");
   let timer = null;
-  const mulai = ()=>{ if (daftar.length > 1 && !timer) timer = setInterval(()=>window.keBannerDB(bi+1), 3000); };
+  const mulai = ()=>{ if (daftar.length > 1 && !timer) timer = setInterval(()=>window.keBannerDB(bi+1), 2000); };
   const berhenti = ()=>{ if (timer){ clearInterval(timer); timer = null; } };
   window.keBannerDB = i=>{
     slides[bi].classList.remove("aktif"); titik.children[bi].classList.remove("aktif");

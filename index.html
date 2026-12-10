@@ -78,9 +78,9 @@ nav.menu a:hover{color:var(--biru)}
 .slide .slide-isi{padding:22px}
 .slide .slide-isi h3{font-size:20px;line-height:1.35;margin:6px 0 8px}
 .slide .slide-isi .kategori-teks{color:var(--biru);font-size:13px;font-weight:600}
-.slider-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--biru-gelap);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:3}
+.slider-nav{display:none}
 .slider-kiri{left:10px}.slider-kanan{right:10px}
-.slider-titik{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3}
+.slider-titik{display:none}
 .slider-titik button{width:9px;height:9px;border-radius:50%;border:none;background:rgba(255,255,255,.65);cursor:pointer;padding:0}
 .slider-titik button.aktif{background:var(--merah)}
 @media(max-width:640px){.slide{grid-template-columns:1fr}.slide .slide-foto{min-height:170px}}
@@ -790,7 +790,7 @@ function buatKarosel(jalurId, titikId, daftar){
   K.ke=(i)=>{ K.idx=i; terapkan(true); };
   titik.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>K.ke(i));
   if(K.n>1){
-    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),4500); };
+    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),2000); };
     mulai();
     const bk=jalur.parentElement;
     bk.onmouseenter=()=>clearInterval(K.timer);
@@ -841,7 +841,7 @@ if(bannerSlides.length>1){
     bannerSlides[bi].classList.add("aktif");
     bannerTitik.children[bi].classList.add("aktif");
   };
-  setInterval(()=>keBanner((bi+1)%bannerSlides.length),3000);
+  setInterval(()=>keBanner((bi+1)%bannerSlides.length),2000);
 }
 function menuKategori(k){
   tampilHalaman('beranda');
