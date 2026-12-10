@@ -193,10 +193,14 @@ nav.menu a:hover{color:var(--biru)}
 section{padding:42px 0}
 .judul-bagian{font-size:24px;margin-bottom:6px}
 .subjudul{color:var(--abu);margin-bottom:22px}
-@media(max-width:820px){section{padding:7px 0}.menu-ikon{margin-bottom:7px}.subjudul{margin-bottom:10px;font-size:14px;line-height:1.4}.judul-bagian{font-size:18px;margin-bottom:2px}#seksi-darurat,#seksi-unggulan,#seksi-panjang{padding:7px 0}#daftar-campaign{padding-top:7px}.kategori{margin-bottom:8px}}
+@media(max-width:820px){section{padding:7px 0}.menu-ikon{margin-bottom:7px}.subjudul{margin-bottom:10px;font-size:14px;line-height:1.4}.judul-bagian{font-size:18px;margin-bottom:2px}#seksi-darurat,#seksi-unggulan,#seksi-panjang{padding:7px 0}#daftar-campaign{padding-top:7px}.kategori-dropdown{margin-top:4px;margin-bottom:8px}}
 .kategori{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px;justify-content:center}
 .kategori button{padding:8px 18px;border-radius:20px;border:1.5px solid var(--garis);background:#fff;cursor:pointer;font-weight:600;font-size:14px;color:#39505f}
 .kategori button.aktif{background:var(--biru);border-color:var(--biru);color:#fff}
+.kategori-dropdown{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.kategori-dropdown label{font-weight:700;color:var(--biru-gelap);font-size:14px}
+.kategori-dropdown select{flex:1;max-width:340px;padding:10px 14px;border:1.5px solid var(--garis);border-radius:12px;background:#fff;font-weight:600;font-size:14px;color:#39505f;font-family:inherit;cursor:pointer;outline:none}
+.kategori-dropdown select:focus{border-color:var(--biru)}
 
 /* ===== Kartu campaign ===== */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:20px}
@@ -361,7 +365,10 @@ footer li{margin-bottom:6px}
     <div class="bungkus">
       <h2 class="judul-bagian" style="color:var(--biru-gelap)">Jembatan Kebaikan</h2>
       <p class="subjudul">Menghubungkan Kebaikan, Meringankan Ujian, Menyelamatkan Masa Depan.</p>
-      <div class="kategori" id="daftarKategori"></div>
+      <div class="kategori-dropdown">
+        <label for="pilihKategori">Kategori</label>
+        <select id="pilihKategori" onchange="pilihKategori(this.value)" aria-label="Pilih kategori campaign"></select>
+      </div>
       <div class="grid-bingkai"><div class="grid" id="gridCampaign"></div></div>
       <p style="text-align:center;color:var(--abu);font-size:13px;margin-top:8px">Gulir daftar di atas untuk melihat campaign lainnya.</p>
       <p id="hasilKosong" class="sembunyi" style="color:var(--abu)">Tidak ada campaign pada kategori ini.</p>
@@ -654,8 +661,10 @@ function renderDaftar(){
 }
 
 function renderKategori(){
-  const w=document.getElementById("daftarKategori");
-  w.innerHTML = KATEGORI.map(k=>`<button class="${k===kategoriAktif?'aktif':''}" onclick="pilihKategori('${k}')">${k}</button>`).join("");
+  const w=document.getElementById("pilihKategori");
+  if(!w) return;
+  w.innerHTML = KATEGORI.map(k=>`<option value="${k}"${k===kategoriAktif?' selected':''}>${k}</option>`).join("");
+  w.value = kategoriAktif;
 }
 function pilihKategori(k){ kategoriAktif=k; renderKategori(); renderCampaign(); }
 
