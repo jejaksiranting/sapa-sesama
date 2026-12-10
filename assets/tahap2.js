@@ -130,7 +130,8 @@ if (SNAP_AKTIF) {
         headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
         body: JSON.stringify({
           campaign_id: campaignAktif.id, jumlah,
-          nama: namaEl?.value || "", sembunyikan_nama: !!sembunyiEl?.checked,
+          nama: sembunyiEl?.checked ? (document.getElementById("dNamaSamaran")?.value || "Hamba Allah") : (namaEl?.value || ""),
+          sembunyikan_nama: false,
           pesan: document.getElementById("dPesan")?.value || "",
         }),
       });
