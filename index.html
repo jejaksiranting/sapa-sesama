@@ -985,7 +985,7 @@ function bukaCampaign(id){
   document.getElementById("dPersen").textContent=persen+"%";
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=labelSisaHari(c);
-  document.getElementById("dCerita").textContent=c.cerita;
+  document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
     <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
