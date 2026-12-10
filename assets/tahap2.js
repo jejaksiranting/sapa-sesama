@@ -82,12 +82,30 @@ function pasangBannerDB(daftar){
   });
   titik.classList.toggle("sembunyi", daftar.length < 2);
   let bi = 0, slides = wadah.querySelectorAll(".banner-slide");
+  let timer = null;
+  const mulai = ()=>{ if (daftar.length > 1 && !timer) timer = setInterval(()=>window.keBannerDB(bi+1), 5000); };
+  const berhenti = ()=>{ if (timer){ clearInterval(timer); timer = null; } };
   window.keBannerDB = i=>{
     slides[bi].classList.remove("aktif"); titik.children[bi].classList.remove("aktif");
-    bi = i;
+    bi = (i + daftar.length) % daftar.length;
     slides[bi].classList.add("aktif"); titik.children[bi].classList.add("aktif");
   };
-  if (daftar.length > 1) setInterval(()=>keBannerDB((bi+1)%daftar.length), 5000);
+  if (daftar.length > 1) {
+    wadah.style.touchAction = "pan-y";
+    let x0 = null, terseret = false;
+    wadah.addEventListener("pointerdown", e=>{ x0 = e.clientX; terseret = false; berhenti(); });
+    wadah.addEventListener("pointermove", e=>{ if (x0 !== null && Math.abs(e.clientX - x0) > 10) terseret = true; });
+    const lepas = e=>{
+      if (x0 === null) return;
+      const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) window.keBannerDB(bi + (dx < 0 ? 1 : -1));
+      mulai();
+    };
+    wadah.addEventListener("pointerup", lepas);
+    wadah.addEventListener("pointercancel", ()=>{ x0 = null; mulai(); });
+    wadah.addEventListener("click", e=>{ if (terseret){ e.stopPropagation(); e.preventDefault(); terseret = false; } }, true);
+    mulai();
+  }
 }
 
 /* ===== Donasi Snap per-campaign (diaktifkan pada langkah pembayaran) =====
