@@ -763,7 +763,7 @@ function kartuHTML(c){
       <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
       <div class="bar"><i style="width:${persen}%"></i></div>
       <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-      <div class="angka"><span>${c.donatur.length} Donatur</span><span>${c.sisaHari} hari lagi</span></div>
+      <div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)==="∞"?"∞":labelSisaHari(c)}</span></div>
     </div></article>`;
 }
 function renderDaftar(){
@@ -846,6 +846,7 @@ function bukaRincian(){
   tampilHalaman("rincian");
 }
 function labelSisaHari(c){
+  if(c.tanpaBatas) return "∞";
   let sisa=c.sisaHari;
   if(c.tanggalBerakhir){
     sisa=Math.ceil((new Date(c.tanggalBerakhir)-new Date())/86400000);
@@ -1198,6 +1199,8 @@ if(paramCampaign) bukaCampaign(Number(paramCampaign));
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/program1.js"></script>
+<script src="assets/program2.js"></script>
 <script src="assets/tahap2.js"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script>
 </body>
