@@ -129,6 +129,7 @@ if (SNAP_AKTIF) {
         body: JSON.stringify({
           campaign_id: campaignAktif.id, jumlah,
           nama: namaEl?.value || "", sembunyikan_nama: !!sembunyiEl?.checked,
+          pesan: document.getElementById("dPesan")?.value || "",
         }),
       });
       const hasil = await r.json();
