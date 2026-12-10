@@ -121,7 +121,7 @@ nav.menu a:hover{color:var(--biru)}
 .grid-bingkai::-webkit-scrollbar{width:6px}
 .grid-bingkai::-webkit-scrollbar-thumb{background:#bfe3ea;border-radius:4px}
 @media(max-width:820px){.grid-bingkai{max-height:1320px}}
-.darurat-bingkai{position:relative;overflow:hidden}
+.darurat-bingkai{position:relative;overflow:hidden;touch-action:pan-y;cursor:grab}
 .darurat-jalur{display:flex;gap:16px;padding:4px 2px}
 .kartu-darurat{flex:0 0 calc((100% - 32px)/3)}
 @media(max-width:820px){
@@ -790,13 +790,25 @@ function buatKarosel(jalurId, titikId, daftar){
   K.ke=(i)=>{ K.idx=i; terapkan(true); };
   titik.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>K.ke(i));
   if(K.n>1){
-    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),2000); };
+    if(jalur._karTimer) clearInterval(jalur._karTimer); /* render ulang: matikan timer lama */
+    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),2000); jalur._karTimer=K.timer; };
+    const berhenti=()=>clearInterval(K.timer);
     mulai();
     const bk=jalur.parentElement;
-    bk.onmouseenter=()=>clearInterval(K.timer);
+    bk.onmouseenter=berhenti;
     bk.onmouseleave=mulai;
-    bk.ontouchstart=()=>clearInterval(K.timer);
-    bk.ontouchend=mulai;
+    let x0=null, digeser=false;
+    bk.onpointerdown=e=>{ x0=e.clientX; digeser=false; berhenti(); };
+    const lepas=e=>{
+      if(x0!==null && e.clientX!==undefined){
+        const dx=e.clientX-x0;
+        if(Math.abs(dx)>=40){ digeser=true; K.geser(dx<0?1:-1); }
+      }
+      x0=null; mulai();
+    };
+    bk.onpointerup=lepas;
+    bk.onpointercancel=()=>{ x0=null; mulai(); };
+    bk.onclick=e=>{ if(digeser){ e.stopPropagation(); e.preventDefault(); digeser=false; } };
   }
   window.addEventListener("resize",()=>terapkan(false));
   terapkan(false);
