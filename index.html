@@ -239,8 +239,8 @@ section{padding:42px 0}
 /* ===== Halaman ===== */
 .halaman{display:none}
 .halaman.tampil{display:block}
-.detail{display:grid;grid-template-columns:1.6fr 1fr;grid-template-areas:"sampul info" "doa donasi" "cerita donasi";gap:14px 26px;align-items:start}
-@media(max-width:820px){.detail{grid-template-columns:1fr;grid-template-areas:"sampul" "info" "doa" "cerita" "donasi";gap:10px}.kotak-donasi{position:static}.hero h1{font-size:27px}nav.menu{display:none}}
+.detail{display:grid;grid-template-columns:1.6fr 1fr;grid-template-areas:"sampul info" "doa info" "cerita info";gap:14px 26px;align-items:start}
+@media(max-width:820px){.detail{grid-template-columns:1fr;grid-template-areas:"sampul" "info" "doa" "cerita";gap:10px}.kotak-donasi{position:static}.hero h1{font-size:27px}nav.menu{display:none}}
 .detail .sampul-besar{grid-area:sampul;aspect-ratio:16/9;width:100%;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;text-align:center;padding:0;overflow:hidden}
 .verif-biru{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1d9bf0;flex:none}.verif-biru svg{width:12px;height:12px}
 .kotak-info{grid-area:info;background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:12px 16px 14px}.kotak-donasi{grid-area:donasi;background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:20px;position:sticky;top:86px}
@@ -478,7 +478,24 @@ footer li{margin-bottom:6px}
           <button class="tombol-bagikan" onclick="bagikanCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg> Bagikan</button>
         </div>
       </aside>
-      <aside class="kotak-donasi sembunyi" id="kotakDonasi">
+    </div>
+  </div>
+</main>
+
+<!-- ================= HALAMAN DONASI ================= -->
+<main id="hal-donasi" class="halaman">
+  <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:640px">
+    <a class="kembali" onclick="tampilHalaman('detail')">&larr; Kembali ke campaign</a>
+    <div class="kotak-info" style="margin-bottom:14px">
+      <div style="display:flex;gap:12px;align-items:center">
+        <img id="donasiFoto" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:10px;flex:none">
+        <div>
+          <b id="donasiJudul" style="color:var(--biru-gelap);font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"></b>
+          <div style="color:var(--abu);font-size:13px;margin-top:2px">oleh <span id="donasiPenggalang"></span></div>
+        </div>
+      </div>
+    </div>
+    <aside class="kotak-donasi" id="kotakDonasi" style="position:static">
         <label for="dNominal" style="margin-top:0">Nominal donasi (Rp)</label>
         <div class="nominal" id="dPilihanNominal">
           <button data-n="10000">10 rb</button>
@@ -496,8 +513,7 @@ footer li{margin-bottom:6px}
         <textarea id="dPesan" rows="2" placeholder="Semoga lekas sembuh..."></textarea>
         <button class="tombol tombol-merah" style="width:100%;margin-top:18px" onclick="kirimDonasi()">Lanjutkan Pembayaran</button>
         <p id="dStatusDonasi" style="font-size:13px;color:var(--abu);margin-top:10px;text-align:center"></p>
-      </aside>
-    </div>
+    </aside>
   </div>
 </main>
 
@@ -765,9 +781,12 @@ function sesuaikanStat(){
 }
 window.addEventListener("resize", sesuaikanStat);
 function bukaFormulirDonasi(){
-  const kotak=document.getElementById("kotakDonasi");
-  kotak.classList.remove("sembunyi");
-  kotak.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!campaignAktif) return;
+  document.getElementById("donasiFoto").src=campaignAktif.foto||"";
+  document.getElementById("donasiJudul").textContent=campaignAktif.judul;
+  document.getElementById("donasiPenggalang").textContent=campaignAktif.penggalang;
+  tampilHalaman("donasi");
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 async function bagikanCampaign(){
   if(!campaignAktif) return;
@@ -869,7 +888,6 @@ function bukaCampaign(id){
     :'<p style="color:var(--abu)">Belum ada doa tercatat. Jadilah orang baik pertama yang membantu dan mendoakan campaign ini.</p>';
   mulaiGeserDoa(); segarkanReaksi(); muatTotalAamiin();
   document.getElementById("dStatusDonasi").textContent="";
-  document.getElementById("kotakDonasi").classList.add("sembunyi");
   tampilHalaman("detail");
 }
 
