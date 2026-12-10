@@ -123,6 +123,9 @@ nav.menu a:hover{color:var(--biru)}
 @media(max-width:820px){.grid-bingkai{max-height:1320px}}
 .darurat-bingkai{position:relative;overflow:hidden;touch-action:pan-y;cursor:grab}
 .darurat-jalur{display:flex;gap:16px;padding:4px 2px}
+.kartu-segera{flex:0 0 100%;min-height:220px;border-radius:16px;background:linear-gradient(135deg,var(--biru-gelap),#0aa6bd);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px;box-sizing:border-box}
+.kartu-segera h3{margin:0 0 8px;font-size:20px}
+.kartu-segera p{margin:0;font-size:14px;line-height:1.6;opacity:.92;max-width:460px}
 .kartu-darurat{flex:0 0 calc((100% - 32px)/3)}
 @media(max-width:820px){
   .kartu-darurat{flex-basis:100%}
@@ -825,7 +828,14 @@ function renderSlider(){
   else { seksiD.classList.remove("sembunyi"); karoselD=buatKarosel("daruratJalur","sliderTitik",darurat); }
   const unggulan=[...CAMPAIGNS].filter(c=>c.terkumpul>=10000000 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6);
   const seksiU=document.getElementById("seksi-unggulan");
-  if(!unggulan.length){ seksiU.classList.add("sembunyi"); }
+  if(!unggulan.length){
+    seksiU.classList.remove("sembunyi");
+    const jU=document.getElementById("unggulanJalur");
+    if(jU._karTimer) clearInterval(jU._karTimer);
+    jU.style.transition="none"; jU.style.transform="none";
+    jU.innerHTML='<div class="kartu-segera"><h3>Program Unggulan Segera Hadir</h3><p>Belum ada campaign yang mencapai Rp10.000.000. Mohon doa dan dukungan terbaiknya, semoga segera ada program unggulan yang tampil di sini. Aamiin.</p></div>';
+    document.getElementById("unggulanTitik").innerHTML="";
+  }
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
   const panjang=[...CAMPAIGNS].filter(c=>c.sisaHari>=30).sort((a,b)=>b.sisaHari-a.sisaHari).slice(0,6);
   const seksiP=document.getElementById("seksi-panjang");
