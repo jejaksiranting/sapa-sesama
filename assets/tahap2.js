@@ -52,6 +52,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const elTersalur = document.getElementById("stat-tersalurkan");
     if (elTersalur && setMap.dana_tersalurkan !== undefined)
       elTersalur.textContent = rp(Number(setMap.dana_tersalurkan||0));
+    if (window.sesuaikanStat) sesuaikanStat();
     document.querySelectorAll(".stat small").forEach(sm=>{
       sm.textContent = sm.textContent.replace(" (contoh)", "");
     });

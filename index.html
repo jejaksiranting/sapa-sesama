@@ -85,7 +85,7 @@ nav.menu a:hover{color:var(--biru)}
 .slider-titik button.aktif{background:var(--merah)}
 @media(max-width:640px){.slide{grid-template-columns:1fr}.slide .slide-foto{min-height:170px}}
 .stat{background:#fff;border:1px solid #d9edf2;border-radius:var(--radius);padding:14px 20px;min-width:170px;box-shadow:0 2px 10px rgba(7,42,64,.05);flex:1}
-.stat b{font-size:22px;display:block;color:var(--biru-gelap)}
+.stat b{font-size:22px;display:block;color:var(--biru-gelap);white-space:nowrap}
 .stat small{color:var(--abu)}
 /* ===== Banner utama ===== */
 .banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(7,42,64,.16);aspect-ratio:12/5;min-height:240px;background:#0b5f86}
@@ -729,7 +729,19 @@ function renderCampaign(filterTeks=""){
   document.getElementById("stat-campaign").textContent = CAMPAIGNS.length;
   document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
   document.getElementById("stat-tersalurkan").textContent = rp(DANA_TERSALURKAN);
+  sesuaikanStat();
 }
+function sesuaikanStat(){
+  document.querySelectorAll(".stat b").forEach(el=>{
+    let ukuran = 22;
+    el.style.fontSize = ukuran + "px";
+    while (el.scrollWidth > el.clientWidth && ukuran > 12) {
+      ukuran -= 1;
+      el.style.fontSize = ukuran + "px";
+    }
+  });
+}
+window.addEventListener("resize", sesuaikanStat);
 function cariCampaign(){
   const teks=document.getElementById("kotakCari").value;
   kategoriAktif="Semua"; renderKategori(); renderCampaign(teks); gulirKe("#daftar-campaign");
