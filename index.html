@@ -985,8 +985,6 @@ function bukaCampaign(id){
   document.getElementById("dPersen").textContent=persen+"%";
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=labelSisaHari(c);
-  if(!c.cerita.includes("Landasan") && ["Wahyu","Noval","Givar","Aulia","Rehan","Putri"].some(k=>c.judul.includes(k)))
-    c.cerita+="\n\nLandasan agama: Menyelamatkan satu nyawa seolah menyelamatkan seluruh manusia (QS. Al-Ma'idah: 32). Rasulullah SAW bersabda, \"Allah menolong hamba selama hamba menolong saudaranya\" (HR. Muslim no. 2699), dan \"Sedekah tidak akan mengurangi harta\" (HR. Muslim no. 2588).\n\nLandasan fakta: Kemenkes dan WHO mencatat biaya pengobatan dan transportasi adalah penyebab utama keluarga miskin menunda berobat. Sumber: [Kemenkes](https://www.kemkes.go.id) dan [WHO Indonesia](https://www.who.int/indonesia).";
   document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
