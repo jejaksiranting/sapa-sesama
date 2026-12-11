@@ -861,9 +861,11 @@ function bukaRincian(){
   document.getElementById("rincianJudul").textContent=campaignAktif.judul;
   const daftar=rincianCampaign(campaignAktif);
   document.getElementById("rincianIsi").innerHTML=daftar.length?
-    daftar.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px"><span>${r[0]}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>`).join("")
+    '<h3 style="color:var(--biru-gelap);font-size:15px;margin:4px 0 2px">Rencana Kebutuhan</h3>'
+    +daftar.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px"><span>${r[0]}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>`).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +`<div style="margin-top:16px;padding-top:12px;border-top:2px solid #e6f0f4;font-size:14px;display:grid;gap:8px">
+      <h3 style="color:var(--biru-gelap);font-size:15px;margin:0">Realisasi Dana</h3>
       <div style="display:flex;justify-content:space-between"><span>Total dana terkumpul</span><b>${rp(campaignAktif.terkumpul)}</b></div>
       <div style="display:flex;justify-content:space-between"><span>Dana yang sudah dicairkan</span><b>${rp(campaignAktif.dicairkan||0)}</b></div>
       <div style="display:flex;justify-content:space-between"><span>Sisa dana bersih</span><b style="color:var(--biru-gelap)">${rp(Math.max(0,campaignAktif.terkumpul-(campaignAktif.dicairkan||0)))}</b></div>
