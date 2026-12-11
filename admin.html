@@ -219,8 +219,9 @@
     <div id="tab-video" class="sembunyi">
         <div class="kartu">
         <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
-        <label>Tautan YouTube (boleh lebih dari satu, satu tautan per baris — tampil bergeser otomatis &amp; bisa digeser manual)</label>
-        <textarea id="sVideoUrl" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
+        <label>Tautan YouTube (tampil bergeser otomatis &amp; bisa digeser manual)</label>
+        <div id="daftarVideo"></div>
+        <button class="btn" style="margin-top:10px;background:#e8f4f8;color:#0a5a84" onclick="tambahBarisVideo()">+ Tambahkan Video</button>
         <button class="btn" style="margin-top:12px" onclick="simpanVideoYoutube()">Pasang Video YouTube</button>
         <label style="margin-top:20px">Atau unggah file video manual (MP4, sebaiknya di bawah 50 MB)</label>
         <input id="sVideoFile" type="file" accept="video/*">
@@ -754,13 +755,27 @@ async function muatPengaturan(){
   isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
   isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
   isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
-  document.getElementById("sVideoUrl").value = m.video_daftar || m.video_url || "";
+  gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
 }
+function gambarDaftarVideo(daftar){
+  const wadah=document.getElementById("daftarVideo"); if(!wadah) return;
+  wadah.innerHTML="";
+  (daftar.length?daftar:[""]).forEach(u=>tambahBarisVideo(u));
+}
+function tambahBarisVideo(nilai){
+  const wadah=document.getElementById("daftarVideo"); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:flex;gap:8px;margin-top:8px";
+  baris.innerHTML='<input class="tautan-video" type="url" placeholder="https://www.youtube.com/watch?v=..." style="flex:1"><button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px" title="Hapus video ini">Hapus</button>';
+  baris.querySelector("input").value=nilai||"";
+  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector("input").value=""; };
+  wadah.appendChild(baris);
+}
 async function simpanVideoYoutube(){
-  const url = document.getElementById("sVideoUrl").value.trim();
+  const url = Array.from(document.querySelectorAll(".tautan-video")).map(i=>i.value.trim()).filter(Boolean).join("\n");
   if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
   const { error } = await sb.from("settings").upsert([
     { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
