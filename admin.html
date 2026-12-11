@@ -51,6 +51,7 @@
     <nav>
       <button data-tab="campaign" class="aktif" onclick="pindahTab('campaign')">Campaign</button>
       <button data-tab="banner" onclick="pindahTab('banner')">Banner</button>
+      <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
       <button data-tab="atur" onclick="pindahTab('atur')">Pengaturan</button>
@@ -114,6 +115,11 @@
     </div>
 
     <!-- Donasi -->
+    <div id="tab-pengajuan" class="sembunyi">
+      <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
+      <p style="font-size:13px;color:#5a7182">Pengajuan dari masyarakat masuk ruang verifikasi dan tidak tampil di website. Setujui (acc) untuk menerbitkannya sebagai campaign aktif, atau tolak bila tidak memenuhi syarat.</p>
+      <div id="listPengajuan" style="margin-top:12px">Memuat…</div></div>
+    </div>
     <div id="tab-donasi" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:10px">Donasi Masuk (otomatis dari Midtrans)</h3><div id="listDonasi">Memuat…</div></div>
     </div>
@@ -210,11 +216,11 @@ async function tampilPanel(){
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
-  await muatCampaign(); await muatBanner(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
+  await muatCampaign(); await muatBanner(); await muatPengajuan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
 }
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["campaign","banner","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["campaign","banner","pengajuan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 async function unggahFoto(fileInputId){
@@ -340,6 +346,37 @@ async function hapusBanner(id){
 }
 
 /* ---------- Donasi ---------- */
+
+async function muatPengajuan(){
+  const el=document.getElementById("listPengajuan");
+  const {data,error}=await sb.from("pengajuan").select("*").order("dibuat",{ascending:false});
+  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(!data.length){ el.innerHTML="Belum ada pengajuan publik."; return; }
+  el.innerHTML=data.map(p=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
+    <b>${p.judul}</b> <span style="color:#5a7182">(${p.status})</span><br>
+    <span style="font-size:13px;color:#5a7182">${p.nama_pengaju} · WA ${p.whatsapp} · ${p.kategori} · target Rp${Number(p.target).toLocaleString("id-ID")}</span>
+    <p style="font-size:13.5px;margin:8px 0">${(p.cerita||"").slice(0,300)}…</p>
+    ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
+    ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px">
+      <button class="btn" onclick="setujuiPengajuan(${p.id})">Setujui & Terbitkan</button>
+      <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tolak</button></div>`:''}
+  </div>`).join("");
+}
+async function setujuiPengajuan(id){
+  const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
+  if(!p) return;
+  const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,
+    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif"});
+  if(error){ alert("Gagal menerbitkan: "+error.message); return; }
+  await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
+  alert("Pengajuan disetujui dan campaign diterbitkan.");
+  await muatPengajuan(); await muatCampaign();
+}
+async function tolakPengajuan(id){
+  await sb.from("pengajuan").update({status:"ditolak"}).eq("id",id);
+  await muatPengajuan();
+}
+
 async function muatDonasi(){
   const { data, error } = await sb.from("donations").select("*, campaigns(judul)").order("id", { ascending:false }).limit(100);
   if (error) return;
