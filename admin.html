@@ -409,7 +409,7 @@ function pindahKelompok(kelompok){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","banner","pengajuan","pencairan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pencairan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 async function unggahFoto(fileInputId){
