@@ -182,21 +182,36 @@ if (SNAP_AKTIF) {
 function pasangVideo(setMap){
   const panel = document.getElementById("panelVideo");
   if (!panel) return;
-  const sumber = setMap.video_sumber || "";
   const tombol = '<button class="tombol-putar" aria-label="Putar video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>';
-  if (sumber === "file" && setMap.video_file) {
+  const daftar = String(setMap.video_daftar || setMap.video_url || "").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const ids = daftar.map(u=>{ const m=u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/); return m?m[1]:null; }).filter(Boolean);
+  if (setMap.video_sumber === "file" && setMap.video_file) {
     panel.innerHTML = (setMap.video_poster ? '<img class="sampul-video" src="'+setMap.video_poster+'" alt="Sampul video SAPA Sesama">' : "") + tombol;
     panel.querySelector(".tombol-putar").onclick = () => {
       panel.innerHTML = '<video controls autoplay playsinline src="'+setMap.video_file+'"></video>';
     };
-  } else if (sumber === "youtube" && setMap.video_url) {
-    const m = String(setMap.video_url).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
-    if (!m) return;
-    const id = m[1];
-    panel.innerHTML = '<img class="sampul-video" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="Sampul video SAPA Sesama">' + tombol;
-    panel.querySelector(".tombol-putar").onclick = () => {
-      panel.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0" title="Video SAPA Sesama" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-    };
+    return;
+  }
+  if (!ids.length) return;
+  panel.style.overflow="hidden";
+  panel.innerHTML = '<div id="jalurVideo" style="display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none">'
+    + ids.map(id=>'<div style="position:relative;min-width:100%;height:100%;scroll-snap-align:start">'
+      + '<img class="sampul-video" src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg\'" alt="Sampul video SAPA Sesama">'
+      + '<button class="tombol-putar" data-video="'+id+'" aria-label="Putar video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>').join("")
+    + '</div>';
+  panel.querySelectorAll(".tombol-putar").forEach(b=>b.onclick=()=>{
+    panel.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/'+b.dataset.video+'?autoplay=1&rel=0" title="Video SAPA Sesama" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  });
+  const jalur=document.getElementById("jalurVideo");
+  if (jalur && ids.length>1){
+    let ditahan=false;
+    jalur.addEventListener("pointerdown",()=>ditahan=true);
+    ["pointerup","pointercancel","pointerleave"].forEach(ev=>jalur.addEventListener(ev,()=>setTimeout(()=>ditahan=false,3000)));
+    setInterval(()=>{
+      if(ditahan || !document.getElementById("jalurVideo")) return;
+      if(jalur.scrollLeft+jalur.clientWidth>=jalur.scrollWidth-10) jalur.scrollTo({left:0,behavior:"smooth"});
+      else jalur.scrollBy({left:jalur.clientWidth,behavior:"smooth"});
+    },4000);
   }
 }
 
