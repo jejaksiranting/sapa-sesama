@@ -808,7 +808,10 @@ function renderCampaign(filterTeks=""){
         <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
         <div class="angka"><span>${c.donatur.length} Donatur</span><span>${c.sisaHari} hari lagi</span></div>
       </div></article>`;
-  }).join("");
+  };
+  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
+  const gridSemua=document.getElementById("gridSemua");
+  if(gridSemua) gridSemua.innerHTML = daftar.map(kartu).join("");
   document.getElementById("stat-terkumpul").textContent = rp(CAMPAIGNS.reduce((a,c)=>a+c.terkumpul,0));
   document.getElementById("stat-campaign").textContent = CAMPAIGNS.length;
   document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
