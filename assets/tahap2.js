@@ -66,6 +66,21 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         el.href="https://wa.me/"+nomor; el.textContent=setMap.kontak_whatsapp; } }
     if(setMap.kontak_email){ const el=document.getElementById("kontakEmail");
       if(el){ el.href="mailto:"+setMap.kontak_email; el.textContent=setMap.kontak_email; } }
+    const teks=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.textContent=nilai; };
+    const daftar=(id,nilai)=>{ const el=document.getElementById(id);
+      if(el&&nilai) el.innerHTML=nilai.split("\n").filter(Boolean).map(x=>"<li>"+x.replace(/</g,"&lt;")+"</li>").join(""); };
+    teks("tentangSejarah",setMap.tentang_sejarah);
+    teks("tentangVisi",setMap.tentang_visi);
+    daftar("tentangMisi",setMap.tentang_misi);
+    daftar("tentangLegalitas",setMap.tentang_legalitas);
+    teks("alamatYayasan",setMap.alamat_yayasan);
+    if(setMap.slogan_yayasan) teks("sloganYayasan","\u201c"+setMap.slogan_yayasan+"\u201d");
+    if(setMap.logo_url) document.querySelectorAll(".logoSitus").forEach(el=>el.src=setMap.logo_url);
+    if(setMap.pengumuman_aktif==="ya"&&setMap.pengumuman){
+      const el=document.getElementById("pengumumanSitus");
+      if(el){ el.textContent=setMap.pengumuman; el.classList.remove("sembunyi"); } }
+    [["seksi-video","tampil_video"],["seksi-cara","tampil_cara"],["seksi-laporan","tampil_laporan"],["seksi-profil","tampil_profil"]]
+      .forEach(([id,kunci])=>{ if(setMap[kunci]==="tidak"){ const el=document.getElementById(id); if(el) el.style.display="none"; } });
     if (window.sesuaikanStat) sesuaikanStat();
     document.querySelectorAll(".stat small").forEach(sm=>{
       sm.textContent = sm.textContent.replace(" (contoh)", "");
