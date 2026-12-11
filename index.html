@@ -634,7 +634,7 @@ footer li{margin-bottom:6px}
         <li>SKTM (Surat Keterangan Tidak Mampu) bila ada</li>
       </ul>
       <p style="color:var(--abu);font-size:14px;margin-top:10px">Dokumen bersifat opsional, namun melengkapinya mempercepat proses verifikasi. Menggalang dana wajib memiliki akun SAPA Sesama — daftar atau masuk terlebih dahulu pada formulir pengajuan.</p>
-      <a class="tombol tombol-merah" style="display:block;text-align:center;margin-top:18px;font-size:17px;padding:14px" href="#" onclick="event.preventDefault();bukaAjukan()">Ajukan Sekarang</a>
+      <a class="tombol tombol-merah" style="display:block;text-align:center;margin-top:18px;font-size:17px;padding:14px" href="#" onclick="event.preventDefault();bukaAjukan()">Daftar Sekarang</a>
       <p style="color:var(--abu);font-size:14px;margin-top:12px;text-align:center">Ada kendala mengisi formulir? Hubungi Admin SAPA melalui WhatsApp di bawah ini.</p>
     </div>
   </div>
@@ -649,6 +649,10 @@ footer li{margin-bottom:6px}
       <h3 style="margin-bottom:8px">Akun Penggalang Dana</h3>
       <div id="akunMasuk" style="display:none"></div>
       <div id="akunFormulir" style="display:grid;gap:10px">
+        <input id="akNama" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akNik" inputmode="numeric" maxlength="16" placeholder="NIK (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akAlamat" placeholder="Alamat lengkap (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif (wajib)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <input id="akEmail" type="email" placeholder="Email" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <input id="akSandi" type="password" placeholder="Kata sandi (minimal 6 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <div style="display:flex;gap:10px">
@@ -975,7 +979,7 @@ async function segarkanAkun(){
   document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
   document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
-    masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b> &nbsp;<a href='#' onclick='event.preventDefault();keluarAkun()'>Keluar</a>";
+    muatProfil(); masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b> &nbsp;<a href='#' onclick='event.preventDefault();keluarAkun()'>Keluar</a>";
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
 }
 async function bukaAjukan(){
@@ -983,10 +987,35 @@ async function bukaAjukan(){
   if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);}); const ol=document.createElement("option");ol.value="Lainnya";ol.textContent="Lainnya (tulis sendiri di bawah)";sel.appendChild(ol);
   tampilHalaman("ajukan"); segarkanAkun(); if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
+async function simpanProfil(){
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session) return;
+  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,
+    nama:document.getElementById("akNama").value.trim()||null,
+    nik:document.getElementById("akNik").value.trim()||null,
+    alamat:document.getElementById("akAlamat").value.trim()||null,
+    whatsapp:document.getElementById("akWa").value.trim()||null});
+}
+async function muatProfil(){
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session) return;
+  const {data:profil}=await klienPublik().from("profil_penggalang").select("*").eq("email",data.session.user.email).maybeSingle();
+  if(profil){
+    if(profil.nama) document.getElementById("pjNama").value=profil.nama;
+    if(profil.whatsapp) document.getElementById("pjWa").value=profil.whatsapp;
+    if(profil.nik) document.getElementById("pjNikPenggalang").value=profil.nik;
+    if(profil.alamat) document.getElementById("pjAlamatPenggalang").value=profil.alamat;
+  }
+}
 async function daftarAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
+  if(!document.getElementById("akNama").value.trim()||!document.getElementById("akNik").value.trim()||!document.getElementById("akAlamat").value.trim()||!document.getElementById("akWa").value.trim()){
+    document.getElementById("akPesan").textContent="Lengkapi nama, NIK, alamat lengkap, dan nomor telepon/WhatsApp aktif untuk mendaftar."; return;
+  }
   const {error}=await klienPublik().auth.signUp({email,password:sandi});
+  if(!error) await simpanProfil();
   document.getElementById("akPesan").textContent=error?("Gagal daftar: "+error.message):"Akun terdaftar. Bila diminta, periksa email untuk konfirmasi, lalu Masuk.";
+  segarkanAkun();
   segarkanAkun();
 }
 async function masukAkun(){
