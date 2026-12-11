@@ -487,6 +487,7 @@ footer li{margin-bottom:6px}
       <div class="kotak-putih area-cerita">
           <h2 style="margin-bottom:8px">Cerita Campaign</h2>
           <p id="dCerita" style="white-space:pre-line;color:#3c4f5e"></p>
+          <div id="dDisclaimer" style="margin-top:16px"></div>
           <div id="dGaleri" style="margin-top:16px"></div>
       </div>
       <div class="kotak-putih area-doa">
@@ -658,6 +659,12 @@ footer li{margin-bottom:6px}
       </div>
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Kirim Pengajuan untuk Diverifikasi</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+    </div>
+    <div class="kotak-putih" style="display:grid;gap:10px;margin-top:16px">
+      <h3 style="margin:0">Pengajuan &amp; Campaign Saya</h3>
+      <p style="color:var(--abu);font-size:14px;margin:0">Masuk dengan email pengaju untuk melihat status dan mengubah pengajuan/campaign milikmu sendiri.</p>
+      <button class="tombol tombol-biru" style="padding:12px" onclick="muatMilikSaya()">Tampilkan Milik Saya</button>
+      <div id="milikSaya"></div>
     </div>
   </div>
 </main>
@@ -1127,6 +1134,11 @@ function bukaCampaign(id){
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=labelSisaHari(c);
   document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin:14px 0;display:block">').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
+  const dsc=document.getElementById("dDisclaimer");
+  if(c.emailPengaju){ dsc.innerHTML='<div style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:13px;color:#3c4f5e">'+(c.terverifikasi?
+    '<b>Terverifikasi Yayasan SAPA.</b> Campaign ini telah terverifikasi oleh Yayasan SAPA dan sedang dalam tahap optimasi penggalangan. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh Yayasan SAPA.':
+    '<b>Disclaimer.</b> Campaign ini diajukan dan dikelola oleh penggalang dana yang bersangkutan. Isi cerita dan penggunaan dana sepenuhnya menjadi tanggung jawab penggalang dana. SAPA Sesama menyediakan platform dan memfasilitasi penyaluran, serta memantau laporan penyalurannya.')+'</div>'; }
+  else dsc.innerHTML="";
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
     <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
