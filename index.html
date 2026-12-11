@@ -1082,7 +1082,7 @@ function bukaRincian(){
   document.getElementById("rincianIsi").innerHTML=daftar.length?
     '<h3 style="color:var(--biru-gelap);font-size:15px;margin:4px 0 2px">Rencana Kebutuhan</h3>'
     +daftar.map((r,i)=>{
-      const nama=String(r[0]).replace(/Operasional yayasan\/lembaga pendamping/i,"Operasional Yayasan SAPA Tasikmalaya").replace(/Operasional yayasan/i,"Operasional Yayasan SAPA Tasikmalaya");
+      const nama=String(r[0]);
       const sub=Array.isArray(r[2])?r[2]:[];
       return `<div style="padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
         <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${nama}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
