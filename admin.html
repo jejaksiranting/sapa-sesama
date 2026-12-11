@@ -103,6 +103,17 @@
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
+        <div class="grid2">
+          <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
+          <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima"></div>
+          <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16"></div>
+          <div><label>Alamat lengkap penerima / lokasi program (hanya admin)</label><input id="cAlamatPenerima"></div>
+          <div><label>Wilayah yang ditampilkan</label><input id="cWilayah" placeholder="mis. Tasikmalaya, Jawa Barat"></div>
+          <div><label>Hubungan penggalang dengan penerima</label><input id="cHubungan"></div>
+          <div><label>Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
+          <div><label>NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
+          <div><label>Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
+        </div>
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -612,6 +623,15 @@ async function simpanCampaign(){
       galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
       rincian: rincianDariEditor(),
       cerita: document.getElementById("cCerita").value,
+      jenis_campaign: document.getElementById("cJenisCampaign").value,
+      nama_penerima: document.getElementById("cNamaPenerima").value.trim()||null,
+      nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
+      alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
+      wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
+      hubungan_penggalang: document.getElementById("cHubungan").value.trim()||null,
+      nama_penggalang: document.getElementById("cNamaPenggalang").value.trim()||null,
+      nik_penggalang: document.getElementById("cNikPenggalang").value.trim()||null,
+      alamat_penggalang: document.getElementById("cAlamatPenggalang").value.trim()||null,
     };
     if (foto) data.foto = foto;
     const lamaC = id ? daftarCampaign.find(x=>x.id==id) : null;
@@ -645,6 +665,15 @@ function ubahCampaign(id){
   rincianAdmin=(c.rincian||[]).map(x=>[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]);
   gambarEditorRincian();
   document.getElementById("cCerita").value = c.cerita || "";
+  document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program";
+  document.getElementById("cNamaPenerima").value = c.nama_penerima || "";
+  document.getElementById("cNikPenerima").value = c.nik_penerima || "";
+  document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
+  document.getElementById("cWilayah").value = c.wilayah_tampil || "";
+  document.getElementById("cHubungan").value = c.hubungan_penggalang || "";
+  document.getElementById("cNamaPenggalang").value = c.nama_penggalang || "";
+  document.getElementById("cNikPenggalang").value = c.nik_penggalang || "";
+  document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 async function hapusCampaign(id){
