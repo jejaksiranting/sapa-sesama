@@ -73,6 +73,7 @@
         </div>
         <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
         <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
+        <label>Rincian penggunaan dana — satu pos per baris, format: Nama pos | nominal (contoh: Obat-obatan | 40000000). Totalnya samakan dengan target.</label><textarea id="cRincian" placeholder="Kebutuhan utama | 50000000"></textarea>
         <label>Galeri dokumentasi — alamat foto, satu per baris (foto kegiatan/penyerahan; jangan kwitansi/dokumen medis berisi data pribadi)</label><textarea id="cGaleri" placeholder="https://..."></textarea>
         <label>Cerita (pisahkan paragraf dengan baris kosong)</label><textarea id="cCerita"></textarea>
         <div style="background:#f4f8fb;border:1px solid #d7e5ef;border-radius:10px;padding:12px;margin:8px 0">
@@ -276,6 +277,7 @@ async function simpanCampaign(){
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
       galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
+      rincian: document.getElementById("cRincian").value.split("\n").map(x=>x.split("|").map(y=>y.trim())).filter(x=>x[0]&&x[1]).map(x=>[x[0],Number(x[1].replace(/[^0-9]/g,""))||0]),
       cerita: document.getElementById("cCerita").value,
     };
     if (foto) data.foto = foto;
@@ -297,6 +299,7 @@ function ubahCampaign(id){
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cFotoUrl").value = c.foto || "";
   document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
+  document.getElementById("cRincian").value = (c.rincian||[]).map(x=>x[0]+" | "+x[1]).join("\n");
   document.getElementById("cCerita").value = c.cerita || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -308,7 +311,7 @@ async function hapusCampaign(id){
 }
 function resetFormCampaign(){
   document.getElementById("judulFormCampaign").textContent = "Tambah / Ubah Campaign";
-  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita"].forEach(i=>document.getElementById(i).value="");
+  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cRincian","cCerita"].forEach(i=>document.getElementById(i).value="");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
 }
 
