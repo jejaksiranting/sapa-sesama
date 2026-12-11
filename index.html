@@ -1248,6 +1248,7 @@ function lihatProgramSapa(){
   kategoriAktif="Semua"; renderKategori();
   tampilHalaman('daftar');
   const daftar=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
+  const katalog=document.getElementById("daftarKatalog"); if(katalog) katalog.style.display="none";
   const gridSemua=document.getElementById("gridSemua");
   if(gridSemua && daftar.length) gridSemua.innerHTML=daftar.map(c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
