@@ -395,7 +395,7 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-program-sapa" class="sembunyi">
     <div class="bungkus">
-      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program SAPA Sesama</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 class="judul-bagian" style="color:var(--biru-gelap)">Program SAPA Sesama</h2><button onclick="lihatProgramSapa()" style="background:none;border:none;color:var(--biru);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit">Lihat Semua &rsaquo;</button></div>
       <p class="subjudul">Campaign payung yang digalang dana langsung oleh SAPA Sesama.</p>
       <div class="darurat-bingkai">
         <div class="darurat-jalur" id="programSapaJalur"></div>
@@ -1243,6 +1243,11 @@ function mulaiGeserDoa(){
     if(jalur.scrollLeft+jalur.clientWidth>=jalur.scrollWidth-10) jalur.scrollTo({left:0,behavior:"smooth"});
     else jalur.scrollBy({left:langkah,behavior:"smooth"});
   },3000);
+}
+function lihatProgramSapa(){
+  tampilHalaman('daftar');
+  const kotak=document.getElementById("kotakCariDaftar");
+  if(kotak){ kotak.value="SAPA Sesama"; kotak.dispatchEvent(new Event("input")); }
 }
 function cariCampaign(){
   const teks=document.getElementById("kotakCari").value;
