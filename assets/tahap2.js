@@ -167,3 +167,42 @@ function pasangVideo(setMap){
     };
   }
 }
+
+async function muatTahapPencairan(campaignId){
+  const el=document.getElementById("rincianTahap"); if(!el) return;
+  const {data,error}=await klienPublik().from("pencairan").select("*").eq("campaign_id",campaignId).eq("status","disetujui").order("id");
+  if(error||!data||!data.length){ el.innerHTML='<p style="color:var(--abu);font-size:13.5px;margin:8px 0 0">Belum ada realisasi pencairan. Setiap tahap pencairan akan tampil di sini.</p>'; return; }
+  const c=campaignAktif;
+  const bersih=Math.max(0,c.terkumpul-(c.iklanTerpakai||0)-(c.adminBankTerpotong||0));
+  const terkunci=c.statusCampaign==="selesai";
+  const yayasan=(terkunci&&c.kunciYayasan!=null)?c.kunciYayasan:Math.round(bersih*0.10);
+  const platform=(terkunci&&c.kunciPlatform!=null)?c.kunciPlatform:Math.round(bersih*0.05);
+  let sisa=bersih-yayasan-platform;
+  const rencana=rincianCampaign(c).filter(r=>!["Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"].includes(r[0]));
+  const tebakPos=p=>{ if(p.pos) return p.pos; const k=(p.keperluan||"").toLowerCase();
+    if(k.includes("transportasi")||k.includes("akomodasi")) return "Operasional Pengobatan";
+    if(k.includes("kaki palsu")||k.includes("penunjang")) return "Kebutuhan Penunjang Pengobatan";
+    if(k.includes("pendamping")) return "Operasional Lembaga/Relawan Pendamping";
+    if(k.includes("subsidi")) return "Subsidi Silang Program";
+    return "Biaya Rumah Sakit"; };
+  const blok=data.map((p,i)=>{
+    const posTahap=tebakPos(p);
+    sisa-=p.nominal+(p.admin_bank_transfer||0);
+    const barisPos=rencana.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px">
+      <span>${r[0]}<br><small style="color:var(--abu)">rencana ${rp(r[1])}</small></span>
+      <b style="white-space:nowrap">${rp(r[0]===posTahap?p.nominal:0)}</b></div>`).join("");
+    return `<div class="blok-tahap" style="display:${i===data.length-1?"block":"none"}">
+      <h4 style="color:var(--biru-gelap);margin:12px 0 2px;font-size:15px">Realisasi Tahap ${i+1}</h4>
+      <div style="color:var(--abu);font-size:12.5px;margin-bottom:4px">${p.keperluan} · ${new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
+      ${barisPos}
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px"><span>Biaya Admin Bank untuk Transfer</span><b style="white-space:nowrap">${rp(p.admin_bank_transfer||0)}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0 2px;font-size:14px"><b>Sisa dana bersih tahap ${i+1}</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(Math.max(0,sisa))}</b></div>
+    </div>`;}).join("");
+  el.innerHTML=blok+(data.length>1?`<div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+    ${data.map((_,i)=>`<button onclick="geserTahap(${i})" class="tombol-tahap" style="padding:7px 14px;border-radius:999px;border:1px solid #cfdde6;background:${i===data.length-1?"var(--biru-gelap)":"#fff"};color:${i===data.length-1?"#fff":"var(--biru-gelap)"};font-weight:700;cursor:pointer">Tahap ${i+1}</button>`).join("")}
+  </div>`:"");
+}
+function geserTahap(i){
+  document.querySelectorAll(".blok-tahap").forEach((b,j)=>b.style.display=j===i?"block":"none");
+  document.querySelectorAll(".tombol-tahap").forEach((b,j)=>{ b.style.background=j===i?"var(--biru-gelap)":"#fff"; b.style.color=j===i?"#fff":"var(--biru-gelap)"; });
+}
