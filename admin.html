@@ -135,6 +135,23 @@
       <div id="listPengajuan" style="margin-top:12px">Memuat…</div></div>
     </div>
     <div id="tab-pencairan" class="sembunyi">
+      <div class="kartu">
+        <h3>Catat Pencairan Manual (admin)</h3>
+        <label>Campaign</label><select id="pcCampaign"></select>
+        <div class="grid2">
+          <div><label>Pos tujuan</label><select id="pcPos">
+            <option>Biaya Rumah Sakit</option><option>Operasional Pengobatan</option><option>Kebutuhan Penunjang Pengobatan</option>
+            <option>Kebutuhan Utama Program</option><option>Kebutuhan Lainnya</option><option>Subsidi Silang Program</option>
+            <option>Operasional Lembaga/Relawan Pendamping</option>
+          </select></div>
+          <div><label>Nominal (Rp)</label><input id="pcNominal" type="number" min="0"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Keperluan</label><input id="pcKeperluan" placeholder="Keperluan pencairan"></div>
+          <div><label>Biaya admin bank transfer (Rp)</label><input id="pcAdminTransfer" type="number" min="0" value="0"></div>
+        </div>
+        <button class="btn" style="margin-top:16px" onclick="catatPencairanManual()">Catat &amp; Terbitkan Realisasi</button>
+      </div>
       <div class="kartu"><h3 style="margin-bottom:10px">Pengajuan Pencairan Dana</h3><div id="listPencairan">Memuat…</div></div>
     </div>
 
@@ -254,6 +271,8 @@ async function fotoDariForm(fileId, urlId){
   return up || document.getElementById(urlId).value.trim() || null;
 }
 function isiPilihanCampaign(){
+  const pc=document.getElementById("pcCampaign");
+  if(pc) pc.innerHTML=daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
   const opsi = `<option value="">— tidak terkait —</option>` + daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
   document.getElementById("bCampaign").innerHTML = opsi;
   document.getElementById("lCampaign").innerHTML = opsi;
@@ -428,6 +447,29 @@ async function tolakPengajuan(id){
   await muatPengajuan();
 }
 
+
+
+async function catatPencairanManual(){
+  const campaignId=Number(document.getElementById("pcCampaign").value);
+  const nominal=Number(document.getElementById("pcNominal").value||0);
+  const keperluan=document.getElementById("pcKeperluan").value.trim();
+  const pos=document.getElementById("pcPos").value;
+  const adminTransfer=Number(document.getElementById("pcAdminTransfer").value||0);
+  if(!campaignId||!nominal||!keperluan){ alert("Pilih campaign, isi nominal dan keperluan."); return; }
+  const c=daftarCampaign.find(x=>x.id===campaignId);
+  const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
+  const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
+  if(nominal+adminTransfer>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+")."); return; }
+  const {error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"cs.sahabatamal@gmail.com",nominal,keperluan,pos,admin_bank_transfer:adminTransfer,status:"disetujui"});
+  if(error){ alert("Gagal: "+error.message); return; }
+  await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
+  await sb.from("reports").insert({judul:"Penyaluran dana: "+keperluan,kategori:"Laporan Penyaluran",
+    tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
+    ringkasan:"Dana sebesar "+rupiah(nominal)+" telah dicairkan untuk: "+keperluan+". Dokumentasi penyaluran menyusul diterbitkan di sini.",
+    campaign_id:campaignId});
+  alert("Pencairan tercatat dan realisasi tahapnya terbit di halaman campaign.");
+  await muatCampaign(); await muatPencairan(); await muatLaporan();
+}
 
 async function muatPencairan(){
   const el=document.getElementById("listPencairan"); if(!el) return;
