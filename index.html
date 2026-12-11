@@ -850,14 +850,7 @@ function sesuaikanStat(){
   });
 }
 window.addEventListener("resize", sesuaikanStat);
-const RINCIAN_BAWAAN={
-  "Wahyu":[["Kaki palsu & penyesuaian",25000000],["Pengobatan & kontrol lanjutan",12000000],["Transportasi & akomodasi berobat",6000000],["Pendampingan relawan",4000000],["Kebutuhan penunjang pemulihan",3000000]],
-  "Noval":[["Operasi lanjutan & tindakan medis di Bandung",30000000],["Obat-obatan & kebutuhan perawatan",40000000],["Pendampingan & pemantauan oleh relawan SAPA",20000000],["Transportasi, akomodasi & kebutuhan penunjang pemulihan",13500000]],
-  "Givar":[["Operasi mata",20000000],["Bola mata palsu baru",15000000],["Transportasi & akomodasi ke Bandung",8000000],["Pendampingan selama pengobatan",7000000]],
-  "Aulia":[["Pengobatan & kemoterapi berkala",22000000],["Resep obat di luar BPJS",10000000],["Transportasi Tasikmalaya–Bandung",9000000],["Kebutuhan selama pengobatan & tempat tinggal sementara",9000000]],
-  "Rehan":[["Pengobatan & pemeriksaan lanjutan",15000000],["Susu khusus rekomendasi dokter",6000000],["Pendampingan selama perawatan",5000000],["Kebutuhan penunjang lainnya",4000000]],
-  "Putri":[["Biaya rumah sakit & tindakan medis",135000000],["Pengobatan & perawatan lanjutan",30000000],["Kebutuhan penunjang pengobatan",45000000],["Pendampingan & pemantauan oleh relawan SAPA",20000000]]
-};
+const RINCIAN_BAWAAN={"Wahyu": [["Kaki palsu & penyesuaian", 21250000], ["Pengobatan & kontrol lanjutan", 10200000], ["Transportasi & akomodasi berobat", 5100000], ["Pendampingan relawan", 3400000], ["Kebutuhan penunjang pemulihan", 2550000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Noval": [["Operasi lanjutan & tindakan medis di Bandung", 25500000], ["Obat-obatan & kebutuhan perawatan", 34000000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Transportasi, akomodasi & kebutuhan penunjang pemulihan", 11475000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 10350000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 5175000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Givar": [["Operasi mata", 17000000], ["Bola mata palsu baru", 12750000], ["Transportasi & akomodasi ke Bandung", 6800000], ["Pendampingan selama pengobatan", 5950000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Aulia": [["Pengobatan & kemoterapi berkala", 18700000], ["Resep obat di luar BPJS", 8500000], ["Transportasi Tasikmalaya–Bandung", 7650000], ["Kebutuhan selama pengobatan & tempat tinggal sementara", 7650000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Rehan": [["Pengobatan & pemeriksaan lanjutan", 12750000], ["Susu khusus rekomendasi dokter", 5100000], ["Pendampingan selama perawatan", 4250000], ["Kebutuhan penunjang lainnya", 3400000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 3000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 1500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Putri": [["Biaya rumah sakit & tindakan medis", 114750000], ["Pengobatan & perawatan lanjutan", 25500000], ["Kebutuhan penunjang pengobatan", 38250000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 23000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 11500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]]};
 function rincianCampaign(c){
   if(c.rincian && c.rincian.length) return c.rincian;
   for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return RINCIAN_BAWAAN[k];
@@ -870,6 +863,11 @@ function bukaRincian(){
   document.getElementById("rincianIsi").innerHTML=daftar.length?
     daftar.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px"><span>${r[0]}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>`).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
+    +`<div style="margin-top:16px;padding-top:12px;border-top:2px solid #e6f0f4;font-size:14px;display:grid;gap:8px">
+      <div style="display:flex;justify-content:space-between"><span>Total dana terkumpul</span><b>${rp(campaignAktif.terkumpul)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Dana yang sudah dicairkan</span><b>${rp(campaignAktif.dicairkan||0)}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Sisa dana bersih</span><b style="color:var(--biru-gelap)">${rp(Math.max(0,campaignAktif.terkumpul-(campaignAktif.dicairkan||0)))}</b></div>
+    </div>`
     :'<p style="color:var(--abu);font-size:14px">Rincian penggunaan dana campaign ini sedang disiapkan dan akan segera diterbitkan di sini.</p>';
   tampilHalaman("rincian");
 }
