@@ -642,8 +642,20 @@ footer li{margin-bottom:6px}
       <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
       <input id="pjTarget" type="number" min="100000" placeholder="Harapan capaian (Rp)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <textarea id="pjCerita" rows="7" placeholder="Cerita dan latar belakang penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></textarea>
-      <input id="pjFoto" placeholder="Tautan foto kondisi penerima manfaat (opsional)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjDokumen" placeholder="Tautan dokumen KK/KTP/rujukan/SKTM (opsional)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <div>
+        <label style="display:block;font-weight:600;margin-bottom:6px">Foto kondisi penerima manfaat (opsional)</label>
+        <input id="pjFotoFile" type="file" accept="image/*" multiple style="display:none" onchange="unggahBerkasPengajuan('pjFotoFile','pjFoto','pjFotoStatus')">
+        <button type="button" class="tombol tombol-biru" style="padding:12px 18px" onclick="document.getElementById('pjFotoFile').click()">Unggah Foto</button>
+        <span id="pjFotoStatus" style="color:var(--abu);font-size:13px;margin-left:8px"></span>
+        <input id="pjFoto" placeholder="atau tempel tautan foto di sini" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
+      </div>
+      <div>
+        <label style="display:block;font-weight:600;margin-bottom:6px">Dokumen KK/KTP/rujukan/SKTM (opsional)</label>
+        <input id="pjDokumenFile" type="file" accept="image/*,.pdf" multiple style="display:none" onchange="unggahBerkasPengajuan('pjDokumenFile','pjDokumen','pjDokumenStatus')">
+        <button type="button" class="tombol tombol-biru" style="padding:12px 18px" onclick="document.getElementById('pjDokumenFile').click()">Unggah Dokumen</button>
+        <span id="pjDokumenStatus" style="color:var(--abu);font-size:13px;margin-left:8px"></span>
+        <input id="pjDokumen" placeholder="atau tempel tautan dokumen di sini" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
+      </div>
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Kirim Pengajuan untuk Diverifikasi</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
@@ -918,6 +930,26 @@ async function masukAkun(){
   segarkanAkun();
 }
 async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
+
+async function unggahBerkasPengajuan(fileId,tautanId,statusId){
+  const status=document.getElementById(statusId), berkas=[...document.getElementById(fileId).files];
+  if(!berkas.length) return;
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ status.textContent="Masuk akun dulu untuk mengunggah."; return; }
+  const tautan=[];
+  for(let i=0;i<berkas.length;i++){
+    const f=berkas[i];
+    if(f.size>10*1024*1024){ status.textContent="Berkas "+f.name+" melebihi 10 MB, dilewati."; continue; }
+    status.textContent="Mengunggah "+(i+1)+" dari "+berkas.length+"...";
+    const nama="pengajuan/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {error}=await klienPublik().storage.from("media").upload(nama,f);
+    if(error){ status.textContent="Gagal mengunggah: "+error.message; return; }
+    tautan.push(klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl);
+  }
+  const kotak=document.getElementById(tautanId);
+  kotak.value=[kotak.value.trim(),...tautan].filter(Boolean).join("\n");
+  status.textContent=tautan.length+" berkas terunggah.";
+}
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
