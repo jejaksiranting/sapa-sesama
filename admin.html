@@ -143,6 +143,7 @@
         <button class="btn btn-kecil" onclick="saringCampaign('optimasi')">Terverifikasi &amp; Optimasi</button>
         <button class="btn btn-kecil" onclick="saringCampaign('publik')">Pengajuan Publik</button>
         <button class="btn btn-kecil" onclick="saringCampaign('yayasan')">Campaign Yayasan</button>
+        <button class="btn btn-kecil" onclick="saringCampaign('sapa-sesama')">Program SAPA Sesama</button>
       </div>
       <div id="listCampaign">Memuat…</div></div>
     </div>
@@ -475,9 +476,10 @@ function gambarDaftarCampaign(){
   if(saringanCampaign==="prioritas") daftar=daftar.filter(c=>c.prioritas);
   if(saringanCampaign==="optimasi") daftar=daftar.filter(c=>c.terverifikasi);
   if(saringanCampaign==="publik") daftar=daftar.filter(c=>c.email_pengaju);
-  if(saringanCampaign==="yayasan") daftar=daftar.filter(c=>!c.email_pengaju);
+  if(saringanCampaign==="yayasan") daftar=daftar.filter(c=>!c.email_pengaju && c.penggalang!=="SAPA Sesama");
+  if(saringanCampaign==="sapa-sesama") daftar=daftar.filter(c=>c.penggalang==="SAPA Sesama");
   document.getElementById("listCampaign").innerHTML = daftar.length ? `<table><tr><th>Foto</th><th>Judul</th><th>Kategori</th><th>Tanda</th><th>Status</th><th></th></tr>${
-    daftar.map(c=>`<tr><td>${c.foto?`<img class="thumb" src="${c.foto}">`:"—"}</td><td><b>${c.judul}</b><br><small>${rupiah(c.terkumpul)} / ${rupiah(c.target)} · ${c.donatur} donatur${c.email_pengaju?" · pengaju: "+c.email_pengaju:""}</small></td><td>${c.kategori}</td><td>${[c.prioritas?"Prioritas":"",c.terverifikasi?"Terverifikasi & Optimasi":"",c.email_pengaju?"Publik":""].filter(Boolean).join("<br>")||"—"}</td><td>${c.status}</td><td style="white-space:nowrap"><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Ubah</button> <button class="btn btn-merah btn-kecil" onclick="hapusCampaign(${c.id})">Hapus</button></td></tr>`).join("")}</table>` : "Tidak ada campaign pada katalog ini.";
+    daftar.map(c=>`<tr><td>${c.foto?`<img class="thumb" src="${c.foto}">`:"—"}</td><td><b>${c.judul}</b><br><small>${rupiah(c.terkumpul)} / ${rupiah(c.target)} · ${c.donatur} donatur · penggalang: ${c.penggalang||"-"}${c.email_pengaju?" · pengaju: "+c.email_pengaju:""}</small></td><td>${c.kategori}</td><td>${[c.prioritas?"Prioritas":"",c.terverifikasi?"Terverifikasi & Optimasi":"",c.email_pengaju?"Publik":""].filter(Boolean).join("<br>")||"—"}</td><td>${c.status}</td><td style="white-space:nowrap"><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Ubah</button> <button class="btn btn-merah btn-kecil" onclick="hapusCampaign(${c.id})">Hapus</button></td></tr>`).join("")}</table>` : "Tidak ada campaign pada katalog ini.";
 }
 
 let rincianAdmin=[];
