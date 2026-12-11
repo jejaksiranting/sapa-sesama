@@ -55,6 +55,17 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const elTersalur = document.getElementById("stat-tersalurkan");
     if (elTersalur && setMap.dana_tersalurkan !== undefined)
       elTersalur.textContent = rp(Number(setMap.dana_tersalurkan||0));
+    const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
+    if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
+    pasang("sosialFacebook",setMap.sosial_facebook);
+    pasang("sosialInstagram",setMap.sosial_instagram);
+    pasang("sosialTiktok",setMap.sosial_tiktok);
+    pasang("sosialYoutube",setMap.sosial_youtube);
+    if(setMap.kontak_whatsapp){ const el=document.getElementById("kontakWhatsapp");
+      if(el){ const nomor=setMap.kontak_whatsapp.replace(/[^0-9]/g,"").replace(/^0/,"62");
+        el.href="https://wa.me/"+nomor; el.textContent=setMap.kontak_whatsapp; } }
+    if(setMap.kontak_email){ const el=document.getElementById("kontakEmail");
+      if(el){ el.href="mailto:"+setMap.kontak_email; el.textContent=setMap.kontak_email; } }
     if (window.sesuaikanStat) sesuaikanStat();
     document.querySelectorAll(".stat small").forEach(sm=>{
       sm.textContent = sm.textContent.replace(" (contoh)", "");
