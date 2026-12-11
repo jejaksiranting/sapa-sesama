@@ -219,8 +219,8 @@
     <div id="tab-video" class="sembunyi">
         <div class="kartu">
         <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
-        <label>Tautan YouTube</label>
-        <input id="sVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+        <label>Tautan YouTube (boleh lebih dari satu, satu tautan per baris — tampil bergeser otomatis &amp; bisa digeser manual)</label>
+        <textarea id="sVideoUrl" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
         <button class="btn" style="margin-top:12px" onclick="simpanVideoYoutube()">Pasang Video YouTube</button>
         <label style="margin-top:20px">Atau unggah file video manual (MP4, sebaiknya di bawah 50 MB)</label>
         <input id="sVideoFile" type="file" accept="video/*">
@@ -754,7 +754,7 @@ async function muatPengaturan(){
   isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
   isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
   isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
-  if (m.video_url) document.getElementById("sVideoUrl").value = m.video_url;
+  document.getElementById("sVideoUrl").value = m.video_daftar || m.video_url || "";
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
@@ -763,7 +763,7 @@ async function simpanVideoYoutube(){
   const url = document.getElementById("sVideoUrl").value.trim();
   if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
   const { error } = await sb.from("settings").upsert([
-    { kunci:"video_url", nilai:url }, { kunci:"video_sumber", nilai:"youtube" }
+    { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
   ]);
   pesan("panelPesan", error ? error.message : "Video YouTube terpasang di beranda.", !error);
   muatPengaturan();
