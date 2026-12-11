@@ -73,7 +73,8 @@
         </div>
         <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
         <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
-        <label>Cerita (pisahkan paragraf dengan baris kosong)</label><textarea id="cCerita"></textarea>
+        <label>Galeri dokumentasi — alamat foto, satu per baris (foto kegiatan/penyerahan; jangan kwitansi/dokumen medis berisi data pribadi)</label><textarea id="cGaleri" placeholder="https://..."></textarea>
+        <label>Cerita (pisahkan paragraf dengan baris kosong; sisipkan foto di antara paragraf dengan baris [[foto:URL]])</label><textarea id="cCerita"></textarea>
         <div style="margin-top:16px;display:flex;gap:8px">
           <button class="btn" onclick="simpanCampaign()">Simpan Campaign</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
@@ -243,6 +244,7 @@ async function simpanCampaign(){
       sisa_hari: Number(document.getElementById("cSisa").value||90),
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
+      galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
       cerita: document.getElementById("cCerita").value,
     };
     if (foto) data.foto = foto;
@@ -263,6 +265,7 @@ function ubahCampaign(id){
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cFotoUrl").value = c.foto || "";
+  document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
   document.getElementById("cCerita").value = c.cerita || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -274,7 +277,7 @@ async function hapusCampaign(id){
 }
 function resetFormCampaign(){
   document.getElementById("judulFormCampaign").textContent = "Tambah / Ubah Campaign";
-  ["cId","cJudul","cTarget","cFotoUrl","cCerita"].forEach(i=>document.getElementById(i).value="");
+  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita"].forEach(i=>document.getElementById(i).value="");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
 }
 
