@@ -388,7 +388,7 @@ async function setujuiPengajuan(id){
   const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
   if(!p) return;
   const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,
-    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:false});
+    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:false,rincian:p.rincian||[]});
   if(error){ alert("Gagal menerbitkan: "+error.message); return; }
   await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
   alert("Pengajuan disetujui dan campaign diterbitkan.");
