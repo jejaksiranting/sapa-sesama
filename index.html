@@ -510,7 +510,7 @@ footer li{margin-bottom:6px}
         <div class="angka"><span><b id="dTerkumpul"></b> terkumpul</span><span id="dPersen"></span><span id="dSisa"></span></div>
         <div class="angka" style="margin-top:4px;justify-content:flex-start;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:13px"><span>Harapan capaian <b id="dTarget"></b></span><button class="tombol-rincian" onclick="bukaRincian()">Rincian penggunaan dana &rsaquo;</button></div>
         <div class="baris-tombol">
-          <button class="tombol-donasi-utama" onclick="bukaFormulirDonasi()">Donasi Sekarang</button>
+          <button class="tombol-donasi-utama" id="tombolDonasiUtama" onclick="bukaFormulirDonasi()">Donasi Sekarang</button>
           <button class="tombol-bagikan" onclick="bagikanCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg> Bagikan</button>
         </div>
       </aside>
@@ -994,6 +994,7 @@ function bukaRincian(){
   tampilHalaman("rincian");
 }
 function labelSisaHari(c){
+  if(c.statusCampaign==="selesai") return "Berakhir";
   if(c.tanpaBatas) return "∞";
   let sisa=c.sisaHari;
   if(c.tanggalBerakhir){
@@ -1004,7 +1005,7 @@ function labelSisaHari(c){
   return sisa+" hari lagi";
 }
 function bukaFormulirDonasi(){
-  if(!campaignAktif) return;
+  if(!campaignAktif || campaignAktif.statusCampaign==="selesai") return;
   document.getElementById("donasiFoto").src=campaignAktif.foto||"";
   document.getElementById("donasiJudul").textContent=campaignAktif.judul;
   document.getElementById("donasiPenggalang").textContent=campaignAktif.penggalang;
@@ -1133,6 +1134,9 @@ function bukaCampaign(id){
   document.getElementById("dPersen").textContent=persen+"%";
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=labelSisaHari(c);
+  const td=document.getElementById("tombolDonasiUtama");
+  if(c.statusCampaign==="selesai"){ td.textContent="Campaign Berakhir"; td.disabled=true; td.style.opacity=".55"; td.style.cursor="not-allowed"; }
+  else { td.textContent="Donasi Sekarang"; td.disabled=false; td.style.opacity=""; td.style.cursor=""; }
   document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin:14px 0;display:block">').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
   const dsc=document.getElementById("dDisclaimer");
   if(c.emailPengaju){ dsc.innerHTML='<div style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:13px;color:#3c4f5e">'+(c.terverifikasi?
