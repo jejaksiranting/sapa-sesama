@@ -641,7 +641,14 @@ footer li{margin-bottom:6px}
       <input id="pjWa" placeholder="Nomor WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <input id="pjJudul" placeholder="Judul campaign" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
-      <input id="pjTarget" type="number" min="100000" placeholder="Harapan capaian (Rp)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <select id="pjJenis" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="gambarRincianPengajuan()">
+        <option value="pribadi">Saya pengaju pribadi/personal</option>
+        <option value="lembaga">Saya pengaju lembaga/yayasan</option>
+        <option value="relawan">Saya relawan individu</option>
+        <option value="komunitas">Saya pengaju komunitas</option>
+      </select>
+      <div id="pjRincian" style="display:grid;gap:14px"></div>
+      <div id="pjTotal" style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:14px"></div>
       <textarea id="pjCerita" rows="7" placeholder="Cerita dan latar belakang penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></textarea>
       <div>
         <label style="display:block;font-weight:600;margin-bottom:6px">Foto kondisi penerima manfaat (opsional)</label>
@@ -922,7 +929,7 @@ async function segarkanAkun(){
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
   if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
-  tampilHalaman("ajukan"); segarkanAkun();
+  tampilHalaman("ajukan"); segarkanAkun(); if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
 async function daftarAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
@@ -957,6 +964,70 @@ async function unggahBerkasPengajuan(fileId,tautanId,statusId){
   kotak.value=[kotak.value.trim(),...tautan].filter(Boolean).join("\n");
   status.textContent=tautan.length+" berkas terunggah.";
 }
+
+const POS_PENGAJUAN=[
+ ["Biaya Rumah Sakit","Hanya untuk pasien tanpa BPJS: operasi, rawat inap, tindakan medis, pemeriksaan. Kosongkan bila ditanggung BPJS."],
+ ["Operasional Pengobatan","Kebutuhan harian selama berobat: transportasi kontrol, makan, penginapan pendamping."],
+ ["Kebutuhan Penunjang Pengobatan","Obat/alat/nutrisi di luar BPJS. Wajib resep/rekomendasi dokter; penggantian biaya wajib kwitansi resmi."],
+ ["Kebutuhan Lainnya","Kebutuhan di luar pos di atas. Wajib tulis penjelasan singkat pada nama rinciannya. Kosongkan bila tidak ada."],
+ ["Operasional Lembaga/Relawan Pendamping","Biaya pendampingan dan penyaluran oleh lembaga/relawan. Tidak boleh lebih besar dari total kebutuhan penerima manfaat."]];
+function gambarRincianPengajuan(){
+  const jenis=document.getElementById("pjJenis").value;
+  const el=document.getElementById("pjRincian");
+  el.innerHTML=POS_PENGAJUAN.map((pos,i)=>{
+    if(i===4 && jenis==="pribadi") return "";
+    return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px">
+      <b style="font-size:14.5px">${i+1}. ${pos[0]}</b>
+      <div style="color:var(--abu);font-size:12.5px;margin:3px 0 8px">${pos[1]}</div>
+      <div id="pjPos${i}" style="display:grid;gap:8px"></div>
+      <button type="button" class="tombol tombol-biru" style="padding:9px 14px;margin-top:8px;font-size:13.5px" onclick="tambahBarisRincian(${i})">+ Tambah Rincian</button>
+    </div>`;}).join("");
+  POS_PENGAJUAN.forEach((_,i)=>{ if(!(i===4&&jenis==="pribadi")) tambahBarisRincian(i); });
+  hitungRincianPengajuan();
+}
+function tambahBarisRincian(i){
+  const wadah=document.getElementById("pjPos"+i); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:grid;grid-template-columns:1fr 130px 36px;gap:8px";
+  baris.innerHTML=`<input placeholder="Nama kebutuhan" class="pjSubNama" style="padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+    <input type="number" min="0" placeholder="Nominal (Rp)" class="pjSubNominal" oninput="hitungRincianPengajuan()" style="padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+    <button type="button" onclick="this.parentElement.remove();hitungRincianPengajuan()" style="border:1px solid #cfdde6;border-radius:10px;background:#fff;cursor:pointer">×</button>`;
+  wadah.appendChild(baris);
+}
+function bacaRincianPengajuan(){
+  const jenis=document.getElementById("pjJenis").value;
+  const hasil=[];
+  POS_PENGAJUAN.forEach((pos,i)=>{
+    if(i===4 && jenis==="pribadi") return;
+    const wadah=document.getElementById("pjPos"+i); if(!wadah) return;
+    const sub=[];
+    wadah.querySelectorAll(":scope > div").forEach(b=>{
+      const nama=b.querySelector(".pjSubNama").value.trim();
+      const nominal=parseInt(b.querySelector(".pjSubNominal").value||"0",10);
+      if(nama&&nominal>0) sub.push([nama,nominal]);
+    });
+    const total=sub.reduce((a,x)=>a+x[1],0);
+    if(total>0) hasil.push([pos[0],total,sub]);
+  });
+  return hasil;
+}
+function hitungRincianPengajuan(){
+  const rincian=bacaRincianPengajuan();
+  const kebutuhan=rincian.filter(r=>r[0]!=="Operasional Lembaga/Relawan Pendamping").reduce((a,r)=>a+r[1],0);
+  const pendamping=(rincian.find(r=>r[0]==="Operasional Lembaga/Relawan Pendamping")||[0,0])[1];
+  const dasar=kebutuhan+pendamping;
+  const total=dasar>0?Math.round(dasar/0.85):0;
+  const yayasan=Math.round(total*0.10), platform=total-dasar-yayasan;
+  const el=document.getElementById("pjTotal");
+  el.innerHTML=dasar>0?`Kebutuhan penerima manfaat + pendamping: <b>${rp(dasar)}</b><br>
+    Operasional Yayasan SAPA Tasikmalaya (maks 10%): <b>${rp(yayasan)}</b><br>
+    Pengembangan &amp; Pemeliharaan Platform SAPA Sesama (5%): <b>${rp(platform)}</b><br>
+    Biaya Optimasi/Iklan, Admin Bank &amp; Pembayaran, Subsidi Silang: <b>Rp0</b> (ditetapkan yayasan bila diperlukan)<br>
+    <span style="font-size:15px">Harapan capaian: <b style="color:var(--biru-gelap)">${rp(total)}</b></span>
+    ${pendamping>kebutuhan?'<br><b style="color:#c0392b">Operasional pendamping tidak boleh lebih besar dari kebutuhan penerima manfaat.</b>':''}`
+    :"Isi rincian kebutuhan di atas — harapan capaian terhitung otomatis.";
+  return {rincian,kebutuhan,pendamping,total,yayasan,platform};
+}
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
@@ -966,14 +1037,21 @@ async function kirimPengajuan(){
     whatsapp:document.getElementById("pjWa").value.trim(),
     judul:document.getElementById("pjJudul").value.trim(),
     kategori:document.getElementById("pjKategori").value,
-    target:parseInt(document.getElementById("pjTarget").value||"0",10),
+    target:hitungRincianPengajuan().total,
     cerita:document.getElementById("pjCerita").value.trim(),
     foto:document.getElementById("pjFoto").value.trim()||null,
     dokumen:document.getElementById("pjDokumen").value.trim()||null};
-  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ pesan.textContent="Lengkapi nama, WhatsApp, judul, harapan capaian, dan cerita."; return; }
+  const hitung=hitungRincianPengajuan();
+  if(hitung.pendamping>hitung.kebutuhan){ pesan.textContent="Operasional Lembaga/Relawan Pendamping tidak boleh lebih besar dari total kebutuhan penerima manfaat."; return; }
+  isi.rincian=[...hitung.rincian,
+    ["Operasional Yayasan SAPA Tasikmalaya (maks 10%)",hitung.yayasan],
+    ["Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)",hitung.platform],
+    ["Biaya Optimasi/Iklan",0],["Biaya Admin Bank & Pembayaran",0],["Subsidi Silang Program",0]];
+  isi.jenis_pengaju=document.getElementById("pjJenis").value;
+  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ pesan.textContent="Lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."; return; }
   const {error}=await klienPublik().from("pengajuan").insert(isi);
   pesan.textContent=error?("Gagal mengirim: "+error.message):"Pengajuan terkirim dan masuk ruang verifikasi. Admin SAPA akan memeriksa dan menghubungimu melalui WhatsApp sebelum diterbitkan.";
-  if(!error) ["pjNama","pjWa","pjJudul","pjTarget","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
+  if(!error) ["pjNama","pjWa","pjJudul","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
 }
 
 function bukaRincian(){
@@ -982,7 +1060,13 @@ function bukaRincian(){
   const daftar=rincianCampaign(campaignAktif);
   document.getElementById("rincianIsi").innerHTML=daftar.length?
     '<h3 style="color:var(--biru-gelap);font-size:15px;margin:4px 0 2px">Rencana Kebutuhan</h3>'
-    +daftar.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px"><span>${r[0]}</span><b style="white-space:nowrap">${rp(r[1])}</b></div>`).join("")
+    +daftar.map((r,i)=>{
+      const nama=String(r[0]).replace(/Operasional yayasan\/lembaga pendamping/i,"Operasional Yayasan SAPA Tasikmalaya").replace(/Operasional yayasan/i,"Operasional Yayasan SAPA Tasikmalaya");
+      const sub=Array.isArray(r[2])?r[2]:[];
+      return `<div style="padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${nama}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
+        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${x[0]}</span><span style="white-space:nowrap">${rp(x[1])}</span></div>`).join("")+'</div>':''}
+      </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +`<div style="margin-top:16px;padding-top:12px;border-top:2px solid #e6f0f4;font-size:14px;display:grid;gap:8px">
       <h3 style="color:var(--biru-gelap);font-size:15px;margin:0">Realisasi Dana</h3>
