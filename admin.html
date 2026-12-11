@@ -79,7 +79,7 @@
       <div class="kartu">
         <h3 style="margin-bottom:10px">Kelola Campaign</h3>
         <input id="cariKelola" placeholder="Cari campaign untuk dikelola…" oninput="gambarKelola()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
-        <div id="listKelola">Memuat…</div>
+        <div id="listKelola" style="max-height:640px;overflow-y:auto;padding-right:6px">Memuat…</div>
       </div>
     </div>
     <div id="tab-campaign" class="sembunyi">
@@ -386,7 +386,7 @@ function gambarKelola(){
   const kata=(document.getElementById("cariKelola")?.value||"").trim().toLowerCase();
   let daftar=daftarCampaign;
   if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori).toLowerCase().includes(kata));
-  document.getElementById("listKelola").innerHTML=daftar.slice(0,20).map(c=>`
+  document.getElementById("listKelola").innerHTML=daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:nowrap;flex:none">
@@ -395,7 +395,7 @@ function gambarKelola(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar &amp; Laporan</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
       </div>
-    </div>`).join("")+(daftar.length>20?'<p style="color:#6b7f8d">Menampilkan 20 pertama — ketik kata kunci untuk mempersempit.</p>':"");
+    </div>`).join("");
 }
 function kelolaCampaign(id,tujuan){
   if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
