@@ -1258,7 +1258,7 @@ function bukaCampaign(id){
   else { sampul.innerHTML=`<span style="padding:20px">${c.judul}</span>`; }
   document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>'+c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):"";
   const kabar=(typeof LAPORAN!=="undefined"?LAPORAN:[]).filter(l=>Number(l.campaign)===Number(c.id));
-  document.getElementById("jumlahKabar").textContent=kabar.length?"("+kabar.length+")":""; pindahTabDetail("cerita"); document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru &amp; Laporan Penyaluran</h2>'
+  document.getElementById("jumlahKabar").textContent=kabar.length?"("+kabar.length+")":""; pindahTabDetail("cerita"); document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru</h2>'
     +(kabar.length?kabar.map(l=>`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
         <div style="color:var(--abu);font-size:12.5px">${l.tanggal||""}${l.kategori?" · "+l.kategori:""}</div>
         <b style="font-size:15px">${l.judul}</b>
