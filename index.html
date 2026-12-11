@@ -976,7 +976,7 @@ function bukaCampaign(id){
   sampul.style.background=c.warna;
   if(c.foto){ sampul.innerHTML=`<img src="${c.foto}" alt="${c.judul}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
   else { sampul.innerHTML=`<span style="padding:20px">${c.judul}</span>`; }
-  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" style="width:100%;border-radius:10px;margin-top:10px">`).join(""):"";
+  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>'+c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):"";
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("dPenggalang").textContent=c.penggalang;
@@ -985,7 +985,7 @@ function bukaCampaign(id){
   document.getElementById("dPersen").textContent=persen+"%";
   document.getElementById("dTarget").textContent=rp(c.target);
   document.getElementById("dSisa").textContent=labelSisaHari(c);
-  document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
+  document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin:14px 0;display:block">').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
     <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
