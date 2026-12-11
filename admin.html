@@ -101,6 +101,7 @@
         </div>
       </div>
       <div class="kartu"><h3 style="margin-bottom:10px">Daftar Campaign</h3>
+      <input id="cariCampaign" placeholder="Cari campaign berdasarkan judul, kategori, atau penggalang dana…" oninput="gambarDaftarCampaign()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <button class="btn btn-kecil" onclick="saringCampaign('semua')">Semua</button>
         <button class="btn btn-kecil" onclick="saringCampaign('prioritas')">Program Prioritas</button>
@@ -289,6 +290,8 @@ let saringanCampaign="semua";
 function saringCampaign(jenis){ saringanCampaign=jenis; gambarDaftarCampaign(); }
 function gambarDaftarCampaign(){
   let daftar=daftarCampaign;
+  const kata=(document.getElementById("cariCampaign")?.value||"").trim().toLowerCase();
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.penggalang||"")+" "+(c.email_pengaju||"")).toLowerCase().includes(kata));
   if(saringanCampaign==="prioritas") daftar=daftar.filter(c=>c.prioritas);
   if(saringanCampaign==="optimasi") daftar=daftar.filter(c=>c.terverifikasi);
   if(saringanCampaign==="publik") daftar=daftar.filter(c=>c.email_pengaju);
