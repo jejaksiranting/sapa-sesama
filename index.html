@@ -489,6 +489,7 @@ footer li{margin-bottom:6px}
           <p id="dCerita" style="white-space:pre-line;color:#3c4f5e"></p>
           <div id="dDisclaimer" style="margin-top:16px"></div>
           <div id="dGaleri" style="margin-top:16px"></div>
+          <div id="dKabar" style="margin-top:20px"></div>
       </div>
       <div class="kotak-putih area-doa">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
@@ -1242,6 +1243,15 @@ function bukaCampaign(id){
   if(c.foto){ sampul.innerHTML=`<img src="${c.foto}" alt="${c.judul}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
   else { sampul.innerHTML=`<span style="padding:20px">${c.judul}</span>`; }
   document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>'+c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):"";
+  const kabar=(typeof LAPORAN!=="undefined"?LAPORAN:[]).filter(l=>Number(l.campaign)===Number(c.id));
+  document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru &amp; Laporan Penyaluran</h2>'
+    +(kabar.length?kabar.map(l=>`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
+        <div style="color:var(--abu);font-size:12.5px">${l.tanggal||""}${l.kategori?" · "+l.kategori:""}</div>
+        <b style="font-size:15px">${l.judul}</b>
+        ${l.ringkas?`<p style="color:#3c4f5e;font-size:14px;margin:6px 0 0">${l.ringkas}</p>`:""}
+        ${l.foto?`<img src="${l.foto}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:""}
+      </div>`).join("")
+      :'<p style="color:var(--abu);font-size:14px;margin:6px 0 0">Belum ada kabar terbaru. Setiap pencairan dan perkembangan campaign akan dilaporkan di sini secara terbuka.</p>');
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("dPenggalang").textContent=c.penggalang;
