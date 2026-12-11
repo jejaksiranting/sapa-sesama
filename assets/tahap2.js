@@ -12,7 +12,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
   try {
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const [cmp, bnr, lap, setelan, don] = await Promise.all([
-      sb.from("campaigns").select("*").eq("status","aktif").order("id"),
+      sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
       sb.from("reports").select("*").order("id",{ascending:false}),
       sb.from("settings").select("*"),
@@ -33,7 +33,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       target: c.target, terkumpul: c.terkumpul, sisaHari: c.sisa_hari,
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: c.foto || "", galeri: c.galeri || [], cerita: c.cerita || "",
-      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi,
+      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi, statusCampaign: c.status,
     }));
 
     if (lap.data && lap.data.length) {
