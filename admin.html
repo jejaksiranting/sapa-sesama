@@ -217,6 +217,22 @@
         <h3>Pengaturan Situs</h3>
         <label>Total dana tersalurkan resmi (Rp) — tampil di statistik beranda</label>
         <input id="sTersalurkan" type="number" min="0">
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Kontak, Motto &amp; Media Sosial</h3>
+        <label>Motto beranda</label>
+        <input id="sMotto" placeholder="Menghubungkan Kebaikan, Meringankan Ujian, Menyelamatkan Masa Depan.">
+        <div class="grid2">
+          <div><label>WhatsApp Admin SAPA</label><input id="sWhatsapp" placeholder="0821-1120-2220"></div>
+          <div><label>Email</label><input id="sEmail" type="email" placeholder="cs.sahabatamal@gmail.com"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Facebook</label><input id="sFacebook" type="url" placeholder="https://www.facebook.com/sahabatamal"></div>
+          <div><label>Instagram</label><input id="sInstagram" type="url" placeholder="https://www.instagram.com/yayasansapa"></div>
+        </div>
+        <div class="grid2">
+          <div><label>TikTok</label><input id="sTiktok" type="url" placeholder="https://www.tiktok.com/@yayasansapa"></div>
+          <div><label>YouTube</label><input id="sYoutube" type="url" placeholder="https://www.youtube.com/@jejaksirantingofficial"></div>
+        </div>
         <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
         <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
         <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
@@ -671,6 +687,10 @@ async function muatPengaturan(){
   const { data } = await sb.from("settings").select("*");
   const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
   if (m.dana_tersalurkan !== undefined) document.getElementById("sTersalurkan").value = m.dana_tersalurkan;
+  const isi=(id,nilai)=>{ if(nilai) document.getElementById(id).value=nilai; };
+  isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
+  isi("sFacebook",m.sosial_facebook); isi("sInstagram",m.sosial_instagram);
+  isi("sTiktok",m.sosial_tiktok); isi("sYoutube",m.sosial_youtube);
   if (m.video_url) document.getElementById("sVideoUrl").value = m.video_url;
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -697,7 +717,17 @@ async function simpanVideoFile(){
   } catch(e){ pesan("panelPesan", e.message, false); }
 }
 async function simpanPengaturan(){
-  const { error } = await sb.from("settings").upsert({ kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" });
+  const ambil=id=>document.getElementById(id).value.trim();
+  const { error } = await sb.from("settings").upsert([
+    { kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" },
+    { kunci:"motto", nilai: ambil("sMotto") },
+    { kunci:"kontak_whatsapp", nilai: ambil("sWhatsapp") },
+    { kunci:"kontak_email", nilai: ambil("sEmail") },
+    { kunci:"sosial_facebook", nilai: ambil("sFacebook") },
+    { kunci:"sosial_instagram", nilai: ambil("sInstagram") },
+    { kunci:"sosial_tiktok", nilai: ambil("sTiktok") },
+    { kunci:"sosial_youtube", nilai: ambil("sYoutube") },
+  ]);
   pesan("panelPesan", error ? error.message : "Pengaturan tersimpan.", !error);
 }
 
