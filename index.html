@@ -193,10 +193,11 @@ nav.menu a:hover{color:var(--biru)}
   /* Kartu daftar ringkas model Kitabisa: foto kiri, keterangan kanan */
   #gridCampaign .kartu,#gridSemua .kartu{display:flex;align-items:stretch;gap:0}
   #gridCampaign .kartu .sampul,#gridSemua .kartu .sampul{width:44%;min-width:44%;aspect-ratio:16/10;height:auto;min-height:0;padding:0;font-size:12px;align-self:center;border-radius:12px;overflow:hidden}
-  #gridCampaign .kartu .sampul img,#gridSemua .kartu .sampul img{object-fit:contain!important;background:#eaf4f7}
+  #gridCampaign .kartu .sampul img,#gridSemua .kartu .sampul img{object-fit:contain!important;background:transparent;position:relative;z-index:1}
+  #gridCampaign .kartu .sampul::before,#gridSemua .kartu .sampul::before{content:'';position:absolute;inset:0;background-image:var(--foto-latar);background-size:cover;background-position:center;filter:blur(14px) brightness(1.05);transform:scale(1.2)}
   #gridCampaign .kartu .sampul .lencana,#gridSemua .kartu .sampul .lencana{font-size:10px;top:8px;left:8px;padding:2px 8px}
   #gridCampaign .kartu .isi,#gridSemua .kartu .isi{flex:1;padding:10px 12px;display:flex;flex-direction:column;justify-content:center}
-  #gridCampaign .kartu h3,#gridSemua .kartu h3{font-size:14px;line-height:1.35;margin-bottom:4px}
+  #gridCampaign .kartu h3,#gridSemua .kartu h3{font-size:14px;line-height:1.35;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #gridCampaign .kartu .penggalang,#gridSemua .kartu .penggalang{font-size:12px;margin-bottom:6px}
   #gridCampaign .kartu .angka,#gridSemua .kartu .angka{font-size:12px}
 }
@@ -769,7 +770,7 @@ function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollInt
 function kartuHTML(c){
   const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
   return `<article class="kartu" onclick="bukaCampaign(${c.id})">
-    <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
+    <div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
     <div class="isi">
       <h3>${c.judul}</h3>
       <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
@@ -809,7 +810,7 @@ function renderCampaign(filterTeks=""){
   const kartu = c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
     return `<article class="kartu" onclick="bukaCampaign(${c.id})">
-      <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
+      <div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
       <div class="isi">
         <h3>${c.judul}</h3>
         <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
