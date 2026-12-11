@@ -192,7 +192,8 @@ nav.menu a:hover{color:var(--biru)}
 @media(max-width:820px){
   /* Kartu daftar ringkas model Kitabisa: foto kiri, keterangan kanan */
   #gridCampaign .kartu,#gridSemua .kartu{display:flex;align-items:stretch;gap:0}
-  #gridCampaign .kartu .sampul,#gridSemua .kartu .sampul{width:42%;min-width:42%;aspect-ratio:4/3;height:auto;min-height:0;padding:8px;font-size:12px}
+  #gridCampaign .kartu .sampul,#gridSemua .kartu .sampul{width:44%;min-width:44%;aspect-ratio:16/10;height:auto;min-height:0;padding:0;font-size:12px;align-self:center;border-radius:12px;overflow:hidden}
+  #gridCampaign .kartu .sampul img,#gridSemua .kartu .sampul img{object-fit:contain!important;background:#eaf4f7}
   #gridCampaign .kartu .sampul .lencana,#gridSemua .kartu .sampul .lencana{font-size:10px;top:8px;left:8px;padding:2px 8px}
   #gridCampaign .kartu .isi,#gridSemua .kartu .isi{flex:1;padding:10px 12px;display:flex;flex-direction:column;justify-content:center}
   #gridCampaign .kartu h3,#gridSemua .kartu h3{font-size:14px;line-height:1.35;margin-bottom:4px}
