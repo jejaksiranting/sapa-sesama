@@ -99,9 +99,10 @@
         <h3 id="judulFormCampaign">Tambah / Ubah Campaign</h3>
         <input type="hidden" id="cId">
         <div class="grid2">
-          <div><label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*"></div>
-          <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..."></div>
+          <div><label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
+          <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
+        <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
         <label>Judul campaign</label><input id="cJudul">
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -452,6 +453,14 @@ function pindahTab(tab){
   ["beranda","campaign","pengajuan","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
+function pratinjauFoto(input){
+  const img=document.getElementById("pratinjauSampul");
+  if(input.files && input.files[0]){ img.src=URL.createObjectURL(input.files[0]); img.classList.remove("sembunyi"); }
+}
+function pratinjauFotoUrl(url){
+  const img=document.getElementById("pratinjauSampul");
+  if(url && /^https?:\/\//.test(url)){ img.src=url; img.classList.remove("sembunyi"); }
+}
 async function unggahFoto(fileInputId){
   const f = document.getElementById(fileInputId).files[0];
   if (!f) return null;
@@ -606,7 +615,7 @@ function ubahCampaign(id){
   document.getElementById("cIklanTerpakai").value = c.iklan_terpakai||0;
   document.getElementById("cAdminBank").value = c.admin_bank_terpotong||0;
   document.getElementById("cDicairkan").value = c.dicairkan||0;
-  document.getElementById("cFotoUrl").value = c.foto || "";
+  document.getElementById("cFotoUrl").value = c.foto || ""; pratinjauFotoUrl(c.foto || "");
   document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
   rincianAdmin=(c.rincian||[]).map(x=>[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]);
   gambarEditorRincian();
