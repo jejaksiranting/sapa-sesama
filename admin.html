@@ -103,7 +103,7 @@
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
-        <label>Judul campaign</label><input id="cJudul">
+        <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
           <div><label>Penggalang dana</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
@@ -453,6 +453,11 @@ function pindahTab(tab){
   ["beranda","campaign","pengajuan","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
+function hitungJudul(input){
+  const n=input.value.length, el=document.getElementById("hitungJudul");
+  el.textContent=n+" / 80 karakter"+(n>=60&&n<=80?" — ideal":n>80?" — kepanjangan":"");
+  el.style.color=(n>=60&&n<=80)?"#1faa6b":"#6b7f8d";
+}
 function pratinjauFoto(input){
   const img=document.getElementById("pratinjauSampul");
   if(input.files && input.files[0]){ img.src=URL.createObjectURL(input.files[0]); img.classList.remove("sembunyi"); }
