@@ -610,8 +610,42 @@ footer li{margin-bottom:6px}
         <li>SKTM (Surat Keterangan Tidak Mampu) bila ada</li>
       </ul>
       <p style="color:var(--abu);font-size:14px;margin-top:10px">Berkas bersifat opsional, namun melengkapinya mempercepat proses verifikasi. Untuk mengunggah berkas, formulir akan meminta Anda masuk dengan akun Google.</p>
-      <a class="tombol tombol-merah" style="display:block;text-align:center;margin-top:18px;font-size:17px;padding:14px" href="https://docs.google.com/forms/d/e/1FAIpQLSeBlN0GXe0OrAAqFTp3cbrOtB2dc_zyv0BFyk6lHVcWk8hktA/viewform?usp=header" target="_blank" rel="noopener">Ajukan Sekarang</a>
+      <a class="tombol tombol-merah" style="display:block;text-align:center;margin-top:18px;font-size:17px;padding:14px" href="#" onclick="event.preventDefault();bukaAjukan()">Ajukan Sekarang</a>
       <p style="color:var(--abu);font-size:14px;margin-top:12px;text-align:center">Ada kendala mengisi formulir? Hubungi Admin SAPA melalui WhatsApp di bawah ini.</p>
+    </div>
+  </div>
+</main>
+
+<main id="hal-ajukan" class="halaman">
+  <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:760px">
+    <a class="kembali" onclick="tampilHalaman('galang')">&larr; Kembali</a>
+    <h2 class="judul-bagian">Ajukan Galang Dana</h2>
+    <p class="subjudul">Wajib memiliki akun untuk menggalang dana. Pengajuan masuk ruang verifikasi dan hanya terbit setelah disetujui Admin SAPA — tidak langsung tampil di sistem utama.</p>
+    <div class="kotak-putih" id="kotakAkun">
+      <h3 style="margin-bottom:8px">Akun Penggalang Dana</h3>
+      <div id="akunMasuk" style="display:none"></div>
+      <div id="akunFormulir" style="display:grid;gap:10px">
+        <input id="akEmail" type="email" placeholder="Email" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akSandi" type="password" placeholder="Kata sandi (minimal 6 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <div style="display:flex;gap:10px">
+          <button class="tombol tombol-merah" style="flex:1;padding:12px" onclick="daftarAkun()">Daftar Akun</button>
+          <button class="tombol" style="flex:1;padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="masukAkun()">Masuk</button>
+        </div>
+        <p id="akPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+      </div>
+    </div>
+    <div class="kotak-putih" style="margin-top:16px;display:grid;gap:10px">
+      <h3 style="margin:0">Formulir Pengajuan</h3>
+      <input id="pjNama" placeholder="Nama pengaju / lembaga" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="pjWa" placeholder="Nomor WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="pjJudul" placeholder="Judul campaign" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
+      <input id="pjTarget" type="number" min="100000" placeholder="Harapan capaian (Rp)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <textarea id="pjCerita" rows="7" placeholder="Cerita dan latar belakang penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></textarea>
+      <input id="pjFoto" placeholder="Tautan foto kondisi penerima manfaat (opsional)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="pjDokumen" placeholder="Tautan dokumen KK/KTP/rujukan/SKTM (opsional)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Kirim Pengajuan untuk Diverifikasi</button>
+      <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
   </div>
 </main>
@@ -856,6 +890,53 @@ function rincianCampaign(c){
   for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return RINCIAN_BAWAAN[k];
   return [];
 }
+
+let sbPublik=null;
+function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
+async function segarkanAkun(){
+  const {data}=await klienPublik().auth.getSession();
+  const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
+  if(data.session){ masuk.style.display="block"; formulir.style.display="none";
+    masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b> &nbsp;<a href='#' onclick='event.preventDefault();keluarAkun()'>Keluar</a>";
+  } else { masuk.style.display="none"; formulir.style.display="grid"; }
+}
+async function bukaAjukan(){
+  const sel=document.getElementById("pjKategori");
+  if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
+  tampilHalaman("ajukan"); segarkanAkun();
+}
+async function daftarAkun(){
+  const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
+  const {error}=await klienPublik().auth.signUp({email,password:sandi});
+  document.getElementById("akPesan").textContent=error?("Gagal daftar: "+error.message):"Akun terdaftar. Bila diminta, periksa email untuk konfirmasi, lalu Masuk.";
+  segarkanAkun();
+}
+async function masukAkun(){
+  const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
+  const {error}=await klienPublik().auth.signInWithPassword({email,password:sandi});
+  document.getElementById("akPesan").textContent=error?("Gagal masuk: "+error.message):"";
+  segarkanAkun();
+}
+async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
+async function kirimPengajuan(){
+  const pesan=document.getElementById("pjPesan");
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ pesan.textContent="Silakan daftar/masuk akun dulu — menggalang dana wajib memiliki akun."; return; }
+  const isi={email:data.session.user.email,
+    nama_pengaju:document.getElementById("pjNama").value.trim(),
+    whatsapp:document.getElementById("pjWa").value.trim(),
+    judul:document.getElementById("pjJudul").value.trim(),
+    kategori:document.getElementById("pjKategori").value,
+    target:parseInt(document.getElementById("pjTarget").value||"0",10),
+    cerita:document.getElementById("pjCerita").value.trim(),
+    foto:document.getElementById("pjFoto").value.trim()||null,
+    dokumen:document.getElementById("pjDokumen").value.trim()||null};
+  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ pesan.textContent="Lengkapi nama, WhatsApp, judul, harapan capaian, dan cerita."; return; }
+  const {error}=await klienPublik().from("pengajuan").insert(isi);
+  pesan.textContent=error?("Gagal mengirim: "+error.message):"Pengajuan terkirim dan masuk ruang verifikasi. Admin SAPA akan memeriksa dan menghubungimu melalui WhatsApp sebelum diterbitkan.";
+  if(!error) ["pjNama","pjWa","pjJudul","pjTarget","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
+}
+
 function bukaRincian(){
   if(!campaignAktif) return;
   document.getElementById("rincianJudul").textContent=campaignAktif.judul;
