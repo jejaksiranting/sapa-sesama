@@ -776,10 +776,7 @@ function renderDaftar(){
       <h3>Katalog ${k} <small>${isi.length} campaign</small></h3>
       <div class="katalog-jalur">${isi.map(kartuHTML).join("")}</div>
     </div>`;
-  };
-  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
-  const gridSemua=document.getElementById("gridSemua");
-  if(gridSemua) gridSemua.innerHTML = daftar.map(kartu).join("");
+  }).join("");
 }
 
 function renderKategori(){
