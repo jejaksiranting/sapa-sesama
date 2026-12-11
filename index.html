@@ -408,12 +408,8 @@ footer li{margin-bottom:6px}
     <div class="bungkus">
       <h2 class="judul-bagian" style="color:var(--biru-gelap)">Jembatan Kebaikan</h2>
       <p class="subjudul">Menghubungkan Kebaikan, Meringankan Ujian, Menyelamatkan Masa Depan.</p>
-      <div class="kategori-dropdown">
-        <label for="pilihKategori">Pilih Kebaikanmu</label>
-        <select id="pilihKategori" onchange="pilihKategori(this.value)" aria-label="Pilih kategori campaign"></select>
-      </div>
-      <div class="grid-bingkai"><div class="grid" id="gridCampaign"></div></div>
-      <p style="text-align:center;color:var(--abu);font-size:13px;margin-top:8px">Gulir daftar di atas untuk melihat campaign lainnya.</p>
+      <div class="grid" id="gridCampaign"></div>
+      <button class="tombol" style="display:block;width:100%;margin-top:14px;padding:13px;font-size:16px" onclick="tampilHalaman('daftar')">Lihat Semua Campaign</button>
       <p id="hasilKosong" class="sembunyi" style="color:var(--abu)">Tidak ada campaign pada kategori ini.</p>
     </div>
   </section>
@@ -565,8 +561,12 @@ footer li{margin-bottom:6px}
   <div class="bungkus" style="padding-top:26px;padding-bottom:42px">
     <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
     <h2 class="judul-bagian">Daftar Galang Dana</h2>
-    <p class="subjudul">Seluruh campaign SAPA Sesama, tersusun per kategori. Geser tiap baris untuk melihat semua campaign di kategorinya, dan klik campaign untuk membuka detailnya.</p>
-    <div id="daftarKatalog"></div>
+    <p class="subjudul">Seluruh campaign SAPA Sesama. Pilih kategori kebaikanmu, lalu ketuk campaign untuk membuka detailnya.</p>
+    <div class="kategori-dropdown">
+      <select id="pilihKategori" onchange="pilihKategori(this.value)" aria-label="Pilih kategori campaign"></select>
+    </div>
+    <div class="grid" id="gridSemua"></div>
+    <div id="daftarKatalog" style="margin-top:28px"></div>
   </div>
 </main>
 
@@ -776,7 +776,10 @@ function renderDaftar(){
       <h3>Katalog ${k} <small>${isi.length} campaign</small></h3>
       <div class="katalog-jalur">${isi.map(kartuHTML).join("")}</div>
     </div>`;
-  }).join("");
+  };
+  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
+  const gridSemua=document.getElementById("gridSemua");
+  if(gridSemua) gridSemua.innerHTML = daftar.map(kartu).join("");
 }
 
 function renderKategori(){
@@ -793,7 +796,8 @@ function renderCampaign(filterTeks=""){
   const grid=document.getElementById("gridCampaign");
   const daftar=CAMPAIGNS.filter(c=>cocokKategori(c,kategoriAktif) && c.judul.toLowerCase().includes(filterTeks.toLowerCase()));
   document.getElementById("hasilKosong").classList.toggle("sembunyi", daftar.length>0);
-  grid.innerHTML = daftar.map(c=>{
+  const batasBeranda = window.innerWidth<=820 ? 2 : 6;
+  const kartu = c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
     return `<article class="kartu" onclick="bukaCampaign(${c.id})">
       <div class="sampul" style="background:${c.warna}"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
