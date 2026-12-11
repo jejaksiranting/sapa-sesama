@@ -62,7 +62,7 @@
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
     </nav>
     <nav id="navTampilan" class="sembunyi">
-      <button data-tab="banner" onclick="pindahTab('banner')">Banner</button>
+      <button data-tab="banner" onclick="pindahTab('atur')">Banner Utama</button>
       <button data-tab="atur" onclick="pindahTab('atur')">Pengaturan</button>
     </nav>
     <div id="panelPesan"></div>
@@ -145,22 +145,6 @@
       <div id="listCampaign">Memuat…</div></div>
     </div>
 
-    <!-- Banner -->
-    <div id="tab-banner" class="sembunyi">
-      <div class="kartu">
-        <h3>Tambah Banner</h3>
-        <p style="font-size:13px;color:#5a7182;margin-top:4px">Banner adalah gambar desain jadi (tulisan menyatu di foto). Banner aktif tampil bergeser otomatis di beranda; klik banner membuka campaign tujuannya.</p>
-        <label>Unggah gambar banner</label><input id="bFotoFile" type="file" accept="image/*">
-        <label>atau alamat gambar (URL)</label><input id="bFotoUrl" placeholder="https://...">
-        <div class="grid2">
-          <div><label>Klik banner membuka campaign</label><select id="bCampaign"></select></div>
-          <div><label>Urutan tampil</label><input id="bUrutan" type="number" value="0"></div>
-        </div>
-        <button class="btn" style="margin-top:16px" onclick="simpanBanner()">Simpan Banner</button>
-      </div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Banner</h3><div id="listBanner">Memuat…</div></div>
-    </div>
-
     <!-- Donasi -->
     <div id="tab-pengajuan" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
@@ -213,11 +197,43 @@
 
     <!-- Pengaturan -->
     <div id="tab-atur" class="sembunyi">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+        <div>    <!-- Banner -->
+    
+      <div class="kartu">
+        <h3>Banner Utama</h3>
+        <p style="font-size:13px;color:#5a7182;margin-top:4px">Banner adalah gambar desain jadi (tulisan menyatu di foto). Banner aktif tampil bergeser otomatis di beranda; klik banner membuka campaign tujuannya.</p>
+        <label>Unggah gambar banner</label><input id="bFotoFile" type="file" accept="image/*">
+        <label>atau alamat gambar (URL)</label><input id="bFotoUrl" placeholder="https://...">
+        <div class="grid2">
+          <div><label>Klik banner membuka campaign</label><select id="bCampaign"></select></div>
+          <div><label>Urutan tampil</label><input id="bUrutan" type="number" value="0"></div>
+        </div>
+        <button class="btn" style="margin-top:16px" onclick="simpanBanner()">Simpan Banner</button>
+      </div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Banner Utama</h3><div id="listBanner">Memuat…</div></div>
+    
+        </div>
+        <div class="kartu">
+        <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
+        <label>Tautan YouTube</label>
+        <input id="sVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+        <button class="btn" style="margin-top:12px" onclick="simpanVideoYoutube()">Pasang Video YouTube</button>
+        <label style="margin-top:20px">Atau unggah file video manual (MP4, sebaiknya di bawah 50 MB)</label>
+        <input id="sVideoFile" type="file" accept="video/*">
+        <button class="btn" style="margin-top:12px" onclick="simpanVideoFile()">Unggah &amp; Pasang Video</button>
+        <p id="videoAktif" style="margin-top:14px;color:#6b7a88;font-size:13px"></p>
+
+        </div>
+        <div class="kartu">
+          <h3>Total Dana Tersalurkan Resmi</h3>
+          <label>Total dana tersalurkan resmi (Rp) — tampil di statistik beranda</label>
+          <input id="sTersalurkan" type="number" min="0">
+          <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan</button>
+        </div>
+      </div>
       <div class="kartu">
         <h3>Pengaturan Situs</h3>
-        <label>Total dana tersalurkan resmi (Rp) — tampil di statistik beranda</label>
-        <input id="sTersalurkan" type="number" min="0">
-        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
         <h3>Kontak, Motto &amp; Media Sosial</h3>
         <label>Motto beranda</label>
         <input id="sMotto" placeholder="Menghubungkan Kebaikan, Meringankan Ujian, Menyelamatkan Masa Depan.">
@@ -270,15 +286,6 @@
           <div><label>Profil yayasan</label><select id="sTampilProfil"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
         </div>
         <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
-        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
-        <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
-        <label>Tautan YouTube</label>
-        <input id="sVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
-        <button class="btn" style="margin-top:12px" onclick="simpanVideoYoutube()">Pasang Video YouTube</button>
-        <label style="margin-top:20px">Atau unggah file video manual (MP4, sebaiknya di bawah 50 MB)</label>
-        <input id="sVideoFile" type="file" accept="video/*">
-        <button class="btn" style="margin-top:12px" onclick="simpanVideoFile()">Unggah &amp; Pasang Video</button>
-        <p id="videoAktif" style="margin-top:14px;color:#6b7a88;font-size:13px"></p>
       </div>
     </div>
   </section>
@@ -390,7 +397,7 @@ function pindahKelompok(kelompok){
   const bk=document.getElementById("kelompokKerja"), bt=document.getElementById("kelompokTampilan");
   bk.style.background=kerja?"#fff":"transparent"; bk.style.color=kerja?"#0a5a84":"#fff"; bk.style.border=kerja?"0":"1.5px solid rgba(255,255,255,.7)";
   bt.style.background=!kerja?"#fff":"transparent"; bt.style.color=!kerja?"#0a5a84":"#fff"; bt.style.border=!kerja?"0":"1.5px solid rgba(255,255,255,.7)";
-  pindahTab(kerja?"beranda":"banner");
+  pindahTab(kerja?"beranda":"atur");
 }
 
 function pindahTab(tab){
