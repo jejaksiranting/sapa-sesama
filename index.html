@@ -1106,9 +1106,21 @@ function bukaRincian(){
       ${baris("Pengembangan & Pemeliharaan Platform SAPA Sesama (5% dana bersih)",platform)}
       ${baris("Dana yang sudah dicairkan ke penerima manfaat",c.dicairkan||0)}
       ${baris("Sisa dana bersih",sisa,true)}
+      <div id="rincianTahap" style="margin-top:8px"></div>
     </div>`; })()
     :'<p style="color:var(--abu);font-size:14px">Rincian penggunaan dana campaign ini sedang disiapkan dan akan segera diterbitkan di sini.</p>';
   tampilHalaman("rincian");
+  muatTahapPencairan(campaignAktif.id);
+}
+
+async function muatTahapPencairan(campaignId){
+  const el=document.getElementById("rincianTahap"); if(!el) return;
+  const {data,error}=await klienPublik().from("pencairan").select("*").eq("campaign_id",campaignId).eq("status","disetujui").order("id");
+  if(error||!data||!data.length){ el.innerHTML=""; return; }
+  el.innerHTML='<h4 style="color:var(--biru-gelap);margin:10px 0 6px;font-size:14px">Realisasi Pencairan per Tahap</h4>'
+    +data.map((p,i)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #e6f0f4">
+      <span>Tahap ${i+1} — ${p.keperluan}<br><small style="color:var(--abu)">${new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</small></span>
+      <b style="white-space:nowrap">${rp(p.nominal)}</b></div>`).join("");
 }
 function labelSisaHari(c){
   if(c.statusCampaign==="selesai") return "Berakhir";
