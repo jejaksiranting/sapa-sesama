@@ -461,9 +461,29 @@ function pratinjauFotoUrl(url){
   const img=document.getElementById("pratinjauSampul");
   if(url && /^https?:\/\//.test(url)){ img.src=url; img.classList.remove("sembunyi"); }
 }
+async function mampatkanFoto(f){
+  if(!f.type.startsWith("image/") || f.type==="image/svg+xml") return f;
+  try{
+    const bmp = await createImageBitmap(f);
+    const maksLebar = 1200;
+    const skala = Math.min(1, maksLebar / bmp.width);
+    const kanvas = document.createElement("canvas");
+    kanvas.width = Math.round(bmp.width * skala);
+    kanvas.height = Math.round(bmp.height * skala);
+    kanvas.getContext("2d").drawImage(bmp, 0, 0, kanvas.width, kanvas.height);
+    let kualitas = 0.85, blob = null;
+    do{
+      blob = await new Promise(r => kanvas.toBlob(r, "image/jpeg", kualitas));
+      kualitas -= 0.1;
+    }while(blob && blob.size > 1024*1024 && kualitas >= 0.4);
+    if(blob && blob.size < f.size) return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", {type:"image/jpeg"});
+  }catch(e){}
+  return f;
+}
 async function unggahFoto(fileInputId){
-  const f = document.getElementById(fileInputId).files[0];
+  let f = document.getElementById(fileInputId).files[0];
   if (!f) return null;
+  f = await mampatkanFoto(f);
   const nama = Date.now() + "-" + f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
   const { error } = await sb.storage.from("media").upload(nama, f, { upsert: true });
   if (error) throw new Error("Unggah foto gagal: " + error.message);
