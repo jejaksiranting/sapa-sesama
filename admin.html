@@ -33,7 +33,12 @@
 </style>
 </head>
 <body>
-<header><b>Admin SAPA Sesama</b><button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></header>
+<header><b>Admin SAPA Sesama</b>
+  <span id="menuKelompok" class="sembunyi" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign &amp; Dana</button>
+    <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
+  </span>
+  <button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></header>
 <main>
 
   <!-- ===== LOGIN ===== -->
@@ -48,8 +53,7 @@
 
   <!-- ===== PANEL ===== -->
   <section id="layarPanel" class="sembunyi">
-    <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#7d96a6;text-transform:uppercase;margin-bottom:6px">Pekerjaan Campaign &amp; Dana</div>
-    <nav style="margin-bottom:14px">
+    <nav id="navKerja">
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Campaign</button>
       <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
@@ -57,8 +61,7 @@
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
     </nav>
-    <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#7d96a6;text-transform:uppercase;margin-bottom:6px">Pengaturan Tampilan Website</div>
-    <nav>
+    <nav id="navTampilan" class="sembunyi">
       <button data-tab="banner" onclick="pindahTab('banner')">Banner</button>
       <button data-tab="atur" onclick="pindahTab('atur')">Pengaturan</button>
     </nav>
@@ -276,7 +279,7 @@ document.getElementById("btnKeluar").onclick = keluar;
 async function tampilPanel(){
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi");
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
@@ -325,6 +328,17 @@ function kelolaCampaign(id,tujuan){
   else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="laporan"){ pindahTab("laporan"); const el=document.getElementById("lCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="donasi"){ pindahTab("donasi"); window.scrollTo({top:0,behavior:"smooth"}); }
+}
+
+
+function pindahKelompok(kelompok){
+  const kerja=kelompok==="kerja";
+  document.getElementById("navKerja").classList.toggle("sembunyi",!kerja);
+  document.getElementById("navTampilan").classList.toggle("sembunyi",kerja);
+  const bk=document.getElementById("kelompokKerja"), bt=document.getElementById("kelompokTampilan");
+  bk.style.background=kerja?"#fff":"transparent"; bk.style.color=kerja?"#0a5a84":"#fff"; bk.style.border=kerja?"0":"1.5px solid rgba(255,255,255,.7)";
+  bt.style.background=!kerja?"#fff":"transparent"; bt.style.color=!kerja?"#0a5a84":"#fff"; bt.style.border=!kerja?"0":"1.5px solid rgba(255,255,255,.7)";
+  pindahTab(kerja?"beranda":"banner");
 }
 
 function pindahTab(tab){
