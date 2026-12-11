@@ -233,6 +233,42 @@
           <div><label>TikTok</label><input id="sTiktok" type="url" placeholder="https://www.tiktok.com/@yayasansapa"></div>
           <div><label>YouTube</label><input id="sYoutube" type="url" placeholder="https://www.youtube.com/@jejaksirantingofficial"></div>
         </div>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Pengumuman Beranda</h3>
+        <label>Teks pengumuman (tampil di atas beranda)</label>
+        <input id="sPengumuman" placeholder="Misal: Posko bantuan bencana dibuka, hubungi Admin SAPA.">
+        <label>Tampilkan pengumuman</label>
+        <select id="sPengumumanAktif"><option value="tidak">Tidak</option><option value="ya">Ya</option></select>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Logo &amp; Identitas</h3>
+        <label>Logo — unggah berkas</label>
+        <input id="sLogoFile" type="file" accept="image/*">
+        <label>atau alamat logo (URL)</label>
+        <input id="sLogoUrl" type="url" placeholder="https://…">
+        <label>Slogan yayasan (footer)</label>
+        <input id="sSlogan" placeholder="Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!">
+        <label>Alamat yayasan (footer)</label>
+        <textarea id="sAlamat" style="min-height:64px"></textarea>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Halaman Tentang</h3>
+        <label>Sejarah singkat</label>
+        <textarea id="sSejarah" style="min-height:110px"></textarea>
+        <label>Visi</label>
+        <textarea id="sVisi" style="min-height:64px"></textarea>
+        <label>Misi — satu poin per baris</label>
+        <textarea id="sMisi" style="min-height:110px"></textarea>
+        <label>Legalitas — satu poin per baris</label>
+        <textarea id="sLegalitas" style="min-height:80px"></textarea>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Bagian Beranda</h3>
+        <div class="grid2">
+          <div><label>Panel video</label><select id="sTampilVideo"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
+          <div><label>Cara berdonasi</label><select id="sTampilCara"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>Laporan &amp; statistik</label><select id="sTampilLaporan"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
+          <div><label>Profil yayasan</label><select id="sTampilProfil"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
+        </div>
         <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
         <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
         <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
@@ -691,6 +727,12 @@ async function muatPengaturan(){
   isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
   isi("sFacebook",m.sosial_facebook); isi("sInstagram",m.sosial_instagram);
   isi("sTiktok",m.sosial_tiktok); isi("sYoutube",m.sosial_youtube);
+  isi("sPengumuman",m.pengumuman); isi("sPengumumanAktif",m.pengumuman_aktif);
+  isi("sLogoUrl",m.logo_url); isi("sSlogan",m.slogan_yayasan); isi("sAlamat",m.alamat_yayasan);
+  isi("sSejarah",m.tentang_sejarah); isi("sVisi",m.tentang_visi);
+  isi("sMisi",m.tentang_misi); isi("sLegalitas",m.tentang_legalitas);
+  isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
+  isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
   if (m.video_url) document.getElementById("sVideoUrl").value = m.video_url;
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -727,6 +769,19 @@ async function simpanPengaturan(){
     { kunci:"sosial_instagram", nilai: ambil("sInstagram") },
     { kunci:"sosial_tiktok", nilai: ambil("sTiktok") },
     { kunci:"sosial_youtube", nilai: ambil("sYoutube") },
+    { kunci:"pengumuman", nilai: ambil("sPengumuman") },
+    { kunci:"pengumuman_aktif", nilai: ambil("sPengumumanAktif") },
+    { kunci:"logo_url", nilai: (await unggahFoto("sLogoFile")) || ambil("sLogoUrl") },
+    { kunci:"slogan_yayasan", nilai: ambil("sSlogan") },
+    { kunci:"alamat_yayasan", nilai: ambil("sAlamat") },
+    { kunci:"tentang_sejarah", nilai: ambil("sSejarah") },
+    { kunci:"tentang_visi", nilai: ambil("sVisi") },
+    { kunci:"tentang_misi", nilai: ambil("sMisi") },
+    { kunci:"tentang_legalitas", nilai: ambil("sLegalitas") },
+    { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
+    { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
+    { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
+    { kunci:"tampil_profil", nilai: ambil("sTampilProfil") },
   ]);
   pesan("panelPesan", error ? error.message : "Pengaturan tersimpan.", !error);
 }
