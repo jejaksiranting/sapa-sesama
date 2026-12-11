@@ -71,6 +71,9 @@
           <div><label>Sisa hari</label><input id="cSisa" type="number" min="0" value="90"></div>
           <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
           <div><label>Prioritas (masuk Program Prioritas)</label><select id="cPrioritas"><option value="false">Tidak</option><option value="true">Ya</option></select></div>
+          <div><label>Biaya iklan terpakai (Rp)</label><input id="cIklanTerpakai" type="number" min="0" value="0"></div>
+          <div><label>Biaya admin bank terpotong (Rp)</label><input id="cAdminBank" type="number" min="0" value="0"></div>
+          <div><label>Dana sudah dicairkan (Rp)</label><input id="cDicairkan" type="number" min="0" value="0"></div>
           <div><label>Terverifikasi &amp; Optimasi (lencana di cerita)</label><select id="cTerverifikasi"><option value="false">Tidak</option><option value="true">Ya — terverifikasi &amp; dioptimasi</option></select></div>
         </div>
         <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
@@ -303,6 +306,9 @@ async function simpanCampaign(){
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
       terverifikasi: document.getElementById("cTerverifikasi").value === "true",
+      iklan_terpakai: Number(document.getElementById("cIklanTerpakai").value||0),
+      admin_bank_terpotong: Number(document.getElementById("cAdminBank").value||0),
+      dicairkan: Number(document.getElementById("cDicairkan").value||0),
       galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
       rincian: (()=>{ const hasil=[]; document.getElementById("cRincian").value.split("\n").forEach(baris=>{
         const b=baris.trim(); if(!b) return;
@@ -314,6 +320,12 @@ async function simpanCampaign(){
       cerita: document.getElementById("cCerita").value,
     };
     if (foto) data.foto = foto;
+    const lamaC = id ? daftarCampaign.find(x=>x.id==id) : null;
+    if (data.status === "selesai" && lamaC) {
+      const bersih = Math.max(0,(lamaC.terkumpul||0)-data.iklan_terpakai-data.admin_bank_terpotong);
+      data.kunci_yayasan = Math.round(bersih*0.10);
+      data.kunci_platform = Math.round(bersih*0.05);
+    } else { data.kunci_yayasan = null; data.kunci_platform = null; }
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
     if (hasil.error) throw new Error(hasil.error.message);
     pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(); muatCampaign();
@@ -331,6 +343,9 @@ function ubahCampaign(id){
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cTerverifikasi").value = String(!!c.terverifikasi);
+  document.getElementById("cIklanTerpakai").value = c.iklan_terpakai||0;
+  document.getElementById("cAdminBank").value = c.admin_bank_terpotong||0;
+  document.getElementById("cDicairkan").value = c.dicairkan||0;
   document.getElementById("cFotoUrl").value = c.foto || "";
   document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
   document.getElementById("cRincian").value = (c.rincian||[]).map(x=>x[0]+" | "+x[1]+(Array.isArray(x[2])&&x[2].length?"\n"+x[2].map(y=>"- "+y[0]+" | "+y[1]).join("\n"):"")).join("\n");
