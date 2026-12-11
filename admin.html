@@ -36,6 +36,7 @@
 <header><b>Admin SAPA Sesama</b>
   <span id="menuKelompok" class="sembunyi" style="display:flex;gap:8px;flex-wrap:wrap">
     <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign &amp; Dana</button>
+    <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
   <button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></header>
@@ -61,6 +62,9 @@
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
     </nav>
+    <nav id="navSapa" class="sembunyi">
+      <button data-tab="program-sapa" class="aktif" onclick="pindahTab('program-sapa')">Campaign SAPA Sesama</button>
+    </nav>
     <nav id="navTampilan" class="sembunyi">
       <button data-tab="banner-utama" onclick="pindahTab('banner-utama')">Banner Utama</button>
       <button data-tab="video" onclick="pindahTab('video')">Video Beranda (sebelum Jembatan Kebaikan)</button>
@@ -68,6 +72,14 @@
       <button data-tab="atur" onclick="pindahTab('atur')">Informasi Publik</button>
     </nav>
     <div id="panelPesan"></div>
+
+    <div id="tab-program-sapa" class="sembunyi">
+      <div class="kartu">
+        <h3>Program SAPA Sesama</h3>
+        <p style="color:#5a7182;margin:6px 0 14px">Campaign payung yang digalang langsung oleh SAPA Sesama. Pengelolaannya mengikuti prosedur yang sama seperti penggalang lain: rincian terbuka, pencairan diajukan dan disetujui lewat tab Pencairan, kabar terbaru wajib, realisasi terbuka.</p>
+        <div id="listProgramSapa">Memuat…</div>
+      </div>
+    </div>
 
     <!-- Campaign -->
     <div id="tab-beranda">
@@ -406,18 +418,33 @@ function kelolaCampaign(id,tujuan){
 
 
 function pindahKelompok(kelompok){
-  const kerja=kelompok==="kerja";
-  document.getElementById("navKerja").classList.toggle("sembunyi",!kerja);
-  document.getElementById("navTampilan").classList.toggle("sembunyi",kerja);
-  const bk=document.getElementById("kelompokKerja"), bt=document.getElementById("kelompokTampilan");
-  bk.style.background=kerja?"#fff":"transparent"; bk.style.color=kerja?"#0a5a84":"#fff"; bk.style.border=kerja?"0":"1.5px solid rgba(255,255,255,.7)";
-  bt.style.background=!kerja?"#fff":"transparent"; bt.style.color=!kerja?"#0a5a84":"#fff"; bt.style.border=!kerja?"0":"1.5px solid rgba(255,255,255,.7)";
-  pindahTab(kerja?"beranda":"banner-utama");
+  document.getElementById("navKerja").classList.toggle("sembunyi",kelompok!=="kerja");
+  document.getElementById("navSapa").classList.toggle("sembunyi",kelompok!=="sapa");
+  document.getElementById("navTampilan").classList.toggle("sembunyi",kelompok!=="tampilan");
+  [["kelompokKerja","kerja"],["kelompokSapa","sapa"],["kelompokTampilan","tampilan"]].forEach(([id,k])=>{
+    const b=document.getElementById(id), aktif=kelompok===k;
+    b.style.background=aktif?"#fff":"transparent"; b.style.color=aktif?"#0a5a84":"#fff"; b.style.border=aktif?"0":"1.5px solid rgba(255,255,255,.7)";
+  });
+  pindahTab(kelompok==="kerja"?"beranda":kelompok==="sapa"?"program-sapa":"banner-utama");
+  if(kelompok==="sapa") gambarProgramSapa();
+}
+function gambarProgramSapa(){
+  const daftar=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
+  document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
+      <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
+      <div style="display:flex;gap:6px;flex-wrap:nowrap;flex:none">
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Ajukan Pencairan</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar &amp; Laporan</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
+      </div>
+    </div>`).join(""):"Belum ada campaign SAPA Sesama.";
 }
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pencairan","donasi","laporan","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 async function unggahFoto(fileInputId){
