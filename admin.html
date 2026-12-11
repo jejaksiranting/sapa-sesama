@@ -71,6 +71,7 @@
           <div><label>Sisa hari</label><input id="cSisa" type="number" min="0" value="90"></div>
           <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
           <div><label>Prioritas (masuk Program Prioritas)</label><select id="cPrioritas"><option value="false">Tidak</option><option value="true">Ya</option></select></div>
+          <div><label>Terverifikasi &amp; Optimasi (lencana di cerita)</label><select id="cTerverifikasi"><option value="false">Tidak</option><option value="true">Ya — terverifikasi &amp; dioptimasi</option></select></div>
         </div>
         <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
         <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
@@ -95,7 +96,15 @@
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
         </div>
       </div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Campaign</h3><div id="listCampaign">Memuat…</div></div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Campaign</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-kecil" onclick="saringCampaign('semua')">Semua</button>
+        <button class="btn btn-kecil" onclick="saringCampaign('prioritas')">Program Prioritas</button>
+        <button class="btn btn-kecil" onclick="saringCampaign('optimasi')">Terverifikasi &amp; Optimasi</button>
+        <button class="btn btn-kecil" onclick="saringCampaign('publik')">Pengajuan Publik</button>
+        <button class="btn btn-kecil" onclick="saringCampaign('yayasan')">Campaign Yayasan</button>
+      </div>
+      <div id="listCampaign">Memuat…</div></div>
     </div>
 
     <!-- Banner -->
@@ -264,9 +273,20 @@ async function muatCampaign(){
   const { data, error } = await sb.from("campaigns").select("*").order("id", { ascending:false });
   if (error) return pesan("panelPesan", error.message, false);
   daftarCampaign = data || [];
-  document.getElementById("listCampaign").innerHTML = daftarCampaign.length ? `<table><tr><th>Foto</th><th>Judul</th><th>Kategori</th><th>Terkumpul</th><th>Status</th><th></th></tr>${
-    daftarCampaign.map(c=>`<tr><td>${c.foto?`<img class="thumb" src="${c.foto}">`:"—"}</td><td><b>${c.judul}</b><br><small>${rupiah(c.terkumpul)} / ${rupiah(c.target)} · ${c.donatur} donatur</small></td><td>${c.kategori}</td><td>${c.prioritas?"Prioritas":"—"}</td><td>${c.status}</td><td style="white-space:nowrap"><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Ubah</button> <button class="btn btn-merah btn-kecil" onclick="hapusCampaign(${c.id})">Hapus</button></td></tr>`).join("")}</table>` : "Belum ada campaign.";
+  gambarDaftarCampaign();
   isiPilihanCampaign();
+}
+
+let saringanCampaign="semua";
+function saringCampaign(jenis){ saringanCampaign=jenis; gambarDaftarCampaign(); }
+function gambarDaftarCampaign(){
+  let daftar=daftarCampaign;
+  if(saringanCampaign==="prioritas") daftar=daftar.filter(c=>c.prioritas);
+  if(saringanCampaign==="optimasi") daftar=daftar.filter(c=>c.terverifikasi);
+  if(saringanCampaign==="publik") daftar=daftar.filter(c=>c.email_pengaju);
+  if(saringanCampaign==="yayasan") daftar=daftar.filter(c=>!c.email_pengaju);
+  document.getElementById("listCampaign").innerHTML = daftar.length ? `<table><tr><th>Foto</th><th>Judul</th><th>Kategori</th><th>Tanda</th><th>Status</th><th></th></tr>${
+    daftar.map(c=>`<tr><td>${c.foto?`<img class="thumb" src="${c.foto}">`:"—"}</td><td><b>${c.judul}</b><br><small>${rupiah(c.terkumpul)} / ${rupiah(c.target)} · ${c.donatur} donatur${c.email_pengaju?" · pengaju: "+c.email_pengaju:""}</small></td><td>${c.kategori}</td><td>${[c.prioritas?"Prioritas":"",c.terverifikasi?"Terverifikasi & Optimasi":"",c.email_pengaju?"Publik":""].filter(Boolean).join("<br>")||"—"}</td><td>${c.status}</td><td style="white-space:nowrap"><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Ubah</button> <button class="btn btn-merah btn-kecil" onclick="hapusCampaign(${c.id})">Hapus</button></td></tr>`).join("")}</table>` : "Tidak ada campaign pada katalog ini.";
 }
 async function simpanCampaign(){
   try{
@@ -282,6 +302,7 @@ async function simpanCampaign(){
       sisa_hari: Number(document.getElementById("cSisa").value||90),
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
+      terverifikasi: document.getElementById("cTerverifikasi").value === "true",
       galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
       rincian: document.getElementById("cRincian").value.split("\n").map(x=>x.split("|").map(y=>y.trim())).filter(x=>x[0]&&x[1]).map(x=>[x[0],Number(x[1].replace(/[^0-9]/g,""))||0]),
       cerita: document.getElementById("cCerita").value,
@@ -303,6 +324,7 @@ function ubahCampaign(id){
   document.getElementById("cSisa").value = c.sisa_hari;
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
+  document.getElementById("cTerverifikasi").value = String(!!c.terverifikasi);
   document.getElementById("cFotoUrl").value = c.foto || "";
   document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
   document.getElementById("cRincian").value = (c.rincian||[]).map(x=>x[0]+" | "+x[1]).join("\n");
