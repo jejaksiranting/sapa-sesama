@@ -55,6 +55,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const elTersalur = document.getElementById("stat-tersalurkan");
     if (elTersalur && setMap.dana_tersalurkan !== undefined)
       elTersalur.textContent = rp(Number(setMap.dana_tersalurkan||0));
+    // Koreksi manual statistik: kosong = otomatis
+    const koreksi=(id,kunci,format)=>{ const el=document.getElementById(id);
+      if(el&&setMap[kunci]) el.textContent=format(setMap[kunci]); };
+    koreksi("stat-terkumpul","stat_terkumpul_manual",v=>rp(Number(v||0)));
+    koreksi("stat-campaign","stat_campaign_manual",v=>v);
+    koreksi("stat-donatur","stat_donatur_manual",v=>v+"+");
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
