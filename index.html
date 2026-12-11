@@ -22,7 +22,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;colo
 a{text-decoration:none;color:inherit}
 img{max-width:100%}
 .bungkus{max-width:1000px;margin:0 auto;padding:0 16px}
-@media(min-width:821px){.bungkus{max-width:1000px;border-left:1px solid #dbe7ee;border-right:1px solid #dbe7ee}}
+@media(min-width:821px){.bungkus{max-width:1000px}body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:1px;background:#c3d9e6;z-index:60;pointer-events:none}body::before{left:calc(50% - 500px)}body::after{left:calc(50% + 500px)}}
 
 /* ===== Header ===== */
 header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);box-shadow:0 1px 10px rgba(7,42,64,.07);position:sticky;top:0;z-index:50}
