@@ -98,6 +98,8 @@
       <div class="kartu">
         <h3 id="judulFormCampaign">Tambah / Ubah Campaign</h3>
         <input type="hidden" id="cId">
+        <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
+        <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
         <label>Judul campaign</label><input id="cJudul">
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -111,8 +113,6 @@
           <div><label>Dana sudah dicairkan (Rp)</label><input id="cDicairkan" type="number" min="0" value="0"></div>
           <div><label>Terverifikasi &amp; Optimasi (lencana di cerita)</label><select id="cTerverifikasi"><option value="false">Tidak</option><option value="true">Ya — terverifikasi &amp; dioptimasi</option></select></div>
         </div>
-        <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
-        <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
         <label>Rincian penggunaan dana — isi sub rincian per pos, total pos dan harapan capaian terhitung otomatis.</label>
         <div id="editorRincian"></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
