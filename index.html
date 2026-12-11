@@ -658,7 +658,7 @@ footer li{margin-bottom:6px}
         <p id="akPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
     </div>
-    <div class="kotak-putih" style="margin-top:16px;display:grid;gap:10px">
+    <div class="kotak-putih" id="kotakFormulirPengajuan" style="margin-top:16px;display:none;gap:10px">
       <h3 style="margin:0">Formulir Pengajuan</h3>
       <input id="pjNama" placeholder="Nama pengaju / lembaga" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <input id="pjWa" placeholder="Nomor WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
@@ -703,7 +703,7 @@ footer li{margin-bottom:6px}
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Kirim Pengajuan untuk Diverifikasi</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
-    <div class="kotak-putih" style="display:grid;gap:10px;margin-top:16px">
+    <div class="kotak-putih" id="kotakMilikSaya" style="display:none;gap:10px;margin-top:16px">
       <h3 style="margin:0">Pengajuan &amp; Campaign Saya</h3>
       <p style="color:var(--abu);font-size:14px;margin:0">Masuk dengan email pengaju untuk melihat status dan mengubah pengajuan/campaign milikmu sendiri.</p>
       <button class="tombol tombol-biru" style="padding:12px" onclick="muatMilikSaya()">Tampilkan Milik Saya</button>
@@ -972,13 +972,15 @@ function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("htt
 async function segarkanAkun(){
   const {data}=await klienPublik().auth.getSession();
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
+  document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
+  document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
     masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b> &nbsp;<a href='#' onclick='event.preventDefault();keluarAkun()'>Keluar</a>";
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
 }
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
-  if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
+  if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);}); const ol=document.createElement("option");ol.value="Lainnya";ol.textContent="Lainnya (tulis sendiri di bawah)";sel.appendChild(ol);
   tampilHalaman("ajukan"); segarkanAkun(); if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
 async function daftarAkun(){
