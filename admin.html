@@ -410,6 +410,9 @@ function gambarKelola(){
     </div>`).join("");
 }
 function kelolaCampaign(id,tujuan){
+  document.getElementById("navKerja").classList.remove("sembunyi");
+  document.getElementById("navSapa").classList.add("sembunyi");
+  document.getElementById("navTampilan").classList.add("sembunyi");
   if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
   else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="laporan"){ pindahTab("laporan"); const el=document.getElementById("lCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
