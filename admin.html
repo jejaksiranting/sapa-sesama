@@ -62,8 +62,10 @@
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
     </nav>
     <nav id="navTampilan" class="sembunyi">
-      <button data-tab="banner" onclick="pindahTab('atur')">Banner Utama</button>
-      <button data-tab="atur" onclick="pindahTab('atur')">Pengaturan</button>
+      <button data-tab="banner-utama" onclick="pindahTab('banner-utama')">Banner Utama</button>
+      <button data-tab="video" onclick="pindahTab('video')">Video Beranda (sebelum Jembatan Kebaikan)</button>
+      <button data-tab="statistik" onclick="pindahTab('statistik')">Laporan Penyaluran &amp; Kegiatan</button>
+      <button data-tab="atur" onclick="pindahTab('atur')">Informasi</button>
     </nav>
     <div id="panelPesan"></div>
 
@@ -196,8 +198,7 @@
     </div>
 
     <!-- Pengaturan -->
-    <div id="tab-atur" class="sembunyi">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start">
+    <div id="tab-banner-utama" class="sembunyi">
         <div>    <!-- Banner -->
     
       <div class="kartu">
@@ -214,6 +215,8 @@
       <div class="kartu"><h3 style="margin-bottom:10px">Daftar Banner Utama</h3><div id="listBanner">Memuat…</div></div>
     
         </div>
+    </div>
+    <div id="tab-video" class="sembunyi">
         <div class="kartu">
         <h3>Video Beranda (sebelum Jembatan Kebaikan)</h3>
         <label>Tautan YouTube</label>
@@ -225,6 +228,8 @@
         <p id="videoAktif" style="margin-top:14px;color:#6b7a88;font-size:13px"></p>
 
         </div>
+    </div>
+    <div id="tab-statistik" class="sembunyi">
         <div class="kartu">
           <h3>Laporan Penyaluran &amp; Kegiatan</h3>
           <p style="font-size:13px;color:#5a7182">Statistik di beranda. Kosongkan kolom koreksi bila ingin angka otomatis dari data website; isi hanya bila perlu memperbaiki angka yang tampil.</p>
@@ -238,9 +243,10 @@
           <input id="sStatDonatur" type="number" min="0" placeholder="Otomatis">
           <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan</button>
         </div>
-      </div>
+    </div>
+    <div id="tab-atur" class="sembunyi">
       <div class="kartu">
-        <h3>Pengaturan Situs</h3>
+        <h3>Informasi</h3>
         <h3>Kontak, Motto &amp; Media Sosial</h3>
         <label>Motto beranda</label>
         <input id="sMotto" placeholder="Menghubungkan Kebaikan, Meringankan Ujian, Menyelamatkan Masa Depan.">
@@ -404,12 +410,12 @@ function pindahKelompok(kelompok){
   const bk=document.getElementById("kelompokKerja"), bt=document.getElementById("kelompokTampilan");
   bk.style.background=kerja?"#fff":"transparent"; bk.style.color=kerja?"#0a5a84":"#fff"; bk.style.border=kerja?"0":"1.5px solid rgba(255,255,255,.7)";
   bt.style.background=!kerja?"#fff":"transparent"; bt.style.color=!kerja?"#0a5a84":"#fff"; bt.style.border=!kerja?"0":"1.5px solid rgba(255,255,255,.7)";
-  pindahTab(kerja?"beranda":"atur");
+  pindahTab(kerja?"beranda":"banner-utama");
 }
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pencairan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pencairan","donasi","laporan","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 async function unggahFoto(fileInputId){
