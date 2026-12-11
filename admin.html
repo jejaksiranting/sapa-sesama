@@ -49,7 +49,8 @@
   <!-- ===== PANEL ===== -->
   <section id="layarPanel" class="sembunyi">
     <nav>
-      <button data-tab="campaign" class="aktif" onclick="pindahTab('campaign')">Campaign</button>
+      <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda</button>
+      <button data-tab="campaign" onclick="pindahTab('campaign')">Campaign</button>
       <button data-tab="banner" onclick="pindahTab('banner')">Banner</button>
       <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
@@ -60,7 +61,19 @@
     <div id="panelPesan"></div>
 
     <!-- Campaign -->
-    <div id="tab-campaign">
+    <div id="tab-beranda">
+      <div class="kartu">
+        <h3>Selamat datang, Admin SAPA</h3>
+        <p style="color:#5a7182;margin:6px 0 14px">Yang menunggu tindakan hari ini — klik kartunya untuk langsung ke daftarnya.</p>
+        <div id="ringkasanAdmin" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">Memuat…</div>
+      </div>
+      <div class="kartu">
+        <h3 style="margin-bottom:10px">Kelola Campaign</h3>
+        <input id="cariKelola" placeholder="Cari campaign untuk dikelola…" oninput="gambarKelola()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
+        <div id="listKelola">Memuat…</div>
+      </div>
+    </div>
+    <div id="tab-campaign" class="sembunyi">
       <div class="kartu">
         <h3 id="judulFormCampaign">Tambah / Ubah Campaign</h3>
         <input type="hidden" id="cId">
@@ -264,11 +277,55 @@ async function tampilPanel(){
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
-  await muatCampaign(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
+  await muatCampaign(); await muatBeranda(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
 }
+
+async function muatBeranda(){
+  const [pengajuan,pencairan,donasi]=await Promise.all([
+    sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+    sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+    sb.from("donations").select("id",{count:"exact",head:true}),
+  ]);
+  const selesai=daftarCampaign.filter(c=>c.status==="selesai").length;
+  const kartu=(angka,label,tab)=>`<button onclick="pindahTab('${tab}')" style="text-align:left;border:1px solid #d7e5ec;background:#f4fafc;border-radius:14px;padding:16px;cursor:pointer">
+    <div style="font-size:28px;font-weight:800;color:var(--biru-gelap)">${angka}</div>
+    <div style="color:#5a7182;font-weight:600">${label}</div></button>`;
+  document.getElementById("ringkasanAdmin").innerHTML=
+    kartu(pengajuan.count||0,"Pengajuan publik menunggu","pengajuan")+
+    kartu(pencairan.count||0,"Pencairan menunggu","pencairan")+
+    kartu(daftarCampaign.length,"Campaign terdaftar","campaign")+
+    kartu(donasi.count||0,"Donasi masuk tercatat","donasi")+
+    kartu(selesai,"Campaign selesai","campaign");
+  const tandai=(tab,n,label)=>{ const b=document.querySelector(`button[data-tab="${tab}"]`); if(b) b.textContent=label+(n?" ("+n+")":""); };
+  tandai("pengajuan",pengajuan.count||0,"Pengajuan Publik");
+  tandai("pencairan",pencairan.count||0,"Pencairan");
+  gambarKelola();
+}
+function gambarKelola(){
+  const kata=(document.getElementById("cariKelola")?.value||"").trim().toLowerCase();
+  let daftar=daftarCampaign;
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori).toLowerCase().includes(kata));
+  document.getElementById("listKelola").innerHTML=daftar.slice(0,20).map(c=>`
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4;flex-wrap:wrap">
+      <div><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Pencairan</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar &amp; Laporan</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
+      </div>
+    </div>`).join("")+(daftar.length>20?'<p style="color:#6b7f8d">Menampilkan 20 pertama — ketik kata kunci untuk mempersempit.</p>':"");
+}
+function kelolaCampaign(id,tujuan){
+  if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
+  else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(tujuan==="laporan"){ pindahTab("laporan"); const el=document.getElementById("lCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(tujuan==="donasi"){ pindahTab("donasi"); window.scrollTo({top:0,behavior:"smooth"}); }
+}
+
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["campaign","banner","pengajuan","pencairan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","banner","pengajuan","pencairan","donasi","laporan","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 async function unggahFoto(fileInputId){
