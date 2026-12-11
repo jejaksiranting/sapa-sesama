@@ -226,9 +226,16 @@
 
         </div>
         <div class="kartu">
-          <h3>Total Dana Tersalurkan Resmi</h3>
-          <label>Total dana tersalurkan resmi (Rp) — tampil di statistik beranda</label>
+          <h3>Laporan Penyaluran &amp; Kegiatan</h3>
+          <p style="font-size:13px;color:#5a7182">Statistik di beranda. Kosongkan kolom koreksi bila ingin angka otomatis dari data website; isi hanya bila perlu memperbaiki angka yang tampil.</p>
+          <label>Dana terkumpul (Rp) — koreksi manual, kosong = otomatis</label>
+          <input id="sStatTerkumpul" type="number" min="0" placeholder="Otomatis">
+          <label>Dana tersalurkan resmi (Rp)</label>
           <input id="sTersalurkan" type="number" min="0">
+          <label>Campaign aktif — koreksi manual, kosong = otomatis</label>
+          <input id="sStatCampaign" type="number" min="0" placeholder="Otomatis">
+          <label>Donatur bergabung — koreksi manual, kosong = otomatis</label>
+          <input id="sStatDonatur" type="number" min="0" placeholder="Otomatis">
           <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan</button>
         </div>
       </div>
@@ -738,6 +745,7 @@ async function muatPengaturan(){
   isi("sLogoUrl",m.logo_url); isi("sSlogan",m.slogan_yayasan); isi("sAlamat",m.alamat_yayasan);
   isi("sSejarah",m.tentang_sejarah); isi("sVisi",m.tentang_visi);
   isi("sMisi",m.tentang_misi); isi("sLegalitas",m.tentang_legalitas);
+  isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
   isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
   isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
   if (m.video_url) document.getElementById("sVideoUrl").value = m.video_url;
@@ -785,6 +793,9 @@ async function simpanPengaturan(){
     { kunci:"tentang_visi", nilai: ambil("sVisi") },
     { kunci:"tentang_misi", nilai: ambil("sMisi") },
     { kunci:"tentang_legalitas", nilai: ambil("sLegalitas") },
+    { kunci:"stat_terkumpul_manual", nilai: ambil("sStatTerkumpul") },
+    { kunci:"stat_campaign_manual", nilai: ambil("sStatCampaign") },
+    { kunci:"stat_donatur_manual", nilai: ambil("sStatDonatur") },
     { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
     { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
     { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
