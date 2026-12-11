@@ -332,7 +332,7 @@ footer li{margin-bottom:6px}
 <header>
   <div class="bungkus header-dalam">
     <a class="logo" href="#" onclick="tampilHalaman('beranda');return false;">
-      <img src="assets/logo.png" alt="Logo SAPA">
+      <img class="logoSitus" src="assets/logo.png" alt="Logo SAPA">
       <span>SAPA <b>Sesama</b></span>
     </a>
     <div class="cari">
@@ -350,6 +350,7 @@ footer li{margin-bottom:6px}
 </header>
 
 <!-- ================= BERANDA ================= -->
+<div id="pengumumanSitus" class="sembunyi" style="background:#fff3e0;color:#8a4b00;text-align:center;padding:10px 16px;font-weight:600;font-size:14px"></div>
 <main id="hal-beranda" class="halaman tampil">
   <div class="bungkus" style="padding-top:16px">
     <div class="banner" id="bannerUtama">
@@ -461,7 +462,7 @@ footer li{margin-bottom:6px}
   <section id="seksi-profil" style="padding:12px 0 20px;margin-top:-16px">
     <div class="bungkus">
       <div class="kartu-profil">
-        <img src="assets/logo.png" alt="Logo SAPA Sesama">
+        <img class="logoSitus" src="assets/logo.png" alt="Logo SAPA Sesama">
         <h2>SAPA Sesama</h2>
         <p style="font-weight:600;color:#0a5a84;margin-top:2px">Platform Donasi &amp; Galang Dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</p>
         <p>SAPA Sesama adalah wadah resmi pengumpulan donasi dan galang dana milik Yayasan Sahabat Amal Peduli Sesama Tasikmalaya. Berawal dari gerakan SAPA Peduli yang dirintis sejak tahun 2020, memasuki tahun 2027 kami bertransformasi menjadi SAPA Sesama yang hadir lebih modern, lebih transparan, dan lebih mudah dijangkau oleh siapa pun yang ingin berbagi kebaikan. Nama boleh berganti, semangatnya tetap sama yakni terus bergerak menghubungkan kebaikan untuk sesama.</p>
@@ -685,11 +686,11 @@ footer li{margin-bottom:6px}
     <p class="subjudul">Yayasan Sahabat Amal Peduli Sesama Tasikmalaya &mdash; SAPA Foundation</p>
     <div class="kotak-putih" style="margin-top:0">
       <h3 style="margin-bottom:8px">Sejarah Singkat</h3>
-      <p style="color:#3c4f5e">Perjalanan Yayasan SAPA berawal dari kepedulian individu relawan pada tahun 2013, yang berfokus pada advokasi kesehatan, pendidikan, dan kependudukan di Tasikmalaya. Gerakan ini berkembang menjadi Relawan SAPA Tasikmalaya (2017), lalu Relawan Tasik Peduli (2018), hingga resmi berdiri sebagai badan hukum <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> pada 5 September 2020, bertepatan dengan Hari Amal Internasional.</p>
+      <p id="tentangSejarah" style="color:#3c4f5e">Perjalanan Yayasan SAPA berawal dari kepedulian individu relawan pada tahun 2013, yang berfokus pada advokasi kesehatan, pendidikan, dan kependudukan di Tasikmalaya. Gerakan ini berkembang menjadi Relawan SAPA Tasikmalaya (2017), lalu Relawan Tasik Peduli (2018), hingga resmi berdiri sebagai badan hukum <b>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</b> pada 5 September 2020, bertepatan dengan Hari Amal Internasional.</p>
       <h3 style="margin:20px 0 8px">Visi</h3>
-      <p style="color:#3c4f5e">Menjadi lembaga sosial kemanusiaan dan pendidikan yang kreatif, inovatif, mandiri, berperan secara aktif serta menjunjung tinggi nilai demokrasi dan kemanusiaan.</p>
+      <p id="tentangVisi" style="color:#3c4f5e">Menjadi lembaga sosial kemanusiaan dan pendidikan yang kreatif, inovatif, mandiri, berperan secara aktif serta menjunjung tinggi nilai demokrasi dan kemanusiaan.</p>
       <h3 style="margin:20px 0 8px">Misi</h3>
-      <ul style="color:#3c4f5e;padding-left:20px">
+      <ul id="tentangMisi" style="color:#3c4f5e;padding-left:20px">
         <li>Menumbuhkan kepedulian sosial dan semangat gotong royong.</li>
         <li>Menyelenggarakan kegiatan sosial dan kemanusiaan sesuai kebutuhan masyarakat.</li>
         <li>Mendorong akses dan pendampingan di bidang kesehatan, pendidikan, serta kependudukan.</li>
@@ -699,7 +700,7 @@ footer li{margin-bottom:6px}
         <li>Memperjuangkan kesejahteraan pendidikan, ekonomi, politik, dan keadilan/hukum.</li>
       </ul>
       <h3 style="margin:20px 0 8px">Legalitas</h3>
-      <ul style="color:#3c4f5e;padding-left:20px">
+      <ul id="tentangLegalitas" style="color:#3c4f5e;padding-left:20px">
         <li>Akta Pendirian Yayasan Nomor 90, tanggal 24 September 2020, Notaris Heri Hendriyana, S.H.</li>
         <li>SK Kemenkumham RI Nomor AHU-0017181.AH.01.04.Tahun 2020.</li>
         <li>Kedudukan: Kabupaten Tasikmalaya, Provinsi Jawa Barat.</li>
@@ -715,9 +716,9 @@ footer li{margin-bottom:6px}
   <div class="bungkus">
     <div class="kolom">
       <div>
-        <div class="logo-kaki"><img src="assets/logo.png" alt="Logo SAPA Sesama"><b>SAPA Sesama</b></div>
+        <div class="logo-kaki"><img class="logoSitus" src="assets/logo.png" alt="Logo SAPA Sesama"><b>SAPA Sesama</b></div>
         <p>Platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation).</p>
-        <p style="margin-top:8px;font-style:italic">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
+        <p id="sloganYayasan" style="margin-top:8px;font-style:italic">&ldquo;Diam Bukan Sebuah Pilihan, Terus Bergerak dan Buatlah Perubahan!&rdquo;</p>
       </div>
       <div>
         <h4>Jelajahi</h4>
@@ -731,7 +732,7 @@ footer li{margin-bottom:6px}
       </div>
       <div>
         <h4>Kontak Yayasan</h4>
-        <p>Jl. Kikisik No. 22, Kp. Cipanengah RT 001 RW 003, Desa Tawangbanteng, Kecamatan Sukaratu, Kabupaten Tasikmalaya, Jawa Barat 46415</p>
+        <p id="alamatYayasan">Jl. Kikisik No. 22, Kp. Cipanengah RT 001 RW 003, Desa Tawangbanteng, Kecamatan Sukaratu, Kabupaten Tasikmalaya, Jawa Barat 46415</p>
       </div>
       <div>
         <h4>Legalitas</h4>
