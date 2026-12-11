@@ -911,9 +911,30 @@ function sesuaikanStat(){
 }
 window.addEventListener("resize", sesuaikanStat);
 const RINCIAN_BAWAAN={"Wahyu": [["Kaki palsu & penyesuaian", 21250000], ["Pengobatan & kontrol lanjutan", 10200000], ["Transportasi & akomodasi berobat", 5100000], ["Pendampingan relawan", 3400000], ["Kebutuhan penunjang pemulihan", 2550000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Noval": [["Operasi lanjutan & tindakan medis di Bandung", 25500000], ["Obat-obatan & kebutuhan perawatan", 34000000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Transportasi, akomodasi & kebutuhan penunjang pemulihan", 11475000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 10350000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 5175000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Givar": [["Operasi mata", 17000000], ["Bola mata palsu baru", 12750000], ["Transportasi & akomodasi ke Bandung", 6800000], ["Pendampingan selama pengobatan", 5950000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Aulia": [["Pengobatan & kemoterapi berkala", 18700000], ["Resep obat di luar BPJS", 8500000], ["Transportasi Tasikmalaya–Bandung", 7650000], ["Kebutuhan selama pengobatan & tempat tinggal sementara", 7650000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Rehan": [["Pengobatan & pemeriksaan lanjutan", 12750000], ["Susu khusus rekomendasi dokter", 5100000], ["Pendampingan selama perawatan", 4250000], ["Kebutuhan penunjang lainnya", 3400000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 3000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 1500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Putri": [["Biaya rumah sakit & tindakan medis", 114750000], ["Pengobatan & perawatan lanjutan", 25500000], ["Kebutuhan penunjang pengobatan", 38250000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 23000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 11500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]]};
+function kelompokkanRincian(daftar){
+  if(daftar.some(r=>Array.isArray(r[2])&&r[2].length)) return daftar;
+  const grup={}; const urutan=[];
+  const tambah=(pos,sub,nominal)=>{ if(!grup[pos]){grup[pos]=[pos,0,[]];urutan.push(pos);} grup[pos][1]+=nominal; if(sub) grup[pos][2].push([sub,nominal]); };
+  daftar.forEach(r=>{
+    const n=String(r[0]), low=n.toLowerCase(), v=Number(r[1])||0;
+    if(low.includes("operasional yayasan")) tambah("Operasional Yayasan SAPA Tasikmalaya (maks 10%)",null,v);
+    else if(low.includes("platform")) tambah("Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)",null,v);
+    else if(low.includes("iklan")) tambah("Biaya Optimasi/Iklan",null,v);
+    else if(low.includes("admin bank")) tambah("Biaya Admin Bank & Pembayaran",null,v);
+    else if(low.includes("subsidi silang")) tambah("Subsidi Silang Program",null,v);
+    else if(low.includes("pendampingan")||low.includes("relawan")) tambah("Operasional Lembaga/Relawan Pendamping",n,v);
+    else if(low.includes("kebutuhan utama")) tambah("Kebutuhan Utama Program",null,v);
+    else if(low.includes("operasional program")) tambah("Operasional Lembaga/Relawan Pendamping",n,v);
+    else if(low.includes("rumah sakit")||low.includes("operasi")||low.includes("tindakan medis")||low.includes("kemoterapi")||low.includes("pengobatan &")) tambah("Biaya Rumah Sakit",n,v);
+    else if(low.includes("transportasi")||low.includes("akomodasi")||low.includes("tempat tinggal")) tambah("Operasional Pengobatan",n,v);
+    else tambah("Kebutuhan Penunjang Pengobatan",n,v);
+  });
+  const prioritas=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Biaya Optimasi/Iklan","Biaya Admin Bank & Pembayaran","Subsidi Silang Program"];
+  return urutan.sort((a,b)=>prioritas.indexOf(a)-prioritas.indexOf(b)).map(k=>grup[k]);
+}
 function rincianCampaign(c){
-  if(c.rincian && c.rincian.length) return c.rincian;
-  for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return RINCIAN_BAWAAN[k];
+  if(c.rincian && c.rincian.length) return kelompokkanRincian(c.rincian);
+  for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return kelompokkanRincian(RINCIAN_BAWAAN[k]);
   return [];
 }
 
