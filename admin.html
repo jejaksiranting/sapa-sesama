@@ -74,7 +74,20 @@
         <label>Foto sampul — unggah berkas</label><input id="cFotoFile" type="file" accept="image/*">
         <label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://...">
         <label>Galeri dokumentasi — alamat foto, satu per baris (foto kegiatan/penyerahan; jangan kwitansi/dokumen medis berisi data pribadi)</label><textarea id="cGaleri" placeholder="https://..."></textarea>
-        <label>Cerita (pisahkan paragraf dengan baris kosong; sisipkan foto di antara paragraf dengan baris [[foto:URL]])</label><textarea id="cCerita"></textarea>
+        <label>Cerita (pisahkan paragraf dengan baris kosong)</label><textarea id="cCerita"></textarea>
+        <div style="background:#f4f8fb;border:1px solid #d7e5ef;border-radius:10px;padding:12px;margin:8px 0">
+          <b>Cara menyisipkan foto dokumentasi di cerita:</b>
+          <ol style="margin:6px 0 10px 18px;padding:0">
+            <li>Ketuk di dalam kotak Cerita pada posisi foto ingin tampil (awal, tengah, atau akhir — bebas).</li>
+            <li>Pilih foto dari HP lewat tombol di bawah, lalu ketuk <b>Unggah &amp; Sisipkan di Posisi Kursor</b>.</li>
+            <li>Foto langsung masuk di titik itu. Boleh lebih dari satu foto; untuk memindah/menghapus, edit baris <code>[[foto:...]]</code> di teks cerita.</li>
+            <li>Centang kotak di bawah bila foto yang sama juga ingin tampil di galeri Dokumentasi.</li>
+          </ol>
+          <input id="cFotoSisipFile" type="file" accept="image/*">
+          <label style="display:block;margin:8px 0"><input type="checkbox" id="cFotoSisipGaleri" checked> Sekalian masukkan ke galeri Dokumentasi</label>
+          <button type="button" onclick="sisipFotoCerita()">Unggah &amp; Sisipkan di Posisi Kursor</button>
+          <span id="cFotoSisipStatus" style="margin-left:8px"></span>
+        </div>
         <div style="margin-top:16px;display:flex;gap:8px">
           <button class="btn" onclick="simpanCampaign()">Simpan Campaign</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
@@ -219,6 +232,24 @@ function isiPilihanCampaign(){
   const opsi = `<option value="">— tidak terkait —</option>` + daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
   document.getElementById("bCampaign").innerHTML = opsi;
   document.getElementById("lCampaign").innerHTML = opsi;
+}
+
+async function sisipFotoCerita(){
+  const status=document.getElementById("cFotoSisipStatus");
+  status.textContent="Mengunggah...";
+  const url=await unggahFoto("cFotoSisipFile");
+  if(!url){ status.textContent="Pilih foto dulu, lalu coba lagi."; return; }
+  const ta=document.getElementById("cCerita");
+  const penanda="\n\n[[foto:"+url+"]]\n\n";
+  const awal=ta.selectionStart||ta.value.length, akhir=ta.selectionEnd||ta.value.length;
+  ta.value=ta.value.slice(0,awal)+penanda+ta.value.slice(akhir);
+  ta.focus(); ta.selectionStart=ta.selectionEnd=awal+penanda.length;
+  if(document.getElementById("cFotoSisipGaleri").checked){
+    const g=document.getElementById("cGaleri");
+    g.value=(g.value.trim()?g.value.trim()+"\n":"")+url;
+  }
+  document.getElementById("cFotoSisipFile").value="";
+  status.textContent="Foto tersisip. Jangan lupa Simpan campaign.";
 }
 
 /* ---------- Campaign ---------- */
