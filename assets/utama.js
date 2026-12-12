@@ -641,15 +641,37 @@ async function simpanProfilPublik(){
   document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil publik tersimpan.";
 }
 async function daftarAkun(){
+  const pesan=document.getElementById("akPesan");
+  const tombol=document.getElementById("tombolDaftarAkun");
   const email=document.getElementById("akEmailDaftar").value.trim(), sandi=document.getElementById("akSandiDaftar").value;
   if(!document.getElementById("akNama").value.trim()||!document.getElementById("akWa").value.trim()){
-    document.getElementById("akPesan").textContent="Lengkapi nama dan nomor telepon/WhatsApp aktif untuk mendaftar. NIK dan alamat lengkap baru wajib saat menggalang dana."; return;
+    pesan.style.color="#c0392b";
+    pesan.textContent="Lengkapi nama dan nomor telepon/WhatsApp aktif untuk mendaftar. NIK dan alamat lengkap baru wajib saat menggalang dana."; return;
   }
-  const {error}=await klienPublik().auth.signUp({email,password:sandi});
-  if(!error) await simpanProfil();
-  document.getElementById("akPesan").textContent=error?("Gagal daftar: "+error.message):"Akun terdaftar. Bila diminta, periksa email untuk konfirmasi, lalu Masuk.";
-  segarkanAkun();
-  segarkanAkun();
+  if(!email){ pesan.style.color="#c0392b"; pesan.textContent="Isi email aktif untuk mendaftar."; return; }
+  tombol.disabled=true; tombol.style.opacity=".6"; tombol.textContent="Mendaftarkan akun…";
+  pesan.style.color="var(--abu)"; pesan.textContent="Sedang mendaftarkan akunmu, tunggu sebentar…";
+  const {data,error}=await klienPublik().auth.signUp({email,password:sandi});
+  if(error){
+    tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
+    pesan.style.color="#c0392b";
+    pesan.textContent="Gagal daftar: "+error.message;
+    return;
+  }
+  await simpanProfil();
+  if(data&&data.session){
+    pesan.style.color="#1faa6b";
+    pesan.textContent="Pendaftaran berhasil. Selamat datang di SAPA Sesama.";
+    await segarkanAkun();
+    window.scrollTo({top:0,behavior:"smooth"});
+  } else {
+    tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
+    pesan.style.color="#1faa6b";
+    pesan.textContent="Pendaftaran berhasil. Periksa email "+email+" untuk konfirmasi, lalu Masuk dengan email dan kata sandi yang baru dibuat.";
+    document.getElementById("akEmail").value=email;
+    document.getElementById("akSandi").focus();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
 }
 async function masukAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
@@ -665,7 +687,19 @@ async function simpanProfilLengkap(){
   segarkanAkun();
 }
 
-function cekSandiDaftar(){ const a=document.getElementById("akSandiDaftar").value,b=document.getElementById("akSandiUlang").value,t=document.getElementById("tombolDaftarAkun"); const ok=a.length>=6&&a===b; t.disabled=!ok; t.style.opacity=ok?"1":".5"; }
+function cekSandiDaftar(){
+  const kolomA=document.getElementById("akSandiDaftar"),kolomB=document.getElementById("akSandiUlang");
+  const a=kolomA.value,b=kolomB.value,t=document.getElementById("tombolDaftarAkun"),pesan=document.getElementById("akSandiPesan");
+  const ok=a.length>=6&&a===b;
+  t.disabled=!ok; t.style.opacity=ok?"1":".5";
+  kolomA.style.borderColor="#cfdde6"; kolomB.style.borderColor="#cfdde6";
+  if(pesan){
+    if(a&&a.length<6){ kolomA.style.borderColor="#c0392b"; pesan.style.display="block"; pesan.style.color="#c0392b"; pesan.textContent="Kata sandi minimal 6 karakter."; }
+    else if(b&&a!==b){ kolomB.style.borderColor="#c0392b"; pesan.style.display="block"; pesan.style.color="#c0392b"; pesan.textContent="Kata sandi tidak sesuai. Ulangi kata sandi yang sama persis."; }
+    else if(ok){ kolomA.style.borderColor="#1faa6b"; kolomB.style.borderColor="#1faa6b"; pesan.style.display="block"; pesan.style.color="#1faa6b"; pesan.textContent="Kata sandi sesuai."; }
+    else pesan.style.display="none";
+  }
+}
 function tampilDaftar(){ document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); if(!e){document.getElementById("akPesan").textContent="Isi email dulu, lalu klik Lupa kata sandi.";return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); document.getElementById("akPesan").textContent=error?("Gagal: "+error.message):"Tautan atur ulang kata sandi dikirim ke email Anda."; }
 async function masukGoogle(){
