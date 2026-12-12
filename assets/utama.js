@@ -227,7 +227,7 @@ async function segarkanAkun(){
   document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
   document.getElementById("kotakSedekahRutin").style.display=data.session?"grid":"none";
   const menuMasuk=document.getElementById("menuMasuk");
-  const tombolDaftar=document.getElementById("tombolDaftarAkun");
+  const tombolDaftar=document.getElementById("tombolDaftar");
   if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
   if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
