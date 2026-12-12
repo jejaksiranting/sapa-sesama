@@ -89,7 +89,7 @@ nav.menu a:hover{color:var(--biru)}
 .stat b{font-size:22px;display:block;color:var(--biru-gelap);white-space:nowrap}
 .stat small{color:var(--abu)}
 /* ===== Banner utama ===== */
-.banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(7,42,64,.16);aspect-ratio:12/5;min-height:240px;background:#0b5f86}
+.banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(7,42,64,.16);aspect-ratio:16/9;min-height:240px;background:#0b5f86}
 .banner-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease;cursor:pointer;pointer-events:none}
 .banner-slide.aktif{opacity:1;pointer-events:auto}
 .banner-slide::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,40,64,.38) 0%,rgba(4,40,64,0) 42%)}
@@ -162,7 +162,7 @@ nav.menu a:hover{color:var(--biru)}
 .laporan-kartu .lap-isi{padding:10px 16px 16px}
 .laporan-kartu .lap-kat{color:var(--biru);font-size:14px;font-weight:600}
 .laporan-kartu h3{font-size:16px;margin:4px 0 6px;line-height:1.35}
-.laporan-kartu p{color:#3c4f5e;font-size:14px}
+.laporan-kartu p{color:#3c4f5e;font-size:14px;overflow-wrap:break-word;word-break:normal}
 .laporan-kartu .lap-link{color:var(--biru-gelap);font-weight:700;font-size:14px;margin-top:10px;display:inline-block}
 @media(max-width:640px){.laporan-kartu{min-width:82vw;max-width:82vw}}
 /* ===== Kartu profil yayasan ===== */
@@ -339,7 +339,7 @@ footer li{margin-bottom:6px}
       <span>SAPA <b>Sesama</b></span>
     </a>
     <div class="cari">
-      <input id="kotakCari" type="text" placeholder="Ingin bantu siapa hari ini?">
+      <input id="kotakCari" type="text" placeholder="Ingin bantu siapa?">
       <button onclick="cariCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>Cari</span></button>
     </div>
     <nav class="menu">
@@ -458,7 +458,16 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-cara" style="background:#fff">
     <div class="bungkus">
-      <img src="assets/cara-berdonasi.jpg" alt="Infografis cara berdonasi di SAPA Sesama: 1) Pilih galang dana, 2) Isi nominal dan klik Donasi Sekarang, 3) Isi nama dan pilih pembayaran di halaman aman Midtrans (QRIS, e-wallet, transfer bank, atau kartu), 4) Selesaikan pembayaran hingga donasi tercatat." style="width:100%;height:auto;border-radius:18px;box-shadow:0 10px 30px rgba(0,60,100,.14);display:block">
+      <div style="background:linear-gradient(135deg,#0a5a84,#0aa6bd);border-radius:18px;box-shadow:0 10px 30px rgba(0,60,100,.14);padding:26px 22px;color:#fff">
+        <h2 style="margin:0 0 4px;font-size:22px">Cara Berdonasi di SAPA Sesama</h2>
+        <p style="margin:0 0 18px;opacity:.92">Empat langkah mudah, tanpa harus membuat akun.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+          <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:16px"><b style="display:block;font-size:26px;line-height:1">1</b><b style="display:block;margin:8px 0 4px">Pilih Galang Dana</b><span style="opacity:.92;font-size:14px">Telusuri galang dana yang ingin kamu bantu.</span></div>
+          <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:16px"><b style="display:block;font-size:26px;line-height:1">2</b><b style="display:block;margin:8px 0 4px">Isi Nominal</b><span style="opacity:.92;font-size:14px">Di halaman galang dana, tekan tombol Donasi Sekarang lalu isi nominalnya.</span></div>
+          <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:16px"><b style="display:block;font-size:26px;line-height:1">3</b><b style="display:block;margin:8px 0 4px">Pilih Pembayaran</b><span style="opacity:.92;font-size:14px">Isi nama dan pilih pembayaran di halaman aman Midtrans: QRIS, e-wallet, transfer bank, atau kartu.</span></div>
+          <div style="background:rgba(255,255,255,.14);border-radius:14px;padding:16px"><b style="display:block;font-size:26px;line-height:1">4</b><b style="display:block;margin:8px 0 4px">Selesaikan Pembayaran</b><span style="opacity:.92;font-size:14px">Donasimu tercatat otomatis dan penyalurannya dilaporkan terbuka.</span></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -939,7 +948,7 @@ footer li{margin-bottom:6px}
   </div>
 </footer>
 
-<script src="assets/utama.js?v=297"></script>
+<script src="assets/utama.js?v=298"></script>
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-galang dana'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
@@ -952,7 +961,7 @@ footer li{margin-bottom:6px}
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
 <script src="assets/info.js"></script>
-<script src="assets/tahap2.js?v=297"></script>
+<script src="assets/tahap2.js?v=298"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
   if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
   else if(h==="tentang-kami") tampilHalaman("tentang");
