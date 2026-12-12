@@ -894,10 +894,11 @@ function gambarPengajuan(){
   </div>`).join("");
 }
 async function kabarOtomatisSapa(campaignId,peristiwa){
+  const k=window.kataKabar||{};
   const isi={
-    optimasi:["Campaign Ini Sedang Dioptimasi 😊","Halo Sahabat SAPA 😊 Campaign ini sudah terverifikasi dan sedang dioptimasi penggalangannya oleh SAPA Sesama agar semakin banyak orang baik yang tergerak membantu. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
-    iklanBerakhir:["Masa Optimasi Berakhir 😊","Halo Sahabat SAPA 😊 Masa optimasi campaign ini sudah berakhir, tetapi penggalangan dananya masih berjalan dan bantuanmu tetap bisa disalurkan. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
-    berakhir:["Penggalangan Dana Berakhir 😊","Halo Sahabat SAPA 😊 Penggalangan dana campaign ini sudah berakhir. Dana yang terkumpul akan disalurkan dan dilaporkan secara terbuka di halaman ini. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"]
+    optimasi:[k.kabar_optimasi_judul||"Campaign Ini Sedang Dioptimasi 😊",k.kabar_optimasi_isi||"Halo Sahabat SAPA 😊 Campaign ini sudah terverifikasi dan sedang dioptimasi penggalangannya oleh SAPA Sesama agar semakin banyak orang baik yang tergerak membantu. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
+    iklanBerakhir:[k.kabar_iklan_judul||"Masa Optimasi Berakhir 😊",k.kabar_iklan_isi||"Halo Sahabat SAPA 😊 Masa optimasi campaign ini sudah berakhir, tetapi penggalangan dananya masih berjalan dan bantuanmu tetap bisa disalurkan. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
+    berakhir:[k.kabar_berakhir_judul||"Penggalangan Dana Berakhir 😊",k.kabar_berakhir_isi||"Halo Sahabat SAPA 😊 Penggalangan dana campaign ini sudah berakhir. Dana yang terkumpul akan disalurkan dan dilaporkan secara terbuka di halaman ini. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"]
   }[peristiwa];
   if(!isi||!campaignId) return;
   await sb.from("reports").insert({judul:isi[0],kategori:"Laporan Penyaluran",
@@ -1080,9 +1081,9 @@ async function catatPencairanManual(){
   if(error){ alert("Gagal: "+error.message); return; }
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
   const tglCair=(tanggalCair?new Date(tanggalCair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-  await sb.from("reports").insert({judul:"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
+  await sb.from("reports").insert({judul:(window.kataKabar&&window.kataKabar.kabar_cair_judul)||"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
-    ringkasan:"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada "+tglCair+". Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!",
+    ringkasan:((window.kataKabar&&window.kataKabar.kabar_cair_isi)||"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada {tanggal}. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!").replace("{tanggal}",tglCair),
     campaign_id:campaignId});
   alert("Pencairan tercatat dan realisasi tahapnya terbit di halaman campaign.");
   await muatCampaign(); await muatPencairan(); await muatLaporan();
@@ -1207,9 +1208,9 @@ async function setujuiPencairan(id){
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+p.nominal+(p.admin_bank_transfer||0)}).eq("id",p.campaign_id);
   await sb.from("pencairan").update({status:"disetujui",tanggal_cair:p.tanggal_cair||new Date().toISOString().slice(0,10)}).eq("id",id);
   const tglCair=(p.tanggal_cair?new Date(p.tanggal_cair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-  await sb.from("reports").insert({judul:"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
+  await sb.from("reports").insert({judul:(window.kataKabar&&window.kataKabar.kabar_cair_judul)||"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
-    ringkasan:"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada "+tglCair+". Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!",
+    ringkasan:((window.kataKabar&&window.kataKabar.kabar_cair_isi)||"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada {tanggal}. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!").replace("{tanggal}",tglCair),
     campaign_id:p.campaign_id});
   alert("Pencairan disetujui, dana tercatat dicairkan, dan laporan penyaluran diterbitkan di halaman campaign.");
   await muatCampaign(); await muatPencairan(); await muatLaporan();
@@ -1361,6 +1362,11 @@ async function muatPengaturan(){
   isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
   isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
   isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
+  window.kataKabar=m;
+  isi("sKabarCairJudul",m.kabar_cair_judul); isi("sKabarCairIsi",m.kabar_cair_isi);
+  isi("sKabarOptimasiJudul",m.kabar_optimasi_judul); isi("sKabarOptimasiIsi",m.kabar_optimasi_isi);
+  isi("sKabarIklanJudul",m.kabar_iklan_judul); isi("sKabarIklanIsi",m.kabar_iklan_isi);
+  isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
   gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -1426,6 +1432,14 @@ async function simpanPengaturan(){
     { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
     { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
     { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
+    { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
+    { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
+    { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
+    { kunci:"kabar_optimasi_isi", nilai: ambil("sKabarOptimasiIsi") },
+    { kunci:"kabar_iklan_judul", nilai: ambil("sKabarIklanJudul") },
+    { kunci:"kabar_iklan_isi", nilai: ambil("sKabarIklanIsi") },
+    { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
+    { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") },
     { kunci:"tampil_profil", nilai: ambil("sTampilProfil") },
   ]);
   pesan("panelPesan", error ? error.message : "Pengaturan tersimpan.", !error);
