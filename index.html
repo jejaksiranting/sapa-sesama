@@ -1538,7 +1538,7 @@ if(bannerSlides.length>1){
   setInterval(()=>keBanner((bi+1)%bannerSlides.length),2000);
 }
 function menuKategori(k){
-  tampilHalaman('beranda');
+  if(location.hash.includes('ajukan')||location.hash.includes('access_token')){ bukaAjukan(); } else tampilHalaman('beranda');
   pilihKategori(k);
   gulirKe('#daftar-campaign');
 }
