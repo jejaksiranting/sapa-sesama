@@ -138,8 +138,8 @@
         <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()" style="width:auto"> Data penggalang sama dengan penerima manfaat</label>
         <div class="grid2">
-          <div id="barisNamaLembaga" class="sembunyi"><label id="labelNamaLembaga">Nama lembaga</label><input id="cNamaLembaga"></div>
-          <div><label id="labelNamaPenggalang">Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
+          <div id="barisNamaLembaga" class="sembunyi"><label id="labelNamaLembaga">Nama lembaga</label><input id="cNamaLembaga" oninput="ikutiNamaPenggalang()"></div>
+          <div><label id="labelNamaPenggalang">Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang" oninput="ikutiNamaPenggalang()"></div>
           <div><label id="labelAlamatPenggalang">Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
           <div><label id="labelNikPenggalang">NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
           <div><label>No telepon/WhatsApp penggalang</label><input id="cTeleponPenggalang" inputmode="tel"></div>
@@ -155,7 +155,7 @@
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
-          <div><label>Penggalang dana</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
+          <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
           <div><label>Target (Rp)</label><input id="cTarget" type="number" min="0"></div>
           <div><label>Sisa hari</label><input id="cSisa" type="number" min="0" value="90"></div>
           <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
@@ -893,6 +893,13 @@ function salinPenggalang(){
   const pasangan=[["cNamaPenerima","cNamaPenggalang"],["cNikPenerima","cNikPenggalang"],["cAlamatPenerima","cAlamatPenggalang"],["cTeleponPenerima","cTeleponPenggalang"]];
   pasangan.forEach(([a,b])=>{ const el=document.getElementById(b); if(sama) el.value=document.getElementById(a).value; el.disabled=sama; });
   if(sama) document.getElementById("cHubunganPilih").value="Diri sendiri";
+}
+function ikutiNamaPenggalang(){
+  const lembaga=document.getElementById("cNamaLembaga").value.trim();
+  const nama=document.getElementById("cNamaPenggalang").value.trim();
+  const tampil=document.getElementById("cPenggalang");
+  if(lembaga) tampil.value=lembaga;
+  else if(nama) tampil.value=nama;
 }
 function sesuaikanPengaju(){
   const jenis=document.getElementById("cJenisPengaju").value;
