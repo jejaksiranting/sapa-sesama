@@ -684,7 +684,7 @@ function bukaRincian(){
       const terkunci=c.statusCampaign==="selesai";
       const yayasan=(terkunci&&c.kunciYayasan!=null)?c.kunciYayasan:Math.round(bersih*0.10);
       const platform=(terkunci&&c.kunciPlatform!=null)?c.kunciPlatform:Math.round(bersih*0.05);
-      const sisa=Math.max(0,bersih-yayasan-platform-(c.dicairkan||0));
+      const sisa=Math.max(0,bersih-yayasan-platform);
       const baris=(label,nilai,tebal)=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${label}</span><b style="white-space:nowrap${tebal?";color:var(--biru-gelap)":""}">${rp(nilai)}</b></div>`;
       return `<div style="margin-top:16px;padding-top:12px;border-top:2px solid #e6f0f4;font-size:14px;display:grid;gap:8px">
       <h3 style="color:var(--biru-gelap);font-size:15px;margin:0">Total Capaian Program${terkunci?' <span style="font-size:12px;color:var(--abu);font-weight:600">(terkunci — penggalangan berakhir)</span>':''}</h3>
