@@ -107,6 +107,20 @@
         <button class="btn btn-kecil" onclick="saringKelola('sapa-sesama')">Program SAPA Sesama</button>
         </div>
         <input id="cariKelola" placeholder="Cari campaign untuk dikelola…" oninput="gambarKelola()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
+        <div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:12px">
+          <b>Unduh Data Campaign (custom)</b>
+          <div style="font-size:13px;color:#5a7182;margin:4px 0 10px">Mengikuti saringan dan pencarian di atas, atau hanya campaign yang dicentang di daftar. Berkas dapat memuat NIK dan nomor telepon, khusus admin dan simpan dengan aman.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="btn btn-abu btn-kecil" onclick="presetUnduh('ringkas')">Ringkas</button>
+            <button class="btn btn-abu btn-kecil" onclick="presetUnduh('kontak')">Kontak penggalang</button>
+            <button class="btn btn-abu btn-kecil" onclick="presetUnduh('lengkap')">Lengkap</button>
+          </div>
+          <div id="kolomUnduh" style="display:flex;gap:8px 16px;flex-wrap:wrap"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-kecil" onclick="unduhCampaignCustom('csv')">Unduh CSV (Excel)</button>
+            <button class="btn btn-kecil" onclick="unduhCampaignCustom('pdf')">Unduh PDF</button>
+          </div>
+        </div>
         <div id="listKelola" style="max-height:640px;overflow-y:auto;padding-right:6px">Memuat…</div>
       </div>
     </div>
@@ -439,7 +453,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=255"></script>
-<script src="assets/admin-atur.js?v=255"></script>
+<script src="assets/admin.js?v=256"></script>
+<script src="assets/admin-atur.js?v=256"></script>
 </body>
 </html>
