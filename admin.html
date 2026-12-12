@@ -735,6 +735,7 @@ let saringanCampaign="semua";
 
 const POS_BAKU=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
 let rincianAdmin=[];
+let asalReview=false;
 function rincianBaku(terisi){
   const peta={}; (terisi||[]).forEach(x=>{ peta[x[0]]=[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]; });
   const hasil=POS_BAKU.map(nama=>peta[nama]||[nama,0,[]]);
@@ -920,6 +921,7 @@ async function simpanCampaign(){
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
     if (hasil.error) throw new Error(hasil.error.message);
     pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(true); muatCampaign();
+    if(asalReview){ asalReview=false; muatPengajuan(); pindahTab("pengajuan"); }
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
 function salinPenggalang(){
@@ -1065,7 +1067,7 @@ async function muatPengajuan(){
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
     ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}" target="_blank">jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}</a></div>`:''}
     ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-      ${p.campaign_id?`<button class="btn btn-abu" onclick="ubahCampaign(${p.campaign_id});pindahTab('campaign')">Edit Campaign</button>`:''}
+      ${p.campaign_id?`<button class="btn btn-abu" onclick="asalReview=true;ubahCampaign(${p.campaign_id});pindahTab('campaign')">Edit Campaign</button>`:''}
       <button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
       <button class="btn" onclick="reviewPengajuan(${p.id},'optimasi')">Terverifikasi &amp; Dioptimasi</button>
       <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button></div>`:''}
