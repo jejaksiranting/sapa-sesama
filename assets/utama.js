@@ -627,6 +627,8 @@ function bukaCampaign(id){
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("infoPenggalang").textContent=c.penggalang;
+  document.getElementById("centangPenggalang").style.display =
+    (c.tingkatVerifikasi==="terverifikasi"||c.tingkatVerifikasi==="optimasi") ? "inline-flex" : "none";
   document.getElementById("labelTerverifikasiInfo").textContent =
     c.tingkatVerifikasi==="optimasi" ? "✓ Terverifikasi & Dioptimasi" :
     c.tingkatVerifikasi==="terverifikasi" ? "✓ Terverifikasi" : "";
