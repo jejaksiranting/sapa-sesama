@@ -39,6 +39,7 @@
     <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
+  <button class="btn btn-kecil sembunyi" id="btnSandi" style="background:#e8f2f7;color:#0a5a84" onclick="gantiSandiAdmin()">Ganti Kata Sandi</button>
   <button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></header>
 <main>
 
@@ -390,7 +391,7 @@ async function tampilPanel(){
   }
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
