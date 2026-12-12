@@ -206,7 +206,7 @@ document.getElementById("btnKeluar").onclick = keluar;
 async function tampilPanel(){
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session){ return; }
-  const {data:peranData}=await sb.from("admin_peran").select("peran,jabatan,tingkat,jobdesk").eq("email",sesi.session.user.email).maybeSingle();
+  const {data:peranData}=await sb.from("admin_peran").select("peran,jabatan,tingkat,jobdesk,nama,id_pekerja,foto_profil").eq("email",sesi.session.user.email).maybeSingle();
   if(!peranData){
     await sb.auth.signOut();
     pesan("loginPesan","Panel ini hanya untuk Admin SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
@@ -214,6 +214,14 @@ async function tampilPanel(){
   }
   window.peranAdmin=peranData.peran; window.jabatanAdmin=peranData.jabatan; window.tingkatAdmin=peranData.tingkat;
   window.jobdeskAdmin=String(peranData.jobdesk||peranData.peran||"").split(",").map(s=>s.trim()).filter(Boolean);
+  window.namaAdmin=peranData.nama||""; window.idPekerjaAdmin=peranData.id_pekerja||"";
+  const tombolAkun=document.getElementById("btnAkunAdmin");
+  if(tombolAkun){
+    document.getElementById("namaSaya").textContent=(peranData.nama||peranData.id_pekerja||sesi.session.user.email)+" · "+(peranData.jabatan||"");
+    document.getElementById("fotoSayaKecil").innerHTML=peranData.foto_profil
+      ? `<img src="${peranData.foto_profil}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`
+      : `<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0a5a84;color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:13px">${(peranData.nama||peranData.id_pekerja||"?").trim().charAt(0).toUpperCase()}</span>`;
+  }
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
