@@ -230,7 +230,14 @@
     </div>
 
     <div id="tab-donasi" class="sembunyi">
-      <div class="kartu"><h3 style="margin-bottom:10px">Donasi Masuk (otomatis dari Midtrans)</h3><div id="listDonasi">Memuat…</div></div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Donasi Masuk (otomatis dari Midtrans)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="saringDonasiCampaign" onchange="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px"><option value="">Semua campaign</option></select>
+        <button class="btn" onclick="unduhDonasiCSV()">Unduh CSV</button>
+        <button class="btn" onclick="cetakDonasi()">Cetak / PDF</button>
+      </div>
+      <div id="ringkasDonasi" style="margin-bottom:8px;color:#3c4f5e;font-size:13.5px"></div>
+      <div id="listDonasi">Memuat…</div></div>
     </div>
 
     <!-- Laporan -->
@@ -1038,11 +1045,70 @@ async function tolakPencairan(id){
   await sb.from("pencairan").update({status:"ditolak"}).eq("id",id); muatPencairan();
 }
 
+let DONASI_SEMUA = [];
 async function muatDonasi(){
-  const { data, error } = await sb.from("donations").select("*, campaigns(judul)").order("id", { ascending:false }).limit(100);
+  const { data, error } = await sb.from("donations").select("*, campaigns(judul)").order("id", { ascending:false }).limit(1000);
   if (error) return;
-  document.getElementById("listDonasi").innerHTML = (data&&data.length) ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Campaign</th><th>Jumlah</th><th>Status</th><th>Metode</th></tr>${
+  DONASI_SEMUA = data || [];
+  const sel = document.getElementById("saringDonasiCampaign");
+  const terpilih = sel.value;
+  const perCampaign = {};
+  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id) perCampaign[d.campaign_id] = d.campaigns?.judul || ("Campaign "+d.campaign_id); });
+  sel.innerHTML = '<option value="">Semua campaign</option>' + Object.entries(perCampaign)
+    .sort((a,b)=>a[1].localeCompare(b[1]))
+    .map(([id,judul])=>`<option value="${id}">${judul}</option>`).join("");
+  sel.value = terpilih;
+  gambarDonasi();
+}
+function donasiTersaring(){
+  const id = document.getElementById("saringDonasiCampaign").value;
+  return id ? DONASI_SEMUA.filter(d=>String(d.campaign_id)===id) : DONASI_SEMUA;
+}
+function gambarDonasi(){
+  const data = donasiTersaring();
+  const sukses = data.filter(d=>d.status==="sukses");
+  const total = sukses.reduce((a,d)=>a+Number(d.jumlah||0),0);
+  document.getElementById("ringkasDonasi").textContent =
+    sukses.length + " donasi sukses · total " + rupiah(total) + (data.length>sukses.length ? " · " + (data.length-sukses.length) + " belum sukses" : "");
+  document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Campaign</th><th>Jumlah</th><th>Status</th><th>Metode</th></tr>${
     data.map(d=>`<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td>${d.campaigns?.judul||"—"}</td><td>${rupiah(d.jumlah)}</td><td>${d.status}</td><td>${d.metode||"—"}</td></tr>`).join("")}</table>` : "Belum ada donasi tercatat.";
+}
+function unduhDonasiCSV(){
+  const data = donasiTersaring();
+  const baris = [["Waktu","Nama Tampil","Campaign","Jumlah","Status","Metode","Doa / Pesan","Order ID"]];
+  data.forEach(d=>baris.push([new Date(d.dibuat_pada).toLocaleString("id-ID"), d.nama_tampil||"", d.campaigns?.judul||"", d.jumlah, d.status, d.metode||"", d.pesan||"", d.order_id||""]));
+  const csv = baris.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "donasi-sapa-sesama.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function cetakDonasi(){
+  const data = donasiTersaring();
+  const sukses = data.filter(d=>d.status==="sukses");
+  const total = sukses.reduce((a,d)=>a+Number(d.jumlah||0),0);
+  const judulCampaign = data.length && document.getElementById("saringDonasiCampaign").value
+    ? (data[0].campaigns?.judul || "") : "Semua Campaign";
+  const w = window.open("", "_blank");
+  w.document.write(`<html><head><title>Data Donasi — SAPA Sesama</title><style>
+    body{font-family:Arial,sans-serif;color:#14303f;padding:28px}
+    h1{font-size:19px;margin:0 0 4px} p{margin:2px 0;color:#3c4f5e;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12.5px}
+    th,td{border:1px solid #cfe0ea;padding:7px 9px;text-align:left}
+    th{background:#eef6fa} td.angka,th.angka{text-align:right}
+    tfoot td{font-weight:bold;background:#eef6fa}
+    </style></head><body>
+    <h1>Data Donasi SAPA Sesama</h1>
+    <p><b>Campaign:</b> ${judulCampaign}</p>
+    <p>Dicetak ${new Date().toLocaleString("id-ID")} · ${sukses.length} donasi sukses</p>
+    <table><tr><th>No</th><th>Waktu</th><th>Nama Tampil</th><th class="angka">Jumlah</th><th>Status</th><th>Metode</th></tr>
+    ${data.map((d,i)=>`<tr><td>${i+1}</td><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td class="angka">${rupiah(d.jumlah)}</td><td>${d.status}</td><td>${d.metode||"—"}</td></tr>`).join("")}
+    <tfoot><tr><td colspan="3">Total donasi sukses</td><td class="angka">${rupiah(total)}</td><td colspan="2"></td></tr></tfoot>
+    </table></body></html>`);
+  w.document.close();
+  w.focus();
+  w.print();
 }
 
 /* ---------- Laporan ---------- */
