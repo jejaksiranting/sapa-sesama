@@ -63,7 +63,11 @@ let kategoriAktif = "Semua";
 let campaignAktif = null;
 
 const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi"};
-function tampilHalaman(nama){
+let riwayatHalaman=[];
+function tampilHalaman(nama,lewatKembali){
+  const aktif=document.querySelector(".halaman.tampil");
+  const sebelum=aktif?aktif.id.replace("hal-",""):null;
+  if(!lewatKembali && sebelum && sebelum!==nama) riwayatHalaman.push(sebelum);
   document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("tampil"));
   document.getElementById("hal-"+nama).classList.add("tampil");
   document.querySelectorAll(".nav-bawah button").forEach(b=>b.classList.toggle("aktif",b.dataset.hal===nama));
@@ -72,6 +76,11 @@ function tampilHalaman(nama){
     history.replaceState(null,"",alamat?"#"+alamat:location.pathname+location.search);
   }
   window.scrollTo({top:0,behavior:"smooth"});
+}
+function kembaliSelangkah(){
+  const tujuan=riwayatHalaman.pop();
+  if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","#"+campaignAktif.slug); return; }
+  tampilHalaman(tujuan||"beranda",true);
 }
 function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:"smooth"}); }
 
