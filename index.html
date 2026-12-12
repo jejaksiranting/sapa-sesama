@@ -649,16 +649,18 @@ footer li{margin-bottom:6px}
       <h3 style="margin-bottom:8px">Akun Penggalang Dana</h3>
       <div id="akunMasuk" style="display:none"></div>
       <div id="akunFormulir" style="display:grid;gap:10px">
-        <input id="akNama" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akNik" inputmode="numeric" maxlength="16" placeholder="NIK (opsional, wajib saat menggalang dana)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akAlamat" placeholder="Alamat lengkap (opsional, wajib saat menggalang dana)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif (wajib)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akEmail" type="email" placeholder="Email" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akSandi" type="password" placeholder="Kata sandi (minimal 6 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <div style="display:flex;gap:10px">
-          <button class="tombol tombol-merah" style="flex:1;padding:12px" onclick="daftarAkun()">Daftar Akun</button>
-          <button class="tombol" style="flex:1;padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="masukAkun()">Masuk</button>
+        <p style="margin:0;color:var(--abu)">Masuk untuk kemudahan berdonasi dan menggalang dana.</p>
+        <input id="akEmail" type="email" placeholder="Alamat email" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akSandi" type="password" placeholder="Kata sandi" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <a href="#" onclick="event.preventDefault();lupaSandi()" style="justify-self:end;font-size:14px">Lupa kata sandi?</a>
+        <button class="tombol tombol-merah" style="padding:13px" onclick="masukAkun()">Masuk ke akun saya</button>
+        <p style="margin:0;text-align:center">Belum punya akun? <a href="#" onclick="event.preventDefault();tampilDaftar()">Yuk daftar sekarang</a></p>
+        <div id="bagianDaftar" style="display:none;gap:10px">
+          <input id="akNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif (wajib)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <button class="tombol" style="padding:13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="daftarAkun()">Daftar Akun</button>
         </div>
+        <p style="margin:4px 0;text-align:center;color:var(--abu)">Atau lebih cepat</p>
         <button class="tombol" style="padding:12px;background:#fff;color:#333;border:1px solid #cfdde6" onclick="masukGoogle()">Masuk dengan Google</button>
         <p id="akPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
@@ -1057,6 +1059,8 @@ async function simpanProfilLengkap(){
   segarkanAkun();
 }
 
+function tampilDaftar(){ document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
+async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); if(!e){document.getElementById("akPesan").textContent="Isi email dulu, lalu klik Lupa kata sandi.";return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); document.getElementById("akPesan").textContent=error?("Gagal: "+error.message):"Tautan atur ulang kata sandi dikirim ke email Anda."; }
 async function masukGoogle(){
   const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+"#ajukan"}});
   if(error) document.getElementById("akPesan").textContent="Gagal masuk Google: "+error.message;
