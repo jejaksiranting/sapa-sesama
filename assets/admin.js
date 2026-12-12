@@ -738,9 +738,17 @@ function bukaKanalAdmin(){
   pindahTab("kanal");
   muatKanalAdmin();
 }
+function bukaAkunAdmin(){
+  ["navKerja","navSapa","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
+  pindahTab("peran");
+  if(typeof muatPeran==="function") muatPeran();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
 async function muatKanalAdmin(){
   const pimpinan=(window.tingkatAdmin??4)<=2;
   document.getElementById("formInstruksi").style.display=pimpinan?"grid":"none";
+  const tombolAkun=document.getElementById("tombolAkunAdmin");
+  if(tombolAkun) tombolAkun.style.display=pimpinan?"":"none";
   await gambarKinerjaWebsite();
   const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100);
   const el=document.getElementById("listKanalAdmin"), elI=document.getElementById("listInstruksi");
