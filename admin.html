@@ -175,21 +175,18 @@
           <button type="button" class="btn btn-kecil" onclick="tambahPosRincian()">+ Tambah Pos</button>
         </div>
         <div id="totalRincianAdmin" style="margin-top:10px;font-weight:700;color:var(--biru-gelap)"></div>
-        <label>Galeri dokumentasi — alamat foto, satu per baris (foto kegiatan/penyerahan; jangan kwitansi/dokumen medis berisi data pribadi)</label><textarea id="cGaleri" placeholder="https://..."></textarea>
-        <label>Cerita (pisahkan paragraf dengan baris kosong)</label><textarea id="cCerita"></textarea>
-        <div style="background:#f4f8fb;border:1px solid #d7e5ef;border-radius:10px;padding:12px;margin:8px 0">
-          <b>Cara menyisipkan foto dokumentasi di cerita:</b>
-          <ol style="margin:6px 0 10px 18px;padding:0">
-            <li>Ketuk di dalam kotak Cerita pada posisi foto ingin tampil (awal, tengah, atau akhir — bebas).</li>
-            <li>Pilih foto dari HP lewat tombol di bawah, lalu ketuk <b>Unggah &amp; Sisipkan di Posisi Kursor</b>.</li>
-            <li>Foto langsung masuk di titik itu. Boleh lebih dari satu foto; untuk memindah/menghapus, edit baris <code>[[foto:...]]</code> di teks cerita.</li>
-            <li>Centang kotak di bawah bila foto yang sama juga ingin tampil di galeri Dokumentasi.</li>
-          </ol>
-          <input id="cFotoSisipFile" type="file" accept="image/*">
-          <label style="display:block;margin:8px 0"><input type="checkbox" id="cFotoSisipGaleri" checked> Sekalian masukkan ke galeri Dokumentasi</label>
-          <button type="button" onclick="sisipFotoCerita()">Unggah &amp; Sisipkan di Posisi Kursor</button>
-          <span id="cFotoSisipStatus" style="margin-left:8px"></span>
+        <label>Cerita &amp; Latar Belakang Program</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <button type="button" class="btn btn-kecil" onclick="formatCerita('**','**')" title="Tebal"><b>B</b></button>
+          <button type="button" class="btn btn-kecil" onclick="formatCerita('*','*')" title="Miring"><i>I</i></button>
+          <button type="button" class="btn btn-kecil" onclick="formatCerita('## ','')" title="Judul kecil">Judul kecil</button>
+          <button type="button" class="btn btn-kecil" onclick="formatCerita('- ','')" title="Daftar poin">• Poin</button>
+          <button type="button" class="btn btn-kecil" onclick="formatCerita('> ','')" title="Kutipan">Kutipan</button>
+          <button type="button" class="btn btn-kecil" onclick="sisipLinkCerita()" title="Link">Link</button>
+          <label class="btn btn-kecil" style="cursor:pointer;margin:0">Sisipkan Foto<input id="cFotoSisipFile" type="file" accept="image/*" class="sembunyi" onchange="sisipFotoCerita()"></label>
+          <span id="cFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
         </div>
+        <textarea id="cCerita" style="min-height:260px" placeholder="Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk menyisipkan tautan. Foto bebas disisipkan di baris mana pun, maks 15 foto, otomatis dimampatkan maks 1 MB."></textarea>
         <div style="margin-top:16px;display:flex;gap:8px">
           <button class="btn" onclick="simpanCampaign()">Simpan Campaign</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
@@ -671,22 +668,39 @@ function isiPilihanCampaign(){
   document.getElementById("lCampaign").innerHTML = opsi;
 }
 
-async function sisipFotoCerita(){
-  const status=document.getElementById("cFotoSisipStatus");
-  status.textContent="Mengunggah...";
-  const url=await unggahFoto("cFotoSisipFile");
-  if(!url){ status.textContent="Pilih foto dulu, lalu coba lagi."; return; }
+function formatCerita(depan,belakang){
   const ta=document.getElementById("cCerita");
-  const penanda="\n\n[[foto:"+url+"]]\n\n";
-  const awal=ta.selectionStart||ta.value.length, akhir=ta.selectionEnd||ta.value.length;
+  const awal=ta.selectionStart, akhir=ta.selectionEnd;
+  const dipilih=ta.value.slice(awal,akhir)||"teks";
+  ta.value=ta.value.slice(0,awal)+depan+dipilih+belakang+ta.value.slice(akhir);
+  ta.focus(); ta.selectionStart=awal+depan.length; ta.selectionEnd=awal+depan.length+dipilih.length;
+}
+function sisipLinkCerita(){
+  const ta=document.getElementById("cCerita");
+  const awal=ta.selectionStart, akhir=ta.selectionEnd;
+  const dipilih=ta.value.slice(awal,akhir);
+  if(!dipilih){ alert("Blok dulu kata yang mau dijadikan link, misalnya: Sumber: Kemensos"); return; }
+  const url=prompt("Alamat link untuk \""+dipilih+"\":","https://");
+  if(!url) return;
+  const penanda="["+dipilih+"]("+url+")";
   ta.value=ta.value.slice(0,awal)+penanda+ta.value.slice(akhir);
   ta.focus(); ta.selectionStart=ta.selectionEnd=awal+penanda.length;
-  if(document.getElementById("cFotoSisipGaleri").checked){
-    const g=document.getElementById("cGaleri");
-    g.value=(g.value.trim()?g.value.trim()+"\n":"")+url;
-  }
+}
+async function sisipFotoCerita(){
+  const status=document.getElementById("cFotoSisipStatus");
+  const ta=document.getElementById("cCerita");
+  if((ta.value.match(/\[\[foto:/g)||[]).length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; document.getElementById("cFotoSisipFile").value=""; return; }
+  status.textContent="Mengunggah...";
+  try{
+    const url=await unggahFoto("cFotoSisipFile");
+    if(!url){ status.textContent="Pilih foto dulu."; return; }
+    const penanda="\n\n[[foto:"+url+"]]\n\n";
+    const awal=ta.selectionStart||ta.value.length, akhir=ta.selectionEnd||ta.value.length;
+    ta.value=ta.value.slice(0,awal)+penanda+ta.value.slice(akhir);
+    ta.focus(); ta.selectionStart=ta.selectionEnd=awal+penanda.length;
+    status.textContent="Foto tersisip ("+((ta.value.match(/\[\[foto:/g)||[]).length)+"/15).";
+  }catch(e){ status.textContent=e.message; }
   document.getElementById("cFotoSisipFile").value="";
-  status.textContent="Foto tersisip. Jangan lupa Simpan campaign.";
 }
 
 /* ---------- Campaign ---------- */
@@ -761,7 +775,7 @@ async function simpanCampaign(){
       iklan_terpakai: Number(document.getElementById("cIklanTerpakai").value||0),
       admin_bank_terpotong: Number(document.getElementById("cAdminBank").value||0),
       dicairkan: Number(document.getElementById("cDicairkan").value||0),
-      galeri: document.getElementById("cGaleri").value.split("\n").map(x=>x.trim()).filter(Boolean),
+      galeri: (daftarCampaign.find(x=>x.id==document.getElementById("cId").value)||{}).galeri||[],
       rincian: rincianDariEditor(),
       cerita: document.getElementById("cCerita").value,
       jenis_campaign: document.getElementById("cJenisCampaign").value,
@@ -830,7 +844,6 @@ function ubahCampaign(id){
   document.getElementById("cAdminBank").value = c.admin_bank_terpotong||0;
   document.getElementById("cDicairkan").value = c.dicairkan||0;
   document.getElementById("cFotoUrl").value = c.foto || ""; pratinjauFotoUrl(c.foto || "");
-  document.getElementById("cGaleri").value = (c.galeri||[]).join("\n");
   rincianAdmin=(c.rincian||[]).map(x=>[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]);
   gambarEditorRincian();
   document.getElementById("cCerita").value = c.cerita || "";
@@ -862,7 +875,7 @@ async function hapusCampaign(id){
 function resetFormCampaign(){
   if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  ["cId","cJudul","cTarget","cFotoUrl","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
