@@ -308,8 +308,16 @@
         <label>Unggah gambar banner</label><input id="bFotoFile" type="file" accept="image/*">
         <label>atau alamat gambar (URL)</label><input id="bFotoUrl" placeholder="https://...">
         <div class="grid2">
-          <div><label>Klik banner membuka campaign</label><select id="bCampaign"></select></div>
-          <div><label>Urutan tampil</label><input id="bUrutan" type="number" value="0"></div>
+          <div><label>Klik banner membuka campaign — cari dari judul, link, atau nama penggalang</label>
+            <input id="bCariCampaign" list="bDaftarCampaign" placeholder="Ketik judul, #link, atau nama penggalang…" oninput="pilihBannerCampaign()" autocomplete="off">
+            <datalist id="bDaftarCampaign"></datalist>
+            <input id="bCampaign" type="hidden">
+            <div id="bCampaignTerpilih" style="font-size:13px;color:#5a7182;margin-top:6px">Belum terkait campaign.</div>
+          </div>
+          <div><label>Urutan tampil — pilih atau ketik manual</label>
+            <input id="bUrutan" type="number" min="0" value="0" list="bDaftarUrutan">
+            <datalist id="bDaftarUrutan"></datalist>
+          </div>
         </div>
         <button class="btn" style="margin-top:16px" onclick="simpanBanner()">Simpan Banner</button>
       </div>
@@ -457,7 +465,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=261"></script>
-<script src="assets/admin-atur.js?v=261"></script>
+<script src="assets/admin.js?v=262"></script>
+<script src="assets/admin-atur.js?v=262"></script>
 </body>
 </html>
