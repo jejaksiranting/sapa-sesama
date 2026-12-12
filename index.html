@@ -1400,7 +1400,7 @@ function bukaCampaign(id){
   document.getElementById("dCerita").innerHTML=renderCerita(c.cerita);
   const dsc=document.getElementById("dDisclaimer");
   if(c.penggalang!=="SAPA Sesama"){ dsc.innerHTML='<div style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:13px;color:#3c4f5e">'+(c.terverifikasi||c.penggalang==="SAPA Tasikmalaya"?
-    '<b>Terverifikasi Yayasan SAPA.</b> Campaign ini telah terverifikasi oleh Yayasan SAPA dan sedang dalam tahap optimasi penggalangan. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh Yayasan SAPA.':
+    '<b>Terverifikasi SAPA Sesama.</b> Campaign ini telah terverifikasi oleh SAPA Sesama dan sedang dalam tahap optimasi penggalangan. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh SAPA Sesama.':
     '<b>Disclaimer.</b> Campaign ini diajukan dan dikelola oleh penggalang dana yang bersangkutan. Isi cerita dan penggunaan dana sepenuhnya menjadi tanggung jawab penggalang dana. SAPA Sesama menyediakan platform dan memfasilitasi penyaluran, serta memantau laporan penyalurannya.')+'</div>'; }
   else dsc.innerHTML="";
   document.getElementById("dDonatur").innerHTML=c.donatur.length?
