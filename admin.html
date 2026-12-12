@@ -831,9 +831,13 @@ async function hapusCampaign(id){
   pesan("panelPesan", "Campaign dihapus."); muatCampaign();
 }
 function resetFormCampaign(){
+  if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita"].forEach(i=>document.getElementById(i).value="");
+  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  document.getElementById("hasilPerubahan").innerHTML="";
+  document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
+  document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
   rincianAdmin=[]; gambarEditorRincian();
 }
 
