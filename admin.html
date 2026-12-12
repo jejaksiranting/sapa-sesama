@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin SAPA Sesama</title>
+<title>Pusat Kendali SAPA Sesama</title>
 <style>
   *{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif}
   body{background:#eef4f6;color:#17303f}
@@ -33,13 +33,14 @@
 </style>
 </head>
 <body>
-<header><b>Admin SAPA Sesama</b>
-  <span id="menuKelompok" class="sembunyi" style="display:flex;gap:8px;flex-wrap:wrap">
+<header><b>Pusat Kendali SAPA Sesama</b>
+  <span id="menuKelompok" class="sembunyi" style="display:flex;gap:8px;flex-wrap:wrap;margin-left:36px">
     <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign &amp; Dana</button>
     <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
   <span style="display:flex;gap:8px;margin-left:auto">
+  <button class="btn btn-kecil sembunyi" id="btnAkunAdmin" style="background:#fff;color:#0a5a84" onclick="pindahKelompok('kerja');pindahTab('peran');muatPeran()">Akun Admin</button>
   <button class="btn btn-kecil sembunyi" id="btnSandi" style="background:#e8f2f7;color:#0a5a84" onclick="gantiSandiAdmin()">Ganti Kata Sandi</button>
   <button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></span></header>
 <main>
@@ -435,7 +436,7 @@ async function tampilPanel(){
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if(window.peranAdmin==="pusat") document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
