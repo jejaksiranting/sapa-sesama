@@ -710,7 +710,7 @@ footer li{margin-bottom:6px}
         <span id="pjDokumenStatus" style="color:var(--abu);font-size:13px;margin-left:8px"></span>
         <input id="pjDokumen" placeholder="atau tempel tautan dokumen di sini" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
       </div>
-      <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Kirim Pengajuan untuk Diverifikasi</button>
+      <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Terbitkan Campaign Saya</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
     <div class="kotak-putih" id="kotakMilikSaya" style="display:none;gap:10px;margin-top:16px">
@@ -1186,9 +1186,14 @@ async function kirimPengajuan(){
       }
     }
   }
+  const slug=isi.judul.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)+"-"+Date.now().toString(36);
+  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
+  if(errC){ pesan.textContent="Gagal menerbitkan: "+errC.message; return; }
+  isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
-  pesan.textContent=error?("Gagal mengirim: "+error.message):"Pengajuan terkirim dan masuk ruang verifikasi. Admin SAPA akan memeriksa dan menghubungimu melalui WhatsApp sebelum diterbitkan.";
-  if(!error) ["pjNama","pjWa","pjJudul","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
+  const link=location.origin+location.pathname+"#"+baru.slug;
+  pesan.innerHTML="Campaign kamu sudah aktif dan bisa menerima donasi. Link campaign: <a href='"+link+"'>"+link+"</a><br>Admin SAPA akan mereview pengajuanmu; setelah terverifikasi, label Terverifikasi SAPA Sesama akan tampil di campaign.";
+  ["pjNama","pjWa","pjJudul","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
 }
 
 function bukaRincian(){
@@ -1369,6 +1374,7 @@ function pindahTabDetail(tab){
   document.getElementById("tabCerita").classList.toggle("aktif",tab==="cerita");
   document.getElementById("tabKabar").classList.toggle("aktif",tab==="kabar");
 }
+function linkCampaign(c){ return location.origin+location.pathname+"#"+(c.slug||c.id); }
 function bukaCampaign(id){
   campaignAktif = CAMPAIGNS.find(c=>c.id===id);
   const c=campaignAktif, persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
@@ -1629,7 +1635,7 @@ if(paramCampaign) bukaCampaign(Number(paramCampaign));
 <script src="assets/program4.js"></script>
 <script src="assets/info.js"></script>
 <script src="assets/tahap2.js"></script>
-<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>if(location.hash.includes("ajukan")||location.hash.includes("access_token")) bukaAjukan();
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>if(location.hash.includes("ajukan")||location.hash.includes("access_token")) bukaAjukan(); else if(location.hash.length>1){ const kunci=decodeURIComponent(location.hash.slice(1)); const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci); if(c) bukaCampaign(c.id); }
 </script>
 </body>
 </html>
