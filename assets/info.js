@@ -23,5 +23,5 @@ kontak:{judul:"Kontak Kami",isi:`<p>Hubungi Admin SAPA untuk pertanyaan donasi, 
 function bukaInfo(k){ const h=HALAMAN_INFO[k]; if(!h)return;
  document.getElementById("infoJudul").textContent=h.judul;
  document.getElementById("infoIsi").innerHTML=h.isi;
- tampilHalaman("info"); window.scrollTo(0,0);
+ tampilHalaman("info"); history.replaceState(null,"","#"+k); window.scrollTo(0,0);
 }
