@@ -1263,7 +1263,8 @@ function renderSlider(){
   const seksiS=document.getElementById("seksi-program-sapa");
   if(!programSapa.length){ seksiS.classList.add("sembunyi"); }
   else { seksiS.classList.remove("sembunyi"); karoselS=buatKarosel("programSapaJalur","programSapaTitik",programSapa); }
-  const unggulan=[...CAMPAIGNS].filter(c=>c.terkumpul>=10000000 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6);
+  const batasUnggulan=Number(window.batasUnggulan||0);
+  const unggulan=[...CAMPAIGNS].filter(c=>c.terkumpul>=batasUnggulan && c.terkumpul>0 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6);
   const seksiU=document.getElementById("seksi-unggulan");
   if(!unggulan.length){
     seksiU.classList.remove("sembunyi");
