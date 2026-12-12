@@ -252,12 +252,15 @@ async function muatTahapPencairan(campaignId){
     if(k.includes("subsidi")) return "Subsidi Silang Program";
     return "Biaya Rumah Sakit"; };
   const blok=data.map((p,i)=>{
-    const cair={};
-    (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[tebakPos(p),p.nominal]]).forEach(r=>{ cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0); });
+    const cair={}, subCair={};
+    (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[tebakPos(p),p.nominal]]).forEach(r=>{
+      cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0);
+      if(Array.isArray(r[2])&&r[2].length) subCair[r[0]]=(subCair[r[0]]||[]).concat(r[2]);
+    });
     const sisaAwal=sisa;
     sisa-=p.nominal+(p.admin_bank_transfer||0);
     const barisPos=rencana.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px">
-      <span>${r[0]}<br><small style="color:var(--abu)">rencana ${rp(r[1])}</small></span>
+      <span>${r[0]}<br><small style="color:var(--abu)">rencana ${rp(r[1])}</small>${(subCair[r[0]]||[]).map((x,j)=>`<br><small style="color:#3c4f5e;padding-left:14px">${String.fromCharCode(97+j)}. ${String(x[0]).replace(/</g,"&lt;")} — ${rp(x[1])}</small>`).join("")}</span>
       <b style="white-space:nowrap">${rp(cair[r[0]]||0)}</b></div>`).join("");
     return `<div class="blok-tahap" style="display:${i===data.length-1?"block":"none"}">
       <h4 style="color:var(--biru-gelap);margin:12px 0 2px;font-size:15px">Realisasi Tahap ${i+1}</h4>
