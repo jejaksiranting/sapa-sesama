@@ -177,6 +177,7 @@ async function segarkanAkun(){
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
   document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
   document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
+  document.getElementById("kotakProfilPublik").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
     muatProfil(); masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>"
       +"<div style='display:grid;gap:0;margin-top:12px'>"
@@ -220,7 +221,16 @@ async function muatProfil(){
     if(profil.whatsapp) document.getElementById("pjWa").value=profil.whatsapp;
     if(profil.nik) document.getElementById("pjNikPenggalang").value=profil.nik;
     if(profil.alamat) document.getElementById("pjAlamatPenggalang").value=profil.alamat;
+    document.getElementById("ppWilayah").value=profil.wilayah||"";
+    document.getElementById("ppBio").value=profil.bio||"";
   }
+}
+async function simpanProfilPublik(){
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session) return;
+  const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null});
+  document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil publik tersimpan.";
 }
 async function daftarAkun(){
   const email=document.getElementById("akEmailDaftar").value.trim(), sandi=document.getElementById("akSandiDaftar").value;
@@ -579,8 +589,19 @@ function bukaDetailPenerima(){
   document.getElementById("lembarPenerima").style.display="block";
 }
 function tutupDetailPenerima(){ document.getElementById("lembarPenerima").style.display="none"; }
-function bukaProfilPenggalang(){
+async function bukaProfilPenggalang(){
   const c=campaignAktif; if(!c) return;
+  document.getElementById("profilPenggalangWilayah").textContent="";
+  document.getElementById("profilPenggalangBio").textContent="";
+  if(c.emailPengaju){
+    try{
+      const {data:profil}=await klienPublik().from("profil_penggalang").select("wilayah,bio").eq("email",c.emailPengaju).maybeSingle();
+      if(profil){
+        if(profil.wilayah) document.getElementById("profilPenggalangWilayah").innerHTML="📍 <b>"+profil.wilayah+"</b>";
+        if(profil.bio) document.getElementById("profilPenggalangBio").textContent=profil.bio;
+      }
+    }catch(e){}
+  }
   const milik=CAMPAIGNS.filter(x=>x.penggalang===c.penggalang);
   document.getElementById("profilPenggalangNama").textContent=c.penggalang;
   const pertama=milik.map(x=>x.dibuatPada).filter(Boolean).sort()[0];
