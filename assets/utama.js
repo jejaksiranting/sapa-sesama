@@ -348,7 +348,7 @@ function gambarCampaignSaya(){
     <button type="button" class="tombol" style="margin-top:10px;padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="const d=document.getElementById('detailSaya${i}');d.style.display=d.style.display==='none'?'grid':'none'">Kelola Campaign</button>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <label style="font-size:13px;font-weight:600">Judul campaign (maksimal 80 karakter)</label>
-      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama campaign terkunci: sudah diiklankan.</small>":""}
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
       <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
@@ -422,6 +422,8 @@ async function simpanCampaignSaya(i){
   const cerita=document.getElementById("sayaCerita"+i).value;
   const pesan=document.getElementById("sayaPesan"+i);
   if(c.terkumpul>0 && target<c.terkumpul){ pesan.textContent="Target tidak boleh lebih kecil dari dana yang sudah terkumpul ("+rp(c.terkumpul)+")."; return; }
+  const sudahIklan=c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0;
+  if(sudahIklan&&judul!==c.judul){ pesan.textContent="Nama campaign tidak dapat diganti setelah diiklankan."; document.getElementById("sayaJudul"+i).value=c.judul; return; }
   const {error}=await klienPublik().from("campaigns").update({judul:judul,target:target,cerita:cerita}).eq("id",c.id);
   pesan.textContent=error?("Gagal menyimpan: "+error.message):"Perubahan tersimpan.";
   if(!error){ c.judul=judul; c.target=target; c.cerita=cerita; }
