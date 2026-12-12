@@ -121,15 +121,25 @@
         <input type="hidden" id="cId">
         <h4 style="margin:14px 0 4px;color:#0a5a84">DATA PENGAJUAN</h4>
         <div class="grid2">
+          <div><label>Jenis pengaju</label><select id="cJenisPengaju" onchange="sesuaikanPengaju()"><option value="pribadi">Pribadi</option><option value="lembaga">Lembaga</option><option value="relawan individu">Relawan individu</option><option value="komunitas">Komunitas</option></select></div>
           <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
-          <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima"></div>
-          <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16"></div>
-          <div><label>Alamat lengkap penerima / lokasi program (hanya admin)</label><input id="cAlamatPenerima"></div>
+        </div>
+        <b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
+        <div class="grid2">
+          <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima" oninput="salinPenggalang()"></div>
+          <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16" oninput="salinPenggalang()"></div>
+          <div><label>Alamat lengkap penerima / lokasi program (hanya admin)</label><input id="cAlamatPenerima" oninput="salinPenggalang()"></div>
+          <div><label>No telepon/WhatsApp penerima</label><input id="cTeleponPenerima" inputmode="tel" oninput="salinPenggalang()"></div>
           <div><label>Wilayah yang ditampilkan</label><input id="cWilayah" placeholder="mis. Tasikmalaya, Jawa Barat"></div>
-          <div><label>Hubungan penggalang dengan penerima</label><input id="cHubungan"></div>
-          <div><label>Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
-          <div><label>NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
-          <div><label>Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
+        </div>
+        <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
+        <label style="display:block;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()"> Data penggalang sama dengan penerima manfaat</label>
+        <div class="grid2">
+          <div><label id="labelNamaPenggalang">Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
+          <div><label id="labelNikPenggalang">NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
+          <div><label id="labelAlamatPenggalang">Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
+          <div><label>No telepon/WhatsApp penggalang</label><input id="cTeleponPenggalang" inputmode="tel"></div>
+          <div><label>Hubungan penggalang dengan penerima</label><select id="cHubunganPilih" onchange="document.getElementById('cHubungan').classList.toggle('sembunyi',this.value!=='Lainnya')"><option>Diri sendiri</option><option>Keluarga</option><option>Tetangga</option><option>Relawan</option><option>Lembaga/Yayasan</option><option>Komunitas</option><option>Lainnya</option></select><input id="cHubungan" class="sembunyi" placeholder="Tulis hubungan lainnya" style="margin-top:6px"></div>
         </div>
         <h4 style="margin:18px 0 4px;color:#0a5a84">DATA CAMPAIGN</h4>
         <div class="grid2">
@@ -758,7 +768,10 @@ async function simpanCampaign(){
       nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
       alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
-      hubungan_penggalang: document.getElementById("cHubungan").value.trim()||null,
+      hubungan_penggalang: (document.getElementById("cHubunganPilih").value==="Lainnya"?document.getElementById("cHubungan").value.trim():document.getElementById("cHubunganPilih").value)||null,
+      jenis_pengaju: document.getElementById("cJenisPengaju").value,
+      telepon_penerima: document.getElementById("cTeleponPenerima").value.trim()||null,
+      telepon_penggalang: document.getElementById("cTeleponPenggalang").value.trim()||null,
       nama_penggalang: document.getElementById("cNamaPenggalang").value.trim()||null,
       nik_penggalang: document.getElementById("cNikPenggalang").value.trim()||null,
       alamat_penggalang: document.getElementById("cAlamatPenggalang").value.trim()||null,
@@ -774,6 +787,19 @@ async function simpanCampaign(){
     if (hasil.error) throw new Error(hasil.error.message);
     pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(); muatCampaign();
   }catch(e){ pesan("panelPesan", e.message, false); }
+}
+function salinPenggalang(){
+  const sama=document.getElementById("cSamaPenggalang").checked;
+  const pasangan=[["cNamaPenerima","cNamaPenggalang"],["cNikPenerima","cNikPenggalang"],["cAlamatPenerima","cAlamatPenggalang"],["cTeleponPenerima","cTeleponPenggalang"]];
+  pasangan.forEach(([a,b])=>{ const el=document.getElementById(b); if(sama) el.value=document.getElementById(a).value; el.disabled=sama; });
+  if(sama) document.getElementById("cHubunganPilih").value="Diri sendiri";
+}
+function sesuaikanPengaju(){
+  const lembaga=document.getElementById("cJenisPengaju").value==="lembaga";
+  document.getElementById("labelNamaPenggalang").textContent=lembaga?"Nama lembaga / penanggung jawab":"Nama penggalang (sesuai KTP)";
+  document.getElementById("labelNikPenggalang").textContent=lembaga?"NIK penanggung jawab (hanya admin)":"NIK penggalang (hanya admin)";
+  document.getElementById("labelAlamatPenggalang").textContent=lembaga?"Alamat lembaga (hanya admin)":"Alamat lengkap penggalang (hanya admin)";
+  if(lembaga) document.getElementById("cHubunganPilih").value="Lembaga/Yayasan";
 }
 function gambarHasilPerubahan(){
   const kata=(document.getElementById("cariPerubahan")?.value||"").trim().toLowerCase();
@@ -807,7 +833,14 @@ function ubahCampaign(id){
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
   document.getElementById("cWilayah").value = c.wilayah_tampil || "";
-  document.getElementById("cHubungan").value = c.hubungan_penggalang || "";
+  const hub=c.hubungan_penggalang||""; const opsiHub=["Diri sendiri","Keluarga","Tetangga","Relawan","Lembaga/Yayasan","Komunitas"];
+  document.getElementById("cHubunganPilih").value=opsiHub.includes(hub)?hub:"Lainnya";
+  document.getElementById("cHubungan").value=opsiHub.includes(hub)?"":hub;
+  document.getElementById("cHubungan").classList.toggle("sembunyi",opsiHub.includes(hub));
+  document.getElementById("cJenisPengaju").value=c.jenis_pengaju||"pribadi"; sesuaikanPengaju();
+  document.getElementById("cTeleponPenerima").value=c.telepon_penerima||"";
+  document.getElementById("cTeleponPenggalang").value=c.telepon_penggalang||"";
+  document.getElementById("cSamaPenggalang").checked=false; salinPenggalang();
   document.getElementById("cNamaPenggalang").value = c.nama_penggalang || "";
   document.getElementById("cNikPenggalang").value = c.nik_penggalang || "";
   document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
@@ -822,7 +855,7 @@ async function hapusCampaign(id){
 function resetFormCampaign(){
   if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
