@@ -120,12 +120,6 @@
         <p style="color:#5a7182;font-size:14px;margin:4px 0 10px">Formulir kosong untuk pengajuan penggalangan dana SAPA Sesama baru. Untuk mengubah campaign yang sudah ada, cari di Kelola Campaign di atas lalu klik Ubah &amp; Rincian.</p>
         <input type="hidden" id="cId">
         <div class="grid2">
-          <div><label>Foto sampul — unggah berkas (otomatis dimampatkan maks 1 MB, tampil melebar 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
-          <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
-        </div>
-        <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
-        <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
-        <div class="grid2">
           <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
           <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima"></div>
           <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16"></div>
@@ -136,6 +130,12 @@
           <div><label>NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
           <div><label>Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
         </div>
+        <div class="grid2">
+          <div><label>Foto sampul — unggah berkas (otomatis dimampatkan maks 1 MB, tampil melebar 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
+          <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
+        </div>
+        <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
+        <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
           <div><label>Penggalang dana</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
