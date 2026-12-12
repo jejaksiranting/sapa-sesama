@@ -575,8 +575,11 @@ async function simpanCampaign(){
     const judul = document.getElementById("cJudul").value.trim();
     if (!judul) return pesan("panelPesan", "Judul campaign wajib diisi.", false);
     const foto = await fotoDariForm("cFotoFile","cFotoUrl");
+    const lamaAwal = id ? daftarCampaign.find(x=>x.id==id) : null;
+    const sudahIklan = lamaAwal && (lamaAwal.tingkat_verifikasi==="optimasi" || (lamaAwal.iklan_terpakai||0)>0);
     const data = {
-      judul, slug: slugify(judul) + "-" + (id || Date.now()),
+      judul: sudahIklan ? lamaAwal.judul : judul,
+      slug: (lamaAwal && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: Number(document.getElementById("cTarget").value||0),
@@ -658,6 +661,9 @@ function ubahCampaign(id){
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
   document.getElementById("cSlug").disabled = !!c.slug;
+  const sudahIklan = c.tingkat_verifikasi==="optimasi" || (c.iklan_terpakai||0)>0;
+  document.getElementById("cJudul").disabled = sudahIklan;
+  document.getElementById("hitungJudul").textContent = sudahIklan ? "Nama campaign terkunci: sudah diiklankan, tidak dapat diganti." : "";
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
@@ -709,6 +715,7 @@ function resetFormCampaign(tanpaTanya){
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
   const slugEl=document.getElementById("cSlug"); slugEl.value=""; slugEl.disabled=false;
+  document.getElementById("cJudul").disabled=false; document.getElementById("hitungJudul").textContent="";
   rincianAdmin=rincianBaku([]); gambarEditorRincian();
 }
 
