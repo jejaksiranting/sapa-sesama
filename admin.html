@@ -50,6 +50,7 @@
     <label>Kata sandi</label><input id="loginSandi" type="password" autocomplete="current-password">
     <div id="loginPesan"></div>
     <button class="btn" style="margin-top:16px;width:100%" onclick="masuk()">Masuk</button>
+    <button class="btn" style="margin-top:10px;width:100%;background:#fff;color:#333;border:1px solid #cfdde6" onclick="masukGoogleAdmin()">Masuk dengan Google</button>
   </section>
 
   <!-- ===== PANEL ===== -->
@@ -375,6 +376,7 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
+async function masukGoogleAdmin(){ const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}); if(error) pesan("loginPesan","Gagal masuk Google: "+error.message,false); }
 async function keluar(){ await sb.auth.signOut(); location.reload(); }
 document.getElementById("btnKeluar").onclick = keluar;
 
