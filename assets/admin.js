@@ -216,6 +216,7 @@ async function muatBeranda(){
 let saringanKelola="semua";
 function saringKelola(jenis){ saringanKelola=jenis; gambarKelola(); }
 function gambarKelola(){
+  gambarKolomUnduh();
   const kata=(document.getElementById("cariKelola")?.value||"").trim().toLowerCase();
   let daftar=daftarCampaign;
   if(saringanKelola==="prioritas") daftar=daftar.filter(c=>c.prioritas);
@@ -226,6 +227,7 @@ function gambarKelola(){
   if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.penggalang||"")).toLowerCase().includes(kata));
   document.getElementById("listKelola").innerHTML=daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
+      <label style="display:flex;align-items:center"><input type="checkbox" class="pilihUnduh" value="${c.id}"></label>
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:nowrap;flex:none">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
@@ -234,6 +236,76 @@ function gambarKelola(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
       </div>
     </div>`).join("");
+}
+
+const KOLOM_UNDUH=[
+ ["judul","Judul campaign",c=>c.judul],
+ ["link","Link campaign",c=>"https://jejaksiranting.github.io/sapa-sesama/#"+(c.slug||c.id)],
+ ["kategori","Kategori",c=>c.kategori],
+ ["status","Status",c=>c.status],
+ ["tingkat","Tingkat verifikasi",c=>c.tingkat_verifikasi||""],
+ ["target","Target",c=>c.target||0],
+ ["terkumpul","Terkumpul",c=>c.terkumpul||0],
+ ["dicairkan","Dicairkan",c=>c.dicairkan||0],
+ ["sisa_hari","Sisa hari",c=>c.sisa_hari??""],
+ ["jenis_pengaju","Jenis pengaju",c=>c.jenis_pengaju||""],
+ ["penggalang","Nama penggalang",c=>c.nama_lembaga||c.nama_penggalang||c.penggalang||""],
+ ["email","Email pengaju",c=>c.email_pengaju||""],
+ ["telepon","No telepon/WhatsApp penggalang",c=>c.telepon_penggalang||""],
+ ["nik_penggalang","NIK penggalang",c=>c.nik_penggalang||""],
+ ["alamat_penggalang","Alamat penggalang",c=>c.alamat_penggalang||""],
+ ["penerima","Nama penerima manfaat/program",c=>c.nama_penerima||""],
+ ["wilayah","Wilayah tampil",c=>c.wilayah_tampil||""],
+ ["nik_penerima","NIK penerima",c=>c.nik_penerima||""],
+ ["alamat_penerima","Alamat penerima",c=>c.alamat_penerima||""]
+];
+function gambarKolomUnduh(){
+  const el=document.getElementById("kolomUnduh"); if(!el||el.children.length) return;
+  el.innerHTML=KOLOM_UNDUH.map(([k,nama])=>`<label style="display:flex;gap:5px;align-items:center;font-size:13.5px"><input type="checkbox" class="kolomUnduhPilih" value="${k}" ${["judul","link","penggalang","email","telepon","nik_penggalang"].includes(k)?"checked":""}> ${nama}</label>`).join("");
+}
+function presetUnduh(jenis){
+  const pilih={ringkas:["judul","link","penggalang","terkumpul"],
+    kontak:["judul","link","penggalang","jenis_pengaju","email","telepon","nik_penggalang","alamat_penggalang"],
+    lengkap:KOLOM_UNDUH.map(k=>k[0])}[jenis]||[];
+  document.querySelectorAll(".kolomUnduhPilih").forEach(x=>x.checked=pilih.includes(x.value));
+}
+function daftarUnduh(){
+  const dipilih=Array.from(document.querySelectorAll(".pilihUnduh:checked")).map(x=>Number(x.value));
+  if(dipilih.length) return daftarCampaign.filter(c=>dipilih.includes(c.id));
+  const kata=(document.getElementById("cariKelola")?.value||"").trim().toLowerCase();
+  let daftar=daftarCampaign;
+  if(saringanKelola==="prioritas") daftar=daftar.filter(c=>c.prioritas);
+  if(saringanKelola==="optimasi") daftar=daftar.filter(c=>c.terverifikasi);
+  if(saringanKelola==="publik") daftar=daftar.filter(c=>c.email_pengaju && c.penggalang!=="SAPA Tasikmalaya" && c.penggalang!=="SAPA Sesama");
+  if(saringanKelola==="yayasan") daftar=daftar.filter(c=>c.penggalang==="SAPA Tasikmalaya");
+  if(saringanKelola==="sapa-sesama") daftar=daftar.filter(c=>c.penggalang==="SAPA Sesama");
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.penggalang||"")).toLowerCase().includes(kata));
+  return daftar;
+}
+function unduhCampaignCustom(format){
+  gambarKolomUnduh();
+  const kolom=KOLOM_UNDUH.filter(([k])=>document.querySelector('.kolomUnduhPilih[value="'+k+'"]')?.checked);
+  if(!kolom.length){ alert("Centang minimal satu kolom yang mau diunduh."); return; }
+  const daftar=daftarUnduh();
+  if(!daftar.length){ alert("Tidak ada campaign pada saringan ini."); return; }
+  const tanggal=new Date().toISOString().slice(0,10);
+  if(format==="csv"){
+    const kutip=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+    const isi=[kolom.map(k=>kutip(k[1])).join(";")].concat(daftar.map(c=>kolom.map(k=>kutip(k[2](c))).join(";"))).join("\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(["\ufeff"+isi],{type:"text/csv;charset=utf-8"}));
+    a.download="data-campaign-sapa-sesama-"+tanggal+".csv"; a.click();
+    URL.revokeObjectURL(a.href);
+  } else {
+    const w=window.open("","_blank");
+    w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Data-Campaign-SAPA-Sesama-${tanggal}</title>
+    <style>body{font-family:Arial,sans-serif;margin:28px;color:#17303f}h1{font-size:19px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #cfe0ea;padding:6px 8px;font-size:12px;text-align:left;vertical-align:top}</style></head><body>
+    <h1>Data Campaign SAPA Sesama</h1><p>${daftar.length} campaign · dicetak ${new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}<br><small>Khusus admin. Berkas ini dapat memuat NIK, alamat, dan nomor telepon; simpan dengan aman.</small></p>
+    <table><tr>${kolom.map(k=>"<th>"+k[1]+"</th>").join("")}</tr>
+    ${daftar.map(c=>"<tr>"+kolom.map(k=>"<td>"+String(k[2](c)??"").replace(/</g,"&lt;")+"</td>").join("")+"</tr>").join("")}
+    </table><script>window.print()<\/script></body></html>`);
+    w.document.close();
+  }
 }
 let campaignDikerjakan=null;
 function barisTombolCampaign(id){
