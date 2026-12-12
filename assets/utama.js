@@ -245,7 +245,7 @@ async function segarkanAkun(){
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Akun Saya</h3>"
       +"<div style='display:grid'>"
       +menu("Donasi Saya","bukaBagianAkun('kotakDonasiSaya')")
-      +menu("Sedekah Rutin","bukaBagianAkun('kotakSedekahRutin')")
+      +menu("Donasi Rutin","bukaBagianAkun('kotakSedekahRutin')")
       +menu("Galang Dana Saya","bukaBagianAkun('kotakMilikSaya')")
       +menu("Buat Pengajuan Galang Dana","bukaBagianAkun('kotakFormulirPengajuan')")
       +menu("Profil Publik Saya","bukaBagianAkun('kotakProfilPublik')")
@@ -294,7 +294,7 @@ async function muatSedekahRutin(){
     .select("id,campaign_id,nominal,jadwal,aktif,terakhir_dibayar,campaigns(judul,slug)")
     .eq("email",email).order("id",{ascending:false});
   if(error){ el.innerHTML="<p style='color:var(--abu)'>Sedekah rutin belum bisa dimuat.</p>"; return; }
-  if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada sedekah rutin. Atur jadwalmu di bawah ini.</p>"; return; }
+  if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada donasi rutin. Atur jadwalmu di bawah ini.</p>"; return; }
   const kini=new Date(); kini.setHours(0,0,0,0);
   el.innerHTML=daftar.map(p=>{
     const tempo=jatuhTempoSedekah(p);
@@ -303,7 +303,7 @@ async function muatSedekahRutin(){
     return `<div style="border:1px solid ${tiba?"#f0d9b5":"#e3edf3"};background:${tiba?"#fdf3e7":"#fff"};border-radius:12px;padding:12px;margin-top:10px;font-size:14px">
       <b>${rp(p.nominal)}</b> · ${p.jadwal==="mingguan"?"setiap Jumat":"setiap tanggal 1"} · ${p.aktif?"aktif":"berhenti"}<br>
       <span style="color:var(--abu)">${String(tujuan).replace(/</g,"&lt;")}</span><br>
-      <span style="color:var(--abu)">${tiba?"Sudah waktunya bersedekah hari ini.":"Jadwal berikutnya: "+tempo.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
+      <span style="color:var(--abu)">${tiba?"Sudah waktunya berdonasi hari ini.":"Jadwal berikutnya: "+tempo.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         ${p.aktif&&p.campaigns?`<button type="button" class="tombol tombol-merah" style="padding:9px 14px" onclick="bayarSedekahRutin(${p.id},'${p.campaigns.slug||""}',${p.nominal})">Bayar Sekarang</button>`:""}
         <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiSedekahRutin(${p.id})">Sudah Kubayar</button>
@@ -314,9 +314,9 @@ async function muatSedekahRutin(){
 async function simpanSedekahRutin(){
   const pesan=document.getElementById("srPesan");
   const {data}=await klienPublik().auth.getSession();
-  if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur sedekah rutin."; return; }
+  if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur donasi rutin."; return; }
   const nominal=Number(document.getElementById("srNominal").value||0);
-  if(nominal<1000){ pesan.textContent="Nominal sedekah rutin minimal Rp1.000."; return; }
+  if(nominal<1000){ pesan.textContent="Nominal donasi rutin minimal Rp1.000."; return; }
   const campaignId=document.getElementById("srCampaign").value;
   const {error}=await klienPublik().from("sedekah_rutin").insert({
     email:data.session.user.email,
@@ -340,7 +340,7 @@ async function ubahAktifSedekahRutin(id,aktif){
   muatSedekahRutin();
 }
 async function hapusSedekahRutin(id){
-  if(!confirm("Hapus jadwal sedekah rutin ini?")) return;
+  if(!confirm("Hapus jadwal donasi rutin ini?")) return;
   const {error}=await klienPublik().from("sedekah_rutin").delete().eq("id",id);
   if(error){ alert("Gagal menghapus: "+error.message); return; }
   muatSedekahRutin();
