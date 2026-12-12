@@ -659,6 +659,7 @@ footer li{margin-bottom:6px}
           <button class="tombol tombol-merah" style="flex:1;padding:12px" onclick="daftarAkun()">Daftar Akun</button>
           <button class="tombol" style="flex:1;padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="masukAkun()">Masuk</button>
         </div>
+        <button class="tombol" style="padding:12px;background:#fff;color:#333;border:1px solid #cfdde6" onclick="masukGoogle()">Masuk dengan Google</button>
         <p id="akPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
     </div>
@@ -1023,6 +1024,10 @@ async function masukAkun(){
   const {error}=await klienPublik().auth.signInWithPassword({email,password:sandi});
   document.getElementById("akPesan").textContent=error?("Gagal masuk: "+error.message):"";
   segarkanAkun();
+}
+async function masukGoogle(){
+  const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+"#ajukan"}});
+  if(error) document.getElementById("akPesan").textContent="Gagal masuk Google: "+error.message;
 }
 async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
 
