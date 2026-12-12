@@ -741,13 +741,26 @@ function rincianBaku(terisi){
   (terisi||[]).forEach(x=>{ if(!POS_BAKU.includes(x[0])) hasil.push(peta[x[0]]); });
   return hasil;
 }
+const INFO_POS={
+"Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya. Jika penerima punya BPJS, pos ini dikosongkan saja.",
+"Operasional Pengobatan":"Biaya pendukung selama pengobatan di luar biaya rumah sakit: transport ke RS, makan dan penginapan pendamping, serta kebutuhan harian selama perawatan. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Kebutuhan Penunjang Pengobatan":"Kebutuhan penunjang di luar rumah sakit, misalnya obat, susu khusus, popok, atau alat bantu. WAJIB berdasarkan resep/rekomendasi dokter. Pencairan dengan sistem reimburse wajib melampirkan kwitansi resmi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Kebutuhan Utama Program":"Kebutuhan inti program penerima manfaat: barang, bantuan, atau kegiatan utama yang menjadi tujuan campaign. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Kebutuhan Lainnya":"Kebutuhan tambahan di luar pos utama. WAJIB diberi penjelasan pada nama sub rinciannya agar donatur paham peruntukannya. Kosongkan bila tidak ada. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Subsidi Silang Program":"Bagian dana yang dialokasikan untuk membantu program lain yang lebih mendesak. Pos ini dan pengajuannya terpisah; isi hanya bila memang direncanakan. Klik + Tambah Rincian, lalu isi nama dan nominalnya.",
+"Operasional Lembaga/Relawan Pendamping":"Hanya untuk pengaju lembaga, relawan, atau komunitas (bukan pribadi). Berisi biaya pendampingan dan penyaluran, diisi manual sebagai sub rincian. Relawan/komunitas kecil maksimal 5% kecuali nominal wajar disetujui admin; lembaga tanpa batas persen tetapi tidak melebihi total kebutuhan penerima manfaat. Tidak ada penolakan otomatis, dinilai admin saat verifikasi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Operasional Yayasan SAPA Tasikmalaya (maks 10%)":"Biaya operasional yayasan, maksimal 10% dari dana bersih setelah biaya iklan dan admin bank. Berlaku sama untuk semua campaign termasuk zakat dan wakaf, kecuali ada kesepakatan dengan penerima manfaat. Isi nominalnya sebagai sub rincian.",
+"Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)":"Biaya pengembangan dan pemeliharaan platform SAPA Sesama, 5% dari dana bersih setelah biaya iklan dan admin bank. Isi nominalnya sebagai sub rincian.",
+"Estimasi Biaya Optimasi/Iklan":"Perkiraan biaya iklan/optimasi penggalangan. Pos ini selalu tampil; isi Rp0 bila campaign tidak diiklankan. Klik + Tambah Rincian, lalu isi nama dan nominalnya."
+};
+function infoPos(nama){ alert(nama+"\n\n"+(INFO_POS[nama]||"Klik + Tambah Rincian untuk menambahkan kebutuhan, lalu isi nama dan nominalnya.")); }
 function gambarEditorRincian(){
   const el=document.getElementById("editorRincian"); if(!el) return;
   if(!rincianAdmin.length) rincianAdmin=rincianBaku([]);
   el.innerHTML=rincianAdmin.map((pos,i)=>`
     <div style="border:1px solid #d7e5ec;border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-        <b>${i+1}. ${pos[0]}</b>
+        <b>${i+1}. ${pos[0]} <button type="button" title="Cara pengisian" aria-label="Cara pengisian ${pos[0]}" onclick="infoPos('${pos[0].replace(/'/g,"\\'")}')" style="width:20px;height:20px;border-radius:50%;border:none;background:#0a5a84;color:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer;vertical-align:middle">!</button></b>
         <span style="white-space:nowrap"><b>${rupiah(pos[2].length?pos[2].reduce((a,x)=>a+x[1],0):pos[1])}</b>
         ${POS_BAKU.includes(pos[0])?"":`<button type="button" class="btn btn-merah btn-kecil" onclick="hapusPosRincian(${i})">Hapus Pos</button>`}</span>
       </div>
