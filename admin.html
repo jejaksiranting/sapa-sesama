@@ -62,7 +62,7 @@
       <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
-            <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
+            <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Review Pengajuan</button>
       
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
@@ -100,7 +100,7 @@
         <button class="btn btn-kecil" onclick="saringKelola('semua')">Semua</button>
         <button class="btn btn-kecil" onclick="saringKelola('prioritas')">Program Prioritas</button>
         <button class="btn btn-kecil" onclick="saringKelola('optimasi')">Terverifikasi &amp; Optimasi</button>
-        <button class="btn btn-kecil" onclick="saringKelola('publik')">Pengajuan Publik</button>
+        <button class="btn btn-kecil" onclick="saringKelola('publik')">Review Pengajuan</button>
         <button class="btn btn-kecil" onclick="saringKelola('yayasan')">Campaign Yayasan</button>
         <button class="btn btn-kecil" onclick="saringKelola('sapa-sesama')">Program SAPA Sesama</button>
         </div>
@@ -204,8 +204,8 @@
 <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="saringPengguna('relawan')">Relawan</button></div>
 <div id="daftarPengguna">Memuat…</div></div></div>
     <div id="tab-pengajuan" class="sembunyi">
-      <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
-      <p style="font-size:13px;color:#5a7182">Terminal review: campaign pengaju sudah aktif dan punya link sejak pendaftaran. Admin wajib mereview di sini — naikkan menjadi Terverifikasi atau Terverifikasi &amp; Dioptimasi, atau tarik bila bermasalah.</p>
+      <div class="kartu"><h3 style="margin-bottom:6px">Review Pengajuan</h3>
+      <p style="font-size:13px;color:#5a7182">Terminal review semua pengajuan penggalangan dana, kecuali campaign SAPA Sesama. Campaign pengaju sudah aktif dan punya link sejak pendaftaran — admin mereview di sini, bisa mengedit isinya, lalu naikkan menjadi Terverifikasi atau Terverifikasi &amp; Dioptimasi, atau tarik bila bermasalah.</p>
       <div id="listPengajuan" style="margin-top:12px">Memuat…</div></div>
     </div>
     <div id="tab-pencairan" class="sembunyi">
@@ -544,13 +544,13 @@ async function muatBeranda(){
     <div style="font-size:28px;font-weight:800;color:var(--biru-gelap)">${angka}</div>
     <div style="color:#5a7182;font-weight:600">${label}</div></button>`;
   document.getElementById("ringkasanAdmin").innerHTML=
-    kartu(pengajuan.count||0,"Pengajuan publik menunggu","pengajuan")+
+    kartu(pengajuan.count||0,"Review pengajuan menunggu","pengajuan")+
     kartu(pencairan.count||0,"Pencairan menunggu","pencairan")+
     kartu(daftarCampaign.length,"Campaign terdaftar","beranda")+
     kartu(donasi.count||0,"Donasi masuk tercatat","donasi")+
     kartu(selesai,"Campaign selesai","campaign");
   const tandai=(tab,n,label)=>{ const b=document.querySelector(`button[data-tab="${tab}"]`); if(b) b.textContent=label+(n?" ("+n+")":""); };
-  tandai("pengajuan",pengajuan.count||0,"Pengajuan Publik");
+  tandai("pengajuan",pengajuan.count||0,"Review Pengajuan");
   tandai("pencairan",pencairan.count||0,"Pencairan");
   gambarKelola();
 }
@@ -932,7 +932,7 @@ async function muatPengajuan(){
   const el=document.getElementById("listPengajuan");
   const {data,error}=await sb.from("pengajuan").select("*").order("dibuat",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
-  if(!data.length){ el.innerHTML="Belum ada pengajuan publik."; return; }
+  if(!data.length){ el.innerHTML="Belum ada pengajuan menunggu review."; return; }
   el.innerHTML=data.map(p=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
     <b>${p.judul}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.nama_pengaju} · WA ${p.whatsapp} · ${p.kategori} · target Rp${Number(p.target).toLocaleString("id-ID")}</span>
@@ -952,6 +952,7 @@ async function muatPengajuan(){
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
     ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}" target="_blank">jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}</a></div>`:''}
     ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      ${p.campaign_id?`<button class="btn btn-abu" onclick="ubahCampaign(${p.campaign_id});pindahTab('campaign')">Edit Campaign</button>`:''}
       <button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
       <button class="btn" onclick="reviewPengajuan(${p.id},'optimasi')">Terverifikasi &amp; Dioptimasi</button>
       <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button></div>`:''}
