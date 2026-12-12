@@ -62,10 +62,15 @@ const rp = n => "Rp" + n.toLocaleString("id-ID");
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
+const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi"};
 function tampilHalaman(nama){
   document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("tampil"));
   document.getElementById("hal-"+nama).classList.add("tampil");
   document.querySelectorAll(".nav-bawah button").forEach(b=>b.classList.toggle("aktif",b.dataset.hal===nama));
+  if(nama in ALAMAT_HALAMAN){
+    const alamat=ALAMAT_HALAMAN[nama];
+    history.replaceState(null,"",alamat?"#"+alamat:location.pathname+location.search);
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:"smooth"}); }
