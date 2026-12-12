@@ -698,36 +698,18 @@ async function sisipFotoCerita(){
   document.getElementById("cFotoSisipFile").value="";
 }
 function ceritaKeTeks(){
+  const N=String.fromCharCode(10);
   const klon=document.getElementById("cCerita").cloneNode(true);
-  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode("
-
-[[foto:"+img.src+"]]
-
-")));
+  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));
   klon.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode("["+a.textContent+"]("+a.href+")")));
   klon.querySelectorAll("b,strong").forEach(b=>b.replaceWith(document.createTextNode("**"+b.textContent+"**")));
   klon.querySelectorAll("i,em").forEach(i=>i.replaceWith(document.createTextNode("*"+i.textContent+"*")));
-  klon.querySelectorAll("h3").forEach(h=>h.replaceWith(document.createTextNode("
-
-## "+h.textContent+"
-
-")));
-  klon.querySelectorAll("blockquote").forEach(q=>q.replaceWith(document.createTextNode("
-
-> "+q.textContent+"
-
-")));
-  klon.querySelectorAll("li").forEach(li=>li.replaceWith(document.createTextNode("
-- "+li.textContent)));
-  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode("
-")));
-  klon.querySelectorAll("p,div").forEach(d=>d.appendChild(document.createTextNode("
-
-")));
-  return klon.textContent.replace(/
-{3,}/g,"
-
-").trim();
+  klon.querySelectorAll("h3").forEach(h=>h.replaceWith(document.createTextNode(N+N+"## "+h.textContent+N+N)));
+  klon.querySelectorAll("blockquote").forEach(q=>q.replaceWith(document.createTextNode(N+N+"> "+q.textContent+N+N)));
+  klon.querySelectorAll("li").forEach(li=>li.replaceWith(document.createTextNode(N+"- "+li.textContent)));
+  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode(N)));
+  klon.querySelectorAll("p,div").forEach(d=>d.appendChild(document.createTextNode(N+N)));
+  return klon.textContent.split(N).map(x=>x.trimEnd()).join(N).replace(new RegExp(N+"{3,}","g"),N+N).trim();
 }
 function teksKeCerita(teks){
   const ed=document.getElementById("cCerita");
@@ -736,8 +718,7 @@ function teksKeCerita(teks){
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>')
     .replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
     .replace(/^- (.+)$/gm,'<li>$1</li>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>')
-    .replace(/
-/g,'<br>');
+     .replace(/\n/g,'<br>');
 }
 
 /* ---------- Campaign ---------- */
