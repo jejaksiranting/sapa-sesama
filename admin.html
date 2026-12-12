@@ -935,7 +935,19 @@ async function muatPengajuan(){
   el.innerHTML=data.map(p=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
     <b>${p.judul}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.nama_pengaju} · WA ${p.whatsapp} · ${p.kategori} · target Rp${Number(p.target).toLocaleString("id-ID")}</span>
-    <p style="font-size:13.5px;margin:8px 0">${(p.cerita||"").slice(0,300)}…</p>
+    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail pengajuan</summary>
+    <div style="font-size:13.5px;margin-top:8px;line-height:1.6">
+    <b>Data Pengajuan</b><br>
+    Jenis pengaju: ${p.jenis_pengaju||"-"} · Jenis campaign: ${p.jenis_campaign||"-"}<br>
+    Penerima manfaat: ${p.nama_penerima||"-"} · NIK: ${p.nik_penerima||"-"}<br>
+    Alamat penerima: ${p.alamat_penerima||"-"} · Wilayah tampil: ${p.wilayah_tampil||"-"}<br>
+    Penggalang: ${p.nama_pengaju} · NIK: ${p.nik_penggalang||"-"} · Alamat: ${p.alamat_penggalang||"-"}<br>
+    Hubungan: ${p.hubungan_penggalang||"-"} · Email: ${p.email} · WA: ${p.whatsapp}<br>
+    Kategori: ${p.kategori}${p.kategori_lainnya?" ("+p.kategori_lainnya+")":""} · Target: Rp${Number(p.target).toLocaleString("id-ID")}<br>
+    <b>Rincian:</b><br>${(p.rincian||[]).map(pos=>pos[0]+": Rp"+Number(pos[1]).toLocaleString("id-ID")+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+sub[0]+": Rp"+Number(sub[1]).toLocaleString("id-ID")).join("<br>"):"")).join("<br>")||"-"}<br>
+    <b>Cerita &amp; Latar Belakang Program:</b>
+    <p style="white-space:pre-line;margin:6px 0">${(p.cerita||"").replace(/</g,"&lt;")}</p>
+    </div></details>
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
     ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px">
       <button class="btn" onclick="setujuiPengajuan(${p.id})">Setujui & Terbitkan</button>
