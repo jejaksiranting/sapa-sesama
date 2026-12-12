@@ -135,6 +135,7 @@
         <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
         <label style="display:block;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()"> Data penggalang sama dengan penerima manfaat</label>
         <div class="grid2">
+          <div id="barisNamaLembaga" class="sembunyi"><label id="labelNamaLembaga">Nama lembaga</label><input id="cNamaLembaga"></div>
           <div><label id="labelNamaPenggalang">Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
           <div><label id="labelNikPenggalang">NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
           <div><label id="labelAlamatPenggalang">Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
@@ -772,6 +773,7 @@ async function simpanCampaign(){
       jenis_pengaju: document.getElementById("cJenisPengaju").value,
       telepon_penerima: document.getElementById("cTeleponPenerima").value.trim()||null,
       telepon_penggalang: document.getElementById("cTeleponPenggalang").value.trim()||null,
+      nama_lembaga: document.getElementById("cNamaLembaga").value.trim()||null,
       nama_penggalang: document.getElementById("cNamaPenggalang").value.trim()||null,
       nik_penggalang: document.getElementById("cNikPenggalang").value.trim()||null,
       alamat_penggalang: document.getElementById("cAlamatPenggalang").value.trim()||null,
@@ -795,11 +797,15 @@ function salinPenggalang(){
   if(sama) document.getElementById("cHubunganPilih").value="Diri sendiri";
 }
 function sesuaikanPengaju(){
-  const lembaga=document.getElementById("cJenisPengaju").value==="lembaga";
-  document.getElementById("labelNamaPenggalang").textContent=lembaga?"Nama lembaga / penanggung jawab":"Nama penggalang (sesuai KTP)";
-  document.getElementById("labelNikPenggalang").textContent=lembaga?"NIK penanggung jawab (hanya admin)":"NIK penggalang (hanya admin)";
-  document.getElementById("labelAlamatPenggalang").textContent=lembaga?"Alamat lembaga (hanya admin)":"Alamat lengkap penggalang (hanya admin)";
+  const jenis=document.getElementById("cJenisPengaju").value;
+  const lembaga=jenis==="lembaga", komunitas=jenis==="komunitas";
+  document.getElementById("barisNamaLembaga").classList.toggle("sembunyi",!(lembaga||komunitas));
+  document.getElementById("labelNamaLembaga").textContent=lembaga?"Nama lembaga":"Nama komunitas";
+  document.getElementById("labelNamaPenggalang").textContent=(lembaga||komunitas)?"Nama penanggung jawab (sesuai KTP)":"Nama penggalang (sesuai KTP)";
+  document.getElementById("labelNikPenggalang").textContent=(lembaga||komunitas)?"NIK penanggung jawab (hanya admin)":"NIK penggalang (hanya admin)";
+  document.getElementById("labelAlamatPenggalang").textContent=lembaga?"Alamat lembaga (hanya admin)":komunitas?"Alamat komunitas (hanya admin)":"Alamat lengkap penggalang (hanya admin)";
   if(lembaga) document.getElementById("cHubunganPilih").value="Lembaga/Yayasan";
+  if(komunitas) document.getElementById("cHubunganPilih").value="Komunitas";
 }
 function gambarHasilPerubahan(){
   const kata=(document.getElementById("cariPerubahan")?.value||"").trim().toLowerCase();
@@ -840,6 +846,7 @@ function ubahCampaign(id){
   document.getElementById("cJenisPengaju").value=c.jenis_pengaju||"pribadi"; sesuaikanPengaju();
   document.getElementById("cTeleponPenerima").value=c.telepon_penerima||"";
   document.getElementById("cTeleponPenggalang").value=c.telepon_penggalang||"";
+  document.getElementById("cNamaLembaga").value=c.nama_lembaga||"";
   document.getElementById("cSamaPenggalang").checked=false; salinPenggalang();
   document.getElementById("cNamaPenggalang").value = c.nama_penggalang || "";
   document.getElementById("cNikPenggalang").value = c.nik_penggalang || "";
