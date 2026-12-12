@@ -347,6 +347,9 @@ function gambarCampaignSaya(){
     </div>
     <button type="button" class="tombol" style="margin-top:10px;padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="const d=document.getElementById('detailSaya${i}');d.style.display=d.style.display==='none'?'grid':'none'">Kelola Campaign</button>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
+      <label style="font-size:13px;font-weight:600">Link campaign (bagian belakang, huruf kecil tanpa spasi)</label>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
+      ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul campaign (maksimal 80 karakter)</label>
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama campaign terkunci: sudah diiklankan.</small>":""}
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
@@ -378,7 +381,7 @@ function gambarCampaignSaya(){
         <p id="cairPesan${i}" style="color:var(--abu);font-size:13px;margin:0"></p>
       </div>
       ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar campaign-mu direview ulang.</span></div>`:""}
-      <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Link campaign tidak dapat diganti. Nama campaign tidak dapat diganti setelah diiklankan.</p>
+      <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link campaign tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
 }
 function tambahSubCairSaya(tombol){
@@ -424,9 +427,16 @@ async function simpanCampaignSaya(i){
   if(c.terkumpul>0 && target<c.terkumpul){ pesan.textContent="Target tidak boleh lebih kecil dari dana yang sudah terkumpul ("+rp(c.terkumpul)+")."; return; }
   const sudahIklan=c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0;
   if(sudahIklan&&judul!==c.judul){ pesan.textContent="Nama campaign tidak dapat diganti setelah diiklankan."; document.getElementById("sayaJudul"+i).value=c.judul; return; }
-  const {error}=await klienPublik().from("campaigns").update({judul:judul,target:target,cerita:cerita}).eq("id",c.id);
+  let slug=document.getElementById("sayaSlug"+i).value.trim();
+  if(sudahIklan) slug=c.slug;
+  else if(!slug){ pesan.textContent="Link campaign tidak boleh kosong."; return; }
+  else if(slug!==c.slug){
+    const {data:pakai}=await klienPublik().from("campaigns").select("id").eq("slug",slug).neq("id",c.id).maybeSingle();
+    if(pakai){ pesan.textContent="Link itu sudah dipakai campaign lain. Pilih link lain."; return; }
+  }
+  const {error}=await klienPublik().from("campaigns").update({judul:judul,slug:slug,target:target,cerita:cerita}).eq("id",c.id);
   pesan.textContent=error?("Gagal menyimpan: "+error.message):"Perubahan tersimpan.";
-  if(!error){ c.judul=judul; c.target=target; c.cerita=cerita; }
+  if(!error){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; }
 }
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
