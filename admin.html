@@ -61,6 +61,7 @@
     <nav id="navKerja">
       <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
+      <button data-tab="campaign" onclick="pindahTab('campaign')">Formulir Campaign</button>
             <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
       
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
@@ -98,6 +99,8 @@
         <input id="cariKelola" placeholder="Cari campaign untuk dikelola…" oninput="gambarKelola()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
         <div id="listKelola" style="max-height:640px;overflow-y:auto;padding-right:6px">Memuat…</div>
       </div>
+    </div>
+    <div id="tab-campaign" class="sembunyi">
       <div class="kartu">
         <h3 id="judulFormCampaign">Formulir Campaign</h3>
         <p style="color:#5a7182;font-size:14px;margin:4px 0 10px">Formulir kosong untuk pengajuan penggalangan dana SAPA Sesama baru. Untuk mengubah campaign yang sudah ada, cari di Kelola Campaign di atas lalu klik Ubah &amp; Rincian.</p>
@@ -380,7 +383,7 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
-const TAB_PERAN={pusat:null,campaign:["beranda","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur"]};
+const TAB_PERAN={pusat:null,campaign:["beranda","campaign","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur"]};
 function terapkanPeran(){
   const boleh=TAB_PERAN[window.peranAdmin];
   if(!boleh) return;
@@ -578,7 +581,7 @@ function gambarProgramSapa(){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","pengajuan","pengguna","peran","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pengguna","peran","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 function hitungJudul(input){
