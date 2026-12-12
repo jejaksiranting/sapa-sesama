@@ -159,7 +159,7 @@
           <div><label>Biaya iklan terpakai (Rp)</label><input id="cIklanTerpakai" type="number" min="0" value="0"></div>
           <div><label>Biaya admin bank terpotong (Rp)</label><input id="cAdminBank" type="number" min="0" value="0"></div>
           <div><label>Dana sudah dicairkan (Rp)</label><input id="cDicairkan" type="number" min="0" value="0"></div>
-          <div><label>Terverifikasi &amp; Optimasi (lencana di cerita)</label><select id="cTerverifikasi"><option value="false">Tidak</option><option value="true">Ya — terverifikasi &amp; dioptimasi</option></select></div>
+          <div><label>Tingkat verifikasi (disclaimer di akhir cerita)</label><select id="cTerverifikasi"><option value="belum">Belum terverifikasi</option><option value="terverifikasi">Terverifikasi</option><option value="optimasi">Terverifikasi &amp; Dioptimasi</option></select></div>
         </div>
         <label>Rincian penggunaan dana — isi sub rincian per pos, total pos dan harapan capaian terhitung otomatis.</label>
         <div id="editorRincian"></div>
@@ -789,7 +789,7 @@ async function simpanCampaign(){
       sisa_hari: Number(document.getElementById("cSisa").value||90),
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
-      terverifikasi: document.getElementById("cTerverifikasi").value === "true",
+      terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
       iklan_terpakai: Number(document.getElementById("cIklanTerpakai").value||0),
       admin_bank_terpotong: Number(document.getElementById("cAdminBank").value||0),
       dicairkan: Number(document.getElementById("cDicairkan").value||0),
@@ -857,7 +857,7 @@ function ubahCampaign(id){
   document.getElementById("cSisa").value = c.sisa_hari;
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
-  document.getElementById("cTerverifikasi").value = String(!!c.terverifikasi);
+  document.getElementById("cTerverifikasi").value = c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum");
   document.getElementById("cIklanTerpakai").value = c.iklan_terpakai||0;
   document.getElementById("cAdminBank").value = c.admin_bank_terpotong||0;
   document.getElementById("cDicairkan").value = c.dicairkan||0;
