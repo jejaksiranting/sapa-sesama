@@ -359,8 +359,14 @@
           <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan</button>
         </div>
         <div class="kartu">
+          <h3>Program Unggulan</h3>
+          <p style="font-size:13px;color:#5a7182">Program Unggulan menampilkan campaign dengan donasi terkumpul terbesar saat ini. Atur batas terkumpul terkecil agar campaign masuk Program Unggulan. Isi 0 bila campaign dengan donasi berapa pun boleh tampil.</p>
+          <label>Batas donasi terkumpul terkecil (Rp)</label>
+          <input id="sBatasUnggulan" type="number" min="0" step="1000" placeholder="0">
+          <button class="btn" style="margin-top:12px" onclick="simpanBatasUnggulan()">Simpan Batas</button>
+          <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
           <h3>Gambar Program Unggulan Segera Hadir</h3>
-          <p style="font-size:13px;color:#5a7182">Gambar ini tampil di bagian Program Unggulan selama belum ada campaign yang terkumpulnya mencapai Rp10 juta, bergantian meredup seperti banner utama. Begitu ada campaign unggulan, gambar ini otomatis berganti menjadi kartu campaign. Kosongkan semua untuk memakai gambar bawaan.</p>
+          <p style="font-size:13px;color:#5a7182">Gambar ini tampil di bagian Program Unggulan selama belum ada campaign yang memenuhi batas di atas, bergantian meredup seperti banner utama. Begitu ada campaign unggulan, gambar ini otomatis berganti menjadi kartu campaign. Kosongkan semua untuk memakai gambar bawaan.</p>
           <div id="daftarGambarUnggulan"></div>
           <button class="btn" style="margin-top:12px" onclick="tambahBarisGambarUnggulan('')">Tambahkan Gambar</button>
           <button class="btn" style="margin-top:12px" onclick="simpanGambarUnggulan()">Simpan Gambar</button>
@@ -479,8 +485,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=293"></script>
-<script src="assets/admin-dana.js?v=293"></script>
-<script src="assets/admin-atur.js?v=293"></script>
+<script src="assets/admin.js?v=294"></script>
+<script src="assets/admin-dana.js?v=294"></script>
+<script src="assets/admin-atur.js?v=294"></script>
 </body>
 </html>
