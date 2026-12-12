@@ -61,7 +61,7 @@
     <nav id="navKerja">
       <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
-      <button data-tab="campaign" onclick="pindahTab('campaign')">Formulir Campaign</button>
+      <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
             <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
       
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
@@ -110,7 +110,13 @@
     </div>
     <div id="tab-campaign" class="sembunyi">
       <div class="kartu">
-        <h3 id="judulFormCampaign">Formulir Campaign</h3>
+        <h3 id="judulFormCampaign">Pengajuan Program Baru</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px">
+          <button type="button" class="btn btn-kecil" onclick="resetFormCampaign()">Pengajuan Program Baru</button>
+          <b>Perubahan Program:</b>
+          <input id="cariPerubahan" placeholder="Cari nama penerima manfaat, nama program, judul, atau link…" oninput="gambarHasilPerubahan()" style="flex:1;min-width:240px;padding:10px;border:1px solid #cfdde6;border-radius:10px">
+        </div>
+        <div id="hasilPerubahan" style="margin-bottom:12px"></div>
         <p style="color:#5a7182;font-size:14px;margin:4px 0 10px">Formulir kosong untuk pengajuan penggalangan dana SAPA Sesama baru. Untuk mengubah campaign yang sudah ada, cari di Kelola Campaign di atas lalu klik Ubah &amp; Rincian.</p>
         <input type="hidden" id="cId">
         <div class="grid2">
@@ -780,9 +786,16 @@ async function simpanCampaign(){
     pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(); muatCampaign();
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
+function gambarHasilPerubahan(){
+  const kata=(document.getElementById("cariPerubahan")?.value||"").trim().toLowerCase();
+  const el=document.getElementById("hasilPerubahan");
+  if(!kata){ el.innerHTML=""; return; }
+  const daftar=daftarCampaign.filter(c=>(c.judul+" "+(c.nama_penerima||"")+" "+(c.slug||"")+" "+(c.penggalang||"")).toLowerCase().includes(kata)).slice(0,10);
+  el.innerHTML=daftar.length?daftar.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6f0f4"><div><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.nama_penerima||c.penggalang||""} · ${c.kategori}</small></div><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Pilih &amp; Ubah</button></div>`).join(""):"Tidak ditemukan. Coba kata kunci lain.";
+}
 function ubahCampaign(id){
   const c = daftarCampaign.find(x=>x.id===id); if(!c) return;
-  document.getElementById("judulFormCampaign").textContent = "Ubah Campaign: " + c.judul;
+  document.getElementById("judulFormCampaign").textContent = "Perubahan Program: " + c.judul;
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul;
   document.getElementById("cKategori").value = c.kategori;
@@ -818,7 +831,7 @@ async function hapusCampaign(id){
   pesan("panelPesan", "Campaign dihapus."); muatCampaign();
 }
 function resetFormCampaign(){
-  document.getElementById("judulFormCampaign").textContent = "Tambah / Ubah Campaign";
+  document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
   ["cId","cJudul","cTarget","cFotoUrl","cGaleri","cCerita"].forEach(i=>document.getElementById(i).value="");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
   rincianAdmin=[]; gambarEditorRincian();
