@@ -1270,7 +1270,7 @@ function renderSlider(){
     const jU=document.getElementById("unggulanJalur");
     if(jU._karTimer) clearInterval(jU._karTimer);
     jU.style.transition="none"; jU.style.transform="none";
-    jU.innerHTML='<div class="kartu-segera"><h3>Program Unggulan Segera Hadir</h3><p>Mohon doa dan dukungan terbaiknya, semoga segera ada program unggulan yang tampil di sini. Aamiin.</p></div>';
+    jU.innerHTML='<div onclick="tampilHalaman(\'mendesak\')" style="cursor:pointer;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,100,.14)"><img src="assets/program-unggulan-segera.jpg" alt="Program Unggulan Segera Hadir. Mohon doa dan dukungan terbaiknya, semoga segera ada program unggulan yang tampil di sini. Aamiin." style="width:100%;height:auto;display:block"></div>';
     document.getElementById("unggulanTitik").innerHTML="";
   }
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
