@@ -186,7 +186,8 @@
           <label class="btn btn-kecil" style="cursor:pointer;margin:0">Sisipkan Foto<input id="cFotoSisipFile" type="file" accept="image/*" class="sembunyi" onchange="sisipFotoCerita()"></label>
           <span id="cFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
         </div>
-        <textarea id="cCerita" style="min-height:260px" placeholder="Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk menyisipkan tautan. Foto bebas disisipkan di baris mana pun, maks 15 foto, otomatis dimampatkan maks 1 MB."></textarea>
+        <div id="cCerita" contenteditable="true" style="min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:15px;line-height:1.6;overflow-y:auto"></div>
+        <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
         <div style="margin-top:16px;display:flex;gap:8px">
           <button class="btn" onclick="simpanCampaign()">Simpan Campaign</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
@@ -669,38 +670,74 @@ function isiPilihanCampaign(){
 }
 
 function formatCerita(depan,belakang){
-  const ta=document.getElementById("cCerita");
-  const awal=ta.selectionStart, akhir=ta.selectionEnd;
-  const dipilih=ta.value.slice(awal,akhir)||"teks";
-  ta.value=ta.value.slice(0,awal)+depan+dipilih+belakang+ta.value.slice(akhir);
-  ta.focus(); ta.selectionStart=awal+depan.length; ta.selectionEnd=awal+depan.length+dipilih.length;
+  document.getElementById("cCerita").focus();
+  if(depan==="**") document.execCommand("bold");
+  else if(depan==="*") document.execCommand("italic");
+  else if(depan==="## ") document.execCommand("formatBlock",false,"h3");
+  else if(depan==="- ") document.execCommand("insertUnorderedList");
+  else if(depan==="> ") document.execCommand("formatBlock",false,"blockquote");
 }
 function sisipLinkCerita(){
-  const ta=document.getElementById("cCerita");
-  const awal=ta.selectionStart, akhir=ta.selectionEnd;
-  const dipilih=ta.value.slice(awal,akhir);
+  const dipilih=window.getSelection().toString();
   if(!dipilih){ alert("Blok dulu kata yang mau dijadikan link, misalnya: Sumber: Kemensos"); return; }
-  const url=prompt("Alamat link untuk \""+dipilih+"\":","https://");
-  if(!url) return;
-  const penanda="["+dipilih+"]("+url+")";
-  ta.value=ta.value.slice(0,awal)+penanda+ta.value.slice(akhir);
-  ta.focus(); ta.selectionStart=ta.selectionEnd=awal+penanda.length;
+  const url=prompt('Alamat link untuk "'+dipilih+'":',"https://");
+  if(url) document.execCommand("createLink",false,url);
 }
 async function sisipFotoCerita(){
   const status=document.getElementById("cFotoSisipStatus");
-  const ta=document.getElementById("cCerita");
-  if((ta.value.match(/\[\[foto:/g)||[]).length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; document.getElementById("cFotoSisipFile").value=""; return; }
+  const ed=document.getElementById("cCerita");
+  if(ed.querySelectorAll("img").length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; document.getElementById("cFotoSisipFile").value=""; return; }
   status.textContent="Mengunggah...";
   try{
     const url=await unggahFoto("cFotoSisipFile");
     if(!url){ status.textContent="Pilih foto dulu."; return; }
-    const penanda="\n\n[[foto:"+url+"]]\n\n";
-    const awal=ta.selectionStart||ta.value.length, akhir=ta.selectionEnd||ta.value.length;
-    ta.value=ta.value.slice(0,awal)+penanda+ta.value.slice(akhir);
-    ta.focus(); ta.selectionStart=ta.selectionEnd=awal+penanda.length;
-    status.textContent="Foto tersisip ("+((ta.value.match(/\[\[foto:/g)||[]).length)+"/15).";
+    ed.focus();
+    document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+    status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/15).";
   }catch(e){ status.textContent=e.message; }
   document.getElementById("cFotoSisipFile").value="";
+}
+function ceritaKeTeks(){
+  const klon=document.getElementById("cCerita").cloneNode(true);
+  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode("
+
+[[foto:"+img.src+"]]
+
+")));
+  klon.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode("["+a.textContent+"]("+a.href+")")));
+  klon.querySelectorAll("b,strong").forEach(b=>b.replaceWith(document.createTextNode("**"+b.textContent+"**")));
+  klon.querySelectorAll("i,em").forEach(i=>i.replaceWith(document.createTextNode("*"+i.textContent+"*")));
+  klon.querySelectorAll("h3").forEach(h=>h.replaceWith(document.createTextNode("
+
+## "+h.textContent+"
+
+")));
+  klon.querySelectorAll("blockquote").forEach(q=>q.replaceWith(document.createTextNode("
+
+> "+q.textContent+"
+
+")));
+  klon.querySelectorAll("li").forEach(li=>li.replaceWith(document.createTextNode("
+- "+li.textContent)));
+  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode("
+")));
+  klon.querySelectorAll("p,div").forEach(d=>d.appendChild(document.createTextNode("
+
+")));
+  return klon.textContent.replace(/
+{3,}/g,"
+
+").trim();
+}
+function teksKeCerita(teks){
+  const ed=document.getElementById("cCerita");
+  ed.innerHTML=(teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>')
+    .replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>')
+    .replace(/
+/g,'<br>');
 }
 
 /* ---------- Campaign ---------- */
@@ -777,7 +814,7 @@ async function simpanCampaign(){
       dicairkan: Number(document.getElementById("cDicairkan").value||0),
       galeri: (daftarCampaign.find(x=>x.id==document.getElementById("cId").value)||{}).galeri||[],
       rincian: rincianDariEditor(),
-      cerita: document.getElementById("cCerita").value,
+      cerita: ceritaKeTeks(),
       jenis_campaign: document.getElementById("cJenisCampaign").value,
       nama_penerima: document.getElementById("cNamaPenerima").value.trim()||null,
       nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
@@ -846,7 +883,7 @@ function ubahCampaign(id){
   document.getElementById("cFotoUrl").value = c.foto || ""; pratinjauFotoUrl(c.foto || "");
   rincianAdmin=(c.rincian||[]).map(x=>[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]);
   gambarEditorRincian();
-  document.getElementById("cCerita").value = c.cerita || "";
+  teksKeCerita(c.cerita || "");
   document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program";
   document.getElementById("cNamaPenerima").value = c.nama_penerima || "";
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
@@ -875,8 +912,8 @@ async function hapusCampaign(id){
 function resetFormCampaign(){
   if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cCerita","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
-  document.getElementById("hasilPerubahan").innerHTML="";
+  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
