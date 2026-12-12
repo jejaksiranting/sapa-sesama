@@ -412,12 +412,16 @@ async function muatProfil(){
   if(!lengkap){
     document.getElementById("kotakFormulirPengajuan").style.display="none";
     document.getElementById("kotakMilikSaya").style.display="none";
-    const m=document.getElementById("akunMasuk");
-    m.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>. Lengkapi nama dan nomor telepon/WhatsApp aktif. NIK dan alamat lengkap baru wajib diisi saat menggalang dana:"
+    const lama=document.getElementById("lengkapiProfil"); if(lama) lama.remove();
+    const kotak=document.createElement("div");
+    kotak.id="lengkapiProfil";
+    kotak.style.cssText="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:12px;padding:14px;margin-top:16px";
+    kotak.innerHTML="<b>Lengkapi nama dan nomor telepon/WhatsApp aktif.</b><br><span style='font-size:13.5px;color:#5a7182'>NIK dan alamat lengkap baru wajib diisi saat menggalang dana.</span>"
       +"<div style='display:grid;gap:10px;margin-top:10px'>"
-      +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
-                  +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff'>"
+      +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff'>"
       +"<button class='tombol tombol-merah' style='padding:12px' onclick='simpanProfilLengkap()'>Simpan</button></div>";
+    document.getElementById("akunMasuk").appendChild(kotak);
   }
   if(profil){
     if(profil.nama) document.getElementById("pjNama").value=profil.nama;
