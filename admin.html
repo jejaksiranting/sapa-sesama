@@ -65,6 +65,7 @@
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
+      <button data-tab="peran" onclick="pindahTab('peran');muatPeran()">Akun Admin</button>
     </nav>
     <nav id="navSapa" class="sembunyi">
       <button data-tab="program-sapa" class="aktif" onclick="pindahTab('program-sapa')">Campaign SAPA Sesama</button>
@@ -335,6 +336,13 @@
       </div>
     </div>
   </section>
+<section id="panel-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
+<p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
+<div id="listPeran">Memuat…</div>
+<div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
+<div><label>Peran</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
+<button class="btn" style="margin-top:12px" onclick="simpanPeran()">Tambah / Ubah Peran</button>
+<div id="peranPesan" style="margin-top:10px"></div></div></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -378,6 +386,36 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
+const TAB_PERAN={pusat:null,campaign:["beranda","campaign","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur"]};
+function terapkanPeran(){
+  const boleh=TAB_PERAN[window.peranAdmin];
+  if(!boleh) return;
+  document.querySelectorAll("button[data-tab]").forEach(b=>{ if(!boleh.includes(b.dataset.tab)) b.style.display="none"; });
+  if(window.peranAdmin==="tampilan"){ document.getElementById("kelompokKerja").style.display="none"; document.getElementById("kelompokSapa").style.display="none"; pindahKelompok("tampilan"); }
+  if(window.peranAdmin==="keuangan"){ document.getElementById("kelompokSapa").style.display="none"; document.getElementById("kelompokTampilan").style.display="none"; }
+  if(window.peranAdmin==="campaign"){ document.getElementById("kelompokTampilan").style.display="none"; }
+}
+async function muatPeran(){
+  const {data,error}=await sb.from("admin_peran").select("*").order("peran");
+  const el=document.getElementById("listPeran");
+  if(error){ el.textContent="Gagal memuat: "+error.message; return; }
+  const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
+  el.innerHTML=(data||[]).map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3edf3"><div><b>${a.email}</b><div style="color:#5a7182;font-size:13px">${nama[a.peran]||a.peran}</div></div><button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button></div>`).join("")||"Belum ada akun admin.";
+}
+async function simpanPeran(){
+  const email=document.getElementById("peranEmail").value.trim().toLowerCase();
+  const peran=document.getElementById("peranPilih").value;
+  if(!email) return pesan("peranPesan","Isi email admin dulu.",false);
+  const {error}=await sb.from("admin_peran").upsert({email,peran});
+  pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
+  muatPeran();
+}
+async function hapusPeran(email){
+  if(!confirm("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.")) return;
+  const {error}=await sb.from("admin_peran").delete().eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("Hak admin "+email+" dihapus."),!error);
+  muatPeran();
+}
 async function gantiSandiAdmin(){ const s=prompt("Buat kata sandi baru untuk akun admin (minimal 6 karakter):"); if(!s)return; if(s.length<6){alert("Kata sandi minimal 6 karakter.");return;} const {error}=await sb.auth.updateUser({password:s}); alert(error?("Gagal: "+error.message):"Kata sandi admin berhasil dibuat. Berikutnya bisa masuk dengan email dan kata sandi ini."); }
 async function masukGoogleAdmin(){ const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}); if(error) pesan("loginPesan","Gagal masuk Google: "+error.message,false); }
 async function keluar(){ await sb.auth.signOut(); location.reload(); }
@@ -385,11 +423,15 @@ document.getElementById("btnKeluar").onclick = keluar;
 
 async function tampilPanel(){
   const {data:sesi}=await sb.auth.getSession();
-  if(!sesi.session||sesi.session.user.email!=="admin.sapasesama@gmail.com"){
+  if(!sesi.session){ return; }
+  const {data:peranData}=await sb.from("admin_peran").select("peran").eq("email",sesi.session.user.email).maybeSingle();
+  if(!peranData){
     await sb.auth.signOut();
-    pesan("loginPesan","Panel ini hanya untuk Admin Platform SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
+    pesan("loginPesan","Panel ini hanya untuk Admin SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
     return;
   }
+  window.peranAdmin=peranData.peran;
+  terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
   document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
