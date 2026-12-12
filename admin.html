@@ -1245,14 +1245,41 @@ function gambarPencairan(){
     return (((c&&c.judul)||"")+" #"+((c&&c.slug)||p.campaign_id)+" "+(p.email||"")+" "+(p.keperluan||"")).toLowerCase().includes(kata); });
   if(!data.length){ el.innerHTML=kata?"Tidak ditemukan. Coba kata kunci lain.":"Belum ada pengajuan pencairan."; return; }
   el.innerHTML=data.slice(0,20).map(p=>{ const c=daftarCampaign.find(x=>x.id===p.campaign_id);
+    const bersih=c?Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)):0;
+    const sisa=c?bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0):0;
     return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
     <b>${c?c.judul:"Campaign #"+p.campaign_id}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.email} · ${rupiah(p.nominal)}</span>
     <p style="font-size:13.5px;margin:8px 0">${p.keperluan}</p>
-    ${p.status==="menunggu"?`<div style="display:flex;gap:8px">
+    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail &amp; edit pengajuan</summary>
+    <div style="font-size:13.5px;margin-top:8px;line-height:1.6;display:grid;gap:8px">
+      <span>Link campaign: jejaksiranting.github.io/sapa-sesama/#${c?(c.slug||c.id):p.campaign_id}<br>
+      Penerima manfaat: ${(c&&c.nama_penerima)||"-"} · Penggalang: ${(c&&c.penggalang)||"-"}<br>
+      Terkumpul: ${c?rupiah(c.terkumpul):"-"} · Sudah dicairkan: ${c?rupiah(c.dicairkan||0):"-"} · Sisa dana bersih: <b>${rupiah(Math.max(0,sisa))}</b></span>
+      <label>Pos tujuan<select id="editCairPos${p.id}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px">
+        ${["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"].map(x=>`<option ${p.pos===x?"selected":""}>${x}</option>`).join("")}
+      </select></label>
+      <label>Nominal (Rp)<input id="editCairNominal${p.id}" type="number" min="0" value="${p.nominal}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
+      <label>Keperluan<input id="editCairKeperluan${p.id}" value="${(p.keperluan||"").replace(/"/g,"&quot;")}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
+      <label>Biaya admin bank transfer (Rp)<input id="editCairAdmin${p.id}" type="number" min="0" value="${p.admin_bank_transfer||0}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
+      <button type="button" class="btn btn-abu" onclick="simpanEditPencairan(${p.id})">Simpan Perubahan Pengajuan</button>
+    </div></details>
+    ${p.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" onclick="setujuiPencairan(${p.id})">Setujui & Cairkan</button>
       <button class="btn btn-abu" onclick="tolakPencairan(${p.id})">Tolak</button></div>`:""}
   </div>`;}).join("");
+}
+async function simpanEditPencairan(id){
+  const nominal=Number(document.getElementById("editCairNominal"+id).value||0);
+  const keperluan=document.getElementById("editCairKeperluan"+id).value.trim();
+  const pos=document.getElementById("editCairPos"+id).value;
+  const adminTransfer=Number(document.getElementById("editCairAdmin"+id).value||0);
+  if(!nominal||nominal<=0){ alert("Nominal harus lebih dari Rp0."); return; }
+  if(!keperluan){ alert("Keperluan wajib diisi."); return; }
+  const {error}=await sb.from("pencairan").update({nominal:nominal,keperluan:keperluan,pos:pos,admin_bank_transfer:adminTransfer}).eq("id",id);
+  if(error){ alert("Gagal menyimpan: "+error.message); return; }
+  alert("Perubahan pengajuan pencairan tersimpan.");
+  await muatPencairan();
 }
 async function setujuiPencairan(id){
   const {data:p}=await sb.from("pencairan").select("*").eq("id",id).single(); if(!p) return;
