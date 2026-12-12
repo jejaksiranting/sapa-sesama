@@ -195,9 +195,20 @@ function kelompokkanRincian(daftar){
   return urutan.sort((a,b)=>prioritas.indexOf(a)-prioritas.indexOf(b)).map(k=>grup[k]);
 }
 function rincianCampaign(c){
-  if(c.rincian && c.rincian.length) return kelompokkanRincian(c.rincian);
-  for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)) return kelompokkanRincian(RINCIAN_BAWAAN[k]);
-  return [];
+  let daftar=[];
+  if(c.rincian && c.rincian.length) daftar=kelompokkanRincian(c.rincian);
+  else for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)){ daftar=kelompokkanRincian(RINCIAN_BAWAAN[k]); break; }
+  if(!daftar.length) return [];
+  const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const pribadi=String(c.jenisPengaju||"").toLowerCase()==="pribadi";
+  const baku=kesehatan
+    ? ["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"]
+    : ["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
+  const peta={}; daftar.forEach(r=>{ peta[r[0]]=r; });
+  const hasil=baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
+                  .map(nama=>peta[nama]||[nama,0,[]]);
+  daftar.forEach(r=>{ if(!baku.includes(r[0])) hasil.push(r); });
+  return hasil;
 }
 
 let sbPublik=null;
