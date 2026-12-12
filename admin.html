@@ -958,7 +958,9 @@ async function setujuiPengajuan(id){
   const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
   if(!p) return;
   const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,
-    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:false,rincian:p.rincian||[]});
+    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:false,tingkat_verifikasi:"terverifikasi",rincian:p.rincian||[],
+    jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,
+    nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
   if(error){ alert("Gagal menerbitkan: "+error.message); return; }
   await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
   alert("Pengajuan disetujui dan campaign diterbitkan.");
