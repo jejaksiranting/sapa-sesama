@@ -401,10 +401,57 @@ async function muatPeran(){
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
-  el.innerHTML=(data||[]).map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3edf3"><div><b>${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan?a.jabatan+" · ":""}${nama[a.peran]||a.peran}</div></div><button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button></div>`).join("")||"Belum ada akun admin.";
+  const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
+  const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
+  el.innerHTML=(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${peranNama[a.peran]||a.peran}${a.nip?" · NIP "+a.nip:""}</div></div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <select onchange="ubahJabatan('${a.email}',this.value)" style="width:auto;padding:7px 10px">${jab.map(j=>`<option ${j===a.jabatan?"selected":""}>${j}</option>`).join("")}</select>
+        <select onchange="ubahPeranAkses('${a.email}',this.value)" style="width:auto;padding:7px 10px">${Object.entries(peranNama).map(([k,v])=>`<option value="${k}" ${k===a.peran?"selected":""}>${v}</option>`).join("")}</select>
+        <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin('${a.email}')">Edit Identitas</button>
+        <button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button>
+      </div>
+    </div>
+    <div id="ident-${a.email.replace(/[^a-z0-9]/gi,'_')}" class="sembunyi" style="margin-top:10px">
+      <div class="grid2"><div><label>Nama lengkap</label><input id="nama-${a.email.replace(/[^a-z0-9]/gi,'_')}" value="${a.nama||""}"></div>
+      <div><label>NIK</label><input id="nik-${a.email.replace(/[^a-z0-9]/gi,'_')}" value="${a.nik||""}" inputmode="numeric"></div></div>
+      <div class="grid2" style="margin-top:8px"><div><label>NIP</label><input id="nip-${a.email.replace(/[^a-z0-9]/gi,'_')}" value="${a.nip||""}"></div>
+      <div><label>Jabatan</label><input value="${a.jabatan||""}" disabled></div></div>
+      <button class="btn btn-kecil" style="margin-top:10px" onclick="simpanIdentitasAdmin('${a.email}')">Simpan Identitas</button>
+    </div></div>`).join("")||"Belum ada akun admin.";
 }
 const TINGKAT_JABATAN={"Founder":0,"Ketua Umum":1,"Wakil Ketua":2,"Sekretaris":2,"Bendahara":2,"Admin Campaign":3,"Admin Keuangan":3,"Admin Tampilan":3,"Staf":4};
 async function tingkatSaya(){ const {data:sesi}=await sb.auth.getSession(); const {data}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle(); return data?data.tingkat:4; }
+async function bolehUbah(email){
+  const saya=await tingkatSaya();
+  const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false); muatPeran(); return false; }
+  return true;
+}
+async function ubahJabatan(email,jabatan){
+  if(!await bolehUbah(email)) return;
+  const tingkat=TINGKAT_JABATAN[jabatan]??4;
+  const saya=await tingkatSaya();
+  if(tingkat<=saya){ pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu.",false); muatPeran(); return; }
+  const {error}=await sb.from("admin_peran").update({jabatan,tingkat}).eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
+}
+async function ubahPeranAkses(email,peran){
+  if(!await bolehUbah(email)) return;
+  const {error}=await sb.from("admin_peran").update({peran}).eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("Peran akses "+email+" diubah."),!error); muatPeran();
+}
+function editIdentitasAdmin(email){ document.getElementById("ident-"+email.replace(/[^a-z0-9]/gi,"_")).classList.toggle("sembunyi"); }
+async function simpanIdentitasAdmin(email){
+  if(!await bolehUbah(email)) return;
+  const k=email.replace(/[^a-z0-9]/gi,"_");
+  const nama=document.getElementById("nama-"+k).value.trim();
+  const nik=document.getElementById("nik-"+k).value.trim();
+  const nip=document.getElementById("nip-"+k).value.trim();
+  const {error}=await sb.from("admin_peran").update({nama,nik,nip}).eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("Identitas "+email+" tersimpan."),!error); muatPeran();
+}
 async function simpanPeran(){
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
   const peran=document.getElementById("peranPilih").value; const jabatan=document.getElementById("peranJabatan").value;
