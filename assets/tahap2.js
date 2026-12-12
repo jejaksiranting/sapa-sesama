@@ -45,6 +45,20 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }
 
     (window.PROGRAM_SAPA||[]).forEach(c=>{ if(c.sisaHari>=365) c.tanpaBatas=true; if(!CAMPAIGNS.some(x=>x.judul===c.judul)) CAMPAIGNS.push(c); });
+    // Real-time: donasi sukses baru langsung tampil tanpa reload
+    sb.channel("donasi-live")
+      .on("postgres_changes", { event:"UPDATE", schema:"public", table:"donations", filter:"status=eq.sukses" }, async (payload)=>{
+        const d = payload.new;
+        const c = CAMPAIGNS.find(x=>x.id===d.campaign_id);
+        if (!c) return;
+        const { data: segar } = await sb.from("campaigns").select("terkumpul,donatur").eq("id", d.campaign_id).single();
+        if (segar) c.terkumpul = segar.terkumpul;
+        c.donatur = c.donatur || [];
+        if (!c.donatur.some(x=>x[3]===d.id)) c.donatur.unshift([d.nama_tampil, d.jumlah, d.pesan||"", d.id]);
+        renderCampaign(); renderDaftar();
+        if (typeof campaignAktif!=="undefined" && campaignAktif && campaignAktif.id===d.campaign_id && typeof bukaCampaign==="function") bukaCampaign(d.campaign_id);
+      })
+      .subscribe();
     renderKategori(); renderCampaign(); renderDaftar();
     renderSlider(); renderLaporan(); renderProgram();
     const pc=new URLSearchParams(location.search).get("campaign");
