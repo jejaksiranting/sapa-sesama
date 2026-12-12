@@ -183,6 +183,7 @@
         <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
         <div style="margin-top:16px;display:flex;gap:8px">
           <button class="btn" onclick="simpanCampaign()">Simpan Campaign</button>
+          <button type="button" class="btn btn-abu" onclick="unduhInstrumen()">Unduh Instrumen</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
         </div>
       </div>
@@ -782,6 +783,61 @@ function rincianDariEditor(){
   }).filter(pos=>pos[1]>0 || pos[2].length);
 }
 
+function unduhInstrumen(){
+  const v=id=>{ const el=document.getElementById(id); return el?el.value.trim():""; };
+  const baris=(label,nilai)=> nilai?`<tr><td style="width:260px;color:#5a7182">${label}</td><td><b>${nilai}</b></td></tr>`:"";
+  const rincian=rincianDariEditor();
+  const totalRincian=rincian.reduce((a,p)=>a+p[1],0);
+  const slug=v("cSlug")||"campaign";
+  const w=window.open("","_blank");
+  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Instrumen-${slug}</title>
+  <style>body{font-family:Arial,sans-serif;margin:32px;color:#17303f}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px;color:#0a5a84}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfe0ea;padding:7px 9px;font-size:13.5px;text-align:left;vertical-align:top}.kanan{text-align:right}</style></head><body>
+  <h1>Instrumen Penggalangan Dana SAPA Sesama</h1>
+  <p>Arsip lembaga · Dicetak ${new Date().toLocaleString("id-ID")}</p>
+  <h2>Data Campaign</h2><table>
+  ${baris("Judul campaign",v("cJudul"))}
+  ${baris("Link campaign","jejaksiranting.github.io/sapa-sesama/#"+slug)}
+  ${baris("Kategori",v("cKategori"))}
+  ${baris("Penggalang dana (tampil)",v("cPenggalang"))}
+  ${baris("Target / harapan capaian",v("cTarget")?rupiah(Number(v("cTarget"))):"")}
+  ${baris("Sisa hari",v("cSisa"))}
+  ${baris("Status",v("cStatus"))}
+  ${baris("Tingkat verifikasi",v("cTerverifikasi"))}
+  ${baris("Biaya iklan terpakai",rupiah(Number(v("cIklanTerpakai")||0)))}
+  ${baris("Biaya admin bank terpotong",rupiah(Number(v("cAdminBank")||0)))}
+  ${baris("Dana sudah dicairkan",rupiah(Number(v("cDicairkan")||0)))}
+  </table>
+  <h2>Data Pengajuan</h2><table>
+  ${baris("Jenis pengaju",v("cJenisPengaju"))}
+  ${baris("Jenis campaign",v("cJenisCampaign"))}
+  ${baris("Nama lembaga/komunitas",v("cNamaLembaga"))}
+  </table>
+  <h2>Penerima Manfaat</h2><table>
+  ${baris("Nama penerima manfaat / program",v("cNamaPenerima"))}
+  ${baris("NIK penerima manfaat",v("cNikPenerima"))}
+  ${baris("Alamat lengkap penerima",v("cAlamatPenerima"))}
+  ${baris("No telepon/WhatsApp penerima",v("cTeleponPenerima"))}
+  ${baris("Wilayah yang ditampilkan",v("cWilayah"))}
+  ${baris("Hasil diagnosis",v("cDiagnosis"))}
+  ${baris("Usia penerima manfaat",v("cUsia"))}
+  </table>
+  <h2>Penggalang Dana</h2><table>
+  ${baris("Nama penggalang (sesuai KTP)",v("cNamaPenggalang"))}
+  ${baris("NIK penggalang",v("cNikPenggalang"))}
+  ${baris("Alamat lengkap penggalang",v("cAlamatPenggalang"))}
+  ${baris("No telepon/WhatsApp penggalang",v("cTeleponPenggalang"))}
+  ${baris("Hubungan penggalang dengan penerima",v("cHubungan")||v("cHubunganPilih"))}
+  </table>
+  <h2>Rincian Penggunaan Dana</h2>
+  <table><tr><th>Pos / Sub rincian</th><th class="kanan">Nominal</th></tr>
+  ${rincian.map((pos,i)=>`<tr><td><b>${i+1}. ${pos[0]}</b></td><td class="kanan"><b>${rupiah(pos[1])}</b></td></tr>`+
+    pos[2].map((sub,j)=>`<tr><td style="padding-left:28px">${String.fromCharCode(97+j)}. ${sub[0]}</td><td class="kanan">${rupiah(sub[1])}</td></tr>`).join("")).join("")}
+  <tr><td><b>Total rincian</b></td><td class="kanan"><b>${rupiah(totalRincian)}</b></td></tr></table>
+  <h2>Cerita &amp; Latar Belakang Program</h2>
+  <div style="font-size:13.5px;line-height:1.7">${document.getElementById("cCerita").innerHTML}</div>
+  <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
 async function simpanCampaign(){
   try{
     const id = document.getElementById("cId").value;
