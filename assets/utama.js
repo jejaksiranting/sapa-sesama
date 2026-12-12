@@ -82,7 +82,11 @@ function kembaliSelangkah(){
   if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","#"+campaignAktif.slug); return; }
   tampilHalaman(tujuan||"beranda",true);
 }
-function gulirKe(sel){ const el=document.querySelector(sel); if(el) el.scrollIntoView({behavior:"smooth"}); }
+function gulirKe(sel){
+  const el=document.querySelector(sel); if(!el) return;
+  if(el.style.display==="none") el.style.display="grid";
+  el.scrollIntoView({behavior:"smooth"});
+}
 
 function kartuHTML(c){
   const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
