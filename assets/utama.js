@@ -683,6 +683,7 @@ function bukaCampaign(id){
     :'<p class="teks-doa-kosong">Belum ada doa tercatat. Jadilah orang baik pertama yang membantu dan mendoakan campaign ini.</p>';
   mulaiGeserDoa(); segarkanReaksiCampaign(); mulaiGulirTeksDoa();
   document.getElementById("dStatusDonasi").textContent="";
+  if(c.slug) history.replaceState(null,"","#"+c.slug);
   tampilHalaman("detail");
 }
 
