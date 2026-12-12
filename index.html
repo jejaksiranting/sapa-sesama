@@ -564,6 +564,8 @@ footer li{margin-bottom:6px}
         <div><b id="profilPenggalangNama" style="font-size:18px;color:#1c2b36"></b>
         <div id="profilPenggalangSejak" style="color:var(--abu);font-size:13px;margin-top:2px"></div></div>
       </div>
+      <div id="profilPenggalangWilayah" style="margin-top:14px;color:#3c4f5e"></div>
+      <p id="profilPenggalangBio" style="margin-top:8px;color:#3c4f5e;line-height:1.7;white-space:pre-line"></p>
       <h2 style="font-size:17px;margin:20px 0 10px">Galang Dana yang Dibuat</h2>
       <div id="profilPenggalangCampaign"></div>
     </div>
@@ -760,6 +762,14 @@ footer li{margin-bottom:6px}
       </div>
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Terbitkan Campaign Saya</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+    </div>
+    <div class="kotak-putih" id="kotakProfilPublik" style="display:none;gap:10px;margin-top:16px">
+      <h3 style="margin:0">Profil Publik Saya</h3>
+      <p style="color:var(--abu);font-size:14px;margin:0">Wilayah dan bio ini tampil di halaman penggalang dana yang dibuka dari campaign kamu.</p>
+      <input id="ppWilayah" placeholder="Wilayah, mis. Kabupaten Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <textarea id="ppBio" rows="4" placeholder="Bio singkat: siapa kamu/lembagamu dan kegiatanmu" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
+      <button class="tombol tombol-biru" style="padding:12px" onclick="simpanProfilPublik()">Simpan Profil Publik</button>
+      <p id="ppPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
     <div class="kotak-putih" id="kotakMilikSaya" style="display:none;gap:10px;margin-top:16px">
       <h3 style="margin:0">Pengajuan &amp; Campaign Saya</h3>
