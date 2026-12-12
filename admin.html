@@ -245,19 +245,38 @@
     <div id="tab-laporan" class="sembunyi">
       <div class="kartu">
         <h3>Formulir Kabar Terbaru Campaign</h3>
-        <input type="hidden" id="lId">
-        <label>Judul kabar terbaru</label><input id="lJudul">
+        <input type="hidden" id="lId"><input type="hidden" id="lCampaign">
+        <label>Terkait campaign — ketik nama penerima, judul, atau link</label>
+        <input id="lCampaignCari" list="daftarLCampaign" placeholder="Ketik untuk mencari campaign, atau kosongkan untuk kabar umum" oninput="pilihCampaignKabar()" onchange="pilihCampaignKabar()">
+        <datalist id="daftarLCampaign"></datalist>
+        <div id="ringkasCampaignKabar" style="font-size:13.5px;color:#3c4f5e;margin-top:6px"></div>
         <div class="grid2">
-          <div><label>Kategori teks</label><input id="lKategori" placeholder="Penyaluran Bantuan"></div>
-          <div><label>Tanggal teks</label><input id="lTanggal" placeholder="Des 2026"></div>
+          <div><label>Jenis kabar</label><select id="lKategori" onchange="document.getElementById('lKategoriLainnya').style.display=this.value==='Lainnya'?'':'none'">
+            <option>Penyaluran Bantuan</option><option>Perkembangan Penerima Manfaat</option><option>Kegiatan Program</option><option>Pengumuman</option><option>Lainnya</option></select>
+            <input id="lKategoriLainnya" placeholder="Tulis jenis kabar lainnya" style="display:none;margin-top:8px"></div>
+          <div><label>Tanggal</label><input id="lTanggal" type="date"></div>
         </div>
-        <label>Ringkasan</label><textarea id="lRingkasan" style="min-height:70px"></textarea>
-        <label>Foto — unggah berkas</label><input id="lFotoFile" type="file" accept="image/*">
-        <label>atau alamat foto (URL)</label><input id="lFotoUrl" placeholder="https://...">
-        <label>Terkait campaign</label><select id="lCampaign"></select>
-        <button class="btn" style="margin-top:16px" onclick="simpanLaporan()">Terbitkan Kabar Terbaru</button>
+        <label>Judul kabar terbaru</label><input id="lJudul">
+        <label>Isi kabar — foto bisa disisipkan di tengah tulisan</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <button type="button" class="btn btn-abu btn-kecil" onclick="formatKabar('**')"><b>B</b></button>
+          <button type="button" class="btn btn-abu btn-kecil" onclick="formatKabar('*')"><i>I</i></button>
+          <button type="button" class="btn btn-abu btn-kecil" onclick="sisipFotoKabar()">Sisipkan Foto</button>
+          <input id="lFotoSisipFile" type="file" accept="image/*" style="display:none" onchange="unggahFotoKabar()">
+          <span id="lFotoSisipStatus" style="font-size:12.5px;color:#5a7182;align-self:center"></span>
+        </div>
+        <div id="lIsi" contenteditable="true" style="border:1px solid #cfe0ea;border-radius:12px;padding:14px;min-height:220px;max-height:520px;overflow-y:auto;line-height:1.65;background:#fff"></div>
+        <label>Foto dokumentasi (opsional, bisa beberapa sekaligus)</label><input id="lFotoFile" type="file" accept="image/*" multiple>
+        <div id="lFotoLama" style="font-size:13px;color:#5a7182;margin-top:6px"></div>
+        <button class="btn" style="margin-top:16px" id="btnSimpanKabar" onclick="simpanLaporan()">Terbitkan Kabar Terbaru</button>
+        <button class="btn btn-abu" style="margin-top:16px;display:none" id="btnBatalKabar" onclick="resetFormKabar()">Batal Edit</button>
       </div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Kabar Terbaru</h3><div id="listLaporan">Memuat…</div></div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Kabar Terbaru</h3>
+        <div class="grid2" style="margin-bottom:10px">
+          <div><input id="cariKabar" placeholder="Cari judul kabar atau campaign…" oninput="gambarDaftarKabar()"></div>
+          <div><select id="saringJenisKabar" onchange="gambarDaftarKabar()"><option value="">Semua jenis</option><option>Penyaluran Bantuan</option><option>Perkembangan Penerima Manfaat</option><option>Kegiatan Program</option><option>Pengumuman</option><option value="Laporan Penyaluran">Otomatis SAPA Sesama</option></select></div>
+        </div>
+        <div id="listLaporan" style="max-height:900px;overflow-y:auto">Memuat…</div></div>
     </div>
 
     <!-- Pengaturan -->
@@ -405,6 +424,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=249"></script>
+<script src="assets/admin.js?v=250"></script>
 </body>
 </html>
