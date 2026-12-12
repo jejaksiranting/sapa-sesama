@@ -41,7 +41,7 @@
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
   </span>
   <span style="display:flex;gap:8px;margin-left:auto">
-  <button class="btn btn-kecil sembunyi" id="btnAkunAdmin" style="background:#fff;color:#0a5a84" onclick="pindahKelompok('kerja');pindahTab('peran');muatPeran()">Akun Admin</button>
+  <button class="btn btn-kecil sembunyi" id="btnAkunAdmin" style="background:#fff;color:#0a5a84" onclick="pindahKelompok('kerja');pindahTab('peran');muatPeran();muatKanalAdmin()">Kanal Admin</button>
   <button class="btn btn-kecil sembunyi" id="btnSandi" style="background:#e8f2f7;color:#0a5a84" onclick="gantiSandiAdmin()">Ganti Kata Sandi</button>
   <button class="btn btn-abu btn-kecil sembunyi" id="btnKeluar">Keluar</button></span></header>
 <main>
@@ -366,8 +366,10 @@
       </div>
     </div>
   </section>
-<section id="tab-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
-<p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
+<section id="tab-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Kanal Admin</h3>
+<p style="color:#5a7182;font-size:14px;margin-bottom:12px">Kanal ini hanya terlihat Founder sampai Pengawas. Permintaan penghapusan permanen dari admin lain masuk ke sini untuk diputuskan. Di bawahnya akun admin dan perannya.</p>
+<h4 style="margin:14px 0 8px">Permintaan &amp; Notifikasi</h4><div id="listKanalAdmin">Memuat…</div>
+<h4 style="margin:20px 0 8px">Akun Admin &amp; Peran</h4>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
 <div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Pengawas</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
@@ -377,6 +379,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=241"></script>
+<script src="assets/admin.js?v=242"></script>
 </body>
 </html>
