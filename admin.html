@@ -407,7 +407,14 @@
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
 <div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Pengawas</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
-<div class="grid2" style="margin-top:10px"><div><label>Peran akses</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
+<label style="margin-top:12px">Jobdesk — bisa dicentang beberapa</label>
+<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="jobdeskBaru" value="campaign" checked> Campaign</label>
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="jobdeskBaru" value="keuangan"> Keuangan</label>
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="jobdeskBaru" value="tampilan"> Tampilan</label>
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="jobdeskBaru" value="kabar"> Kabar Terbaru</label>
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" class="jobdeskBaru" value="pusat"> Pusat (kontrol penuh)</label>
+</div>
 <button class="btn" style="margin-top:12px" onclick="simpanPeran()">Tambah / Ubah Peran</button>
 <div id="peranPesan" style="margin-top:10px"></div></div></section>
 <section id="tab-kanal" class="panel sembunyi">
@@ -431,6 +438,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=253"></script>
+<script src="assets/admin.js?v=254"></script>
 </body>
 </html>
