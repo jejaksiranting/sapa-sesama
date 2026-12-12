@@ -49,8 +49,8 @@
   <!-- ===== LOGIN ===== -->
   <section id="layarLogin" class="kartu" style="max-width:420px;margin:40px auto">
     <h2 style="margin-bottom:6px">Masuk Pengurus</h2>
-    <p style="font-size:13.5px;color:#5a7182">Khusus pengurus Yayasan SAPA. Gunakan email &amp; kata sandi admin yang terdaftar.</p>
-    <label>Email admin</label><input id="loginEmail" type="email" autocomplete="username">
+    <p style="font-size:13.5px;color:#5a7182">Khusus pengurus Yayasan SAPA. Karyawan cukup masuk dengan ID pekerja dan kata sandi.</p>
+    <label>ID pekerja atau email admin</label><input id="loginEmail" type="text" autocomplete="username" placeholder="mis. SAPA-001">
     <label>Kata sandi</label><input id="loginSandi" type="password" autocomplete="current-password">
     <div id="loginPesan"></div>
     <button class="btn" style="margin-top:16px;width:100%" onclick="masuk()">Masuk</button>
@@ -406,6 +406,7 @@
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Founder sampai Pengawas yang melihat bagian ini. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
+<div><label>ID pekerja (untuk masuk tanpa email)</label><input id="peranIdPekerja" placeholder="mis. SAPA-001"></div>
 <div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Pengawas</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
 <label style="margin-top:12px">Jobdesk — bisa dicentang beberapa</label>
 <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
@@ -438,6 +439,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=254"></script>
+<script src="assets/admin.js?v=255"></script>
 </body>
 </html>
