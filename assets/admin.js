@@ -713,7 +713,8 @@ async function simpanCampaign(){
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: Number(document.getElementById("cTarget").value||0),
-      sisa_hari: Number(document.getElementById("cSisa").value||90),
+      sisa_hari: Math.max(0,Math.round((new Date((document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10))+"T00:00:00")-new Date(new Date().toDateString()))/86400000)),
+      tanggal_berakhir: document.getElementById("cBerakhir").value||new Date(Date.now()+90*86400000).toISOString().slice(0,10),
       status: document.getElementById("cStatus").value,
       prioritas: document.getElementById("cPrioritas").value === "true",
       terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
@@ -807,7 +808,7 @@ function ubahCampaign(id){
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
-  document.getElementById("cSisa").value = c.sisa_hari;
+  document.getElementById("cSisa").value = c.sisa_hari; document.getElementById("cBerakhir").value = c.tanggal_berakhir || new Date(Date.now()+(c.sisa_hari||90)*86400000).toISOString().slice(0,10);
   document.getElementById("cStatus").value = c.status;
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cTerverifikasi").value = c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum");
@@ -955,7 +956,7 @@ function resetFormCampaign(tanpaTanya){
   ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
-  document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
+  document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90; document.getElementById("cBerakhir").value=new Date(Date.now()+90*86400000).toISOString().slice(0,10);
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
   const slugEl=document.getElementById("cSlug"); slugEl.value=""; slugEl.disabled=false;
   document.getElementById("cJudul").disabled=false; document.getElementById("hitungJudul").textContent="";
