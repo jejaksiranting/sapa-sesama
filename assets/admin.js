@@ -37,14 +37,22 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
-const TAB_PERAN={pusat:null,campaign:["beranda","campaign","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"]};
+const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"],kabar:["laporan"]};
+const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru"};
+function jobdeskSaya(){ return window.jobdeskAdmin||[window.peranAdmin]; }
+function punyaJobdesk(j){ const d=jobdeskSaya(); return d.includes("pusat")||d.includes(j); }
 function terapkanPeran(){
-  const boleh=TAB_PERAN[window.peranAdmin];
-  if(!boleh) return;
+  const d=jobdeskSaya();
+  if(d.includes("pusat")) return;
+  const boleh=[...new Set(d.flatMap(j=>TAB_JOBDESK[j]||[]))];
   document.querySelectorAll("button[data-tab]").forEach(b=>{ if(!boleh.includes(b.dataset.tab)) b.style.display="none"; });
-  if(window.peranAdmin==="tampilan"){ document.getElementById("kelompokKerja").style.display="none"; document.getElementById("kelompokSapa").style.display="none"; pindahKelompok("tampilan"); }
-  if(window.peranAdmin==="keuangan"){ document.getElementById("kelompokSapa").style.display="none"; document.getElementById("kelompokTampilan").style.display="none"; }
-  if(window.peranAdmin==="campaign"){ document.getElementById("kelompokTampilan").style.display="none"; }
+  const adaKerja=boleh.some(t=>["beranda","campaign","pengajuan","pengguna","laporan","pencairan","donasi"].includes(t));
+  const adaSapa=boleh.includes("program-sapa");
+  const adaTampilan=boleh.some(t=>["banner-utama","video","statistik","atur","pemberitahuan"].includes(t));
+  if(!adaKerja) document.getElementById("kelompokKerja").style.display="none";
+  if(!adaSapa) document.getElementById("kelompokSapa").style.display="none";
+  if(!adaTampilan) document.getElementById("kelompokTampilan").style.display="none";
+  if(!adaKerja&&adaTampilan) pindahKelompok("tampilan");
 }
 async function muatPeran(){
   const {data,error}=await sb.from("admin_peran").select("*").order("tingkat");
@@ -55,10 +63,10 @@ async function muatPeran(){
   const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   el.innerHTML=(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${peranNama[a.peran]||a.peran}${a.nip?" · NIP "+a.nip:""}</div></div>
+      <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${String(a.jobdesk||a.peran||"").split(",").map(j=>NAMA_JOBDESK[j]||j).join(", ")}${a.nip?" · NIP "+a.nip:""}</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <select onchange="ubahJabatan('${a.email}',this.value)" style="width:auto;padding:7px 10px">${jab.map(j=>`<option ${j===a.jabatan?"selected":""}>${j}</option>`).join("")}</select>
-        <select onchange="ubahPeranAkses('${a.email}',this.value)" style="width:auto;padding:7px 10px">${Object.entries(peranNama).map(([k,v])=>`<option value="${k}" ${k===a.peran?"selected":""}>${v}</option>`).join("")}</select>
+        ${["pusat","campaign","keuangan","tampilan","kabar"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").includes(j)?"checked":""} onchange="ubahJobdesk('${a.email}','${j}',this.checked)"> ${NAMA_JOBDESK[j]}</label>`).join("")}
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin('${a.email}')">Edit Identitas</button>
         <button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button>
       </div>
@@ -93,10 +101,16 @@ async function ubahJabatan(email,jabatan){
   const {error}=await sb.from("admin_peran").update({jabatan,tingkat}).eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
 }
-async function ubahPeranAkses(email,peran){
+async function ubahJobdesk(email,jobdesk,aktif){
   if(!await bolehUbah(email)) return;
-  const {error}=await sb.from("admin_peran").update({peran}).eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("Peran akses "+email+" diubah."),!error); muatPeran();
+  const {data:lama}=await sb.from("admin_peran").select("peran,jobdesk").eq("email",email).maybeSingle();
+  let daftar=String((lama&&lama.jobdesk)||(lama&&lama.peran)||"").split(",").map(s=>s.trim()).filter(Boolean);
+  if(aktif&&!daftar.includes(jobdesk)) daftar.push(jobdesk);
+  if(!aktif) daftar=daftar.filter(j=>j!==jobdesk);
+  if(!daftar.length){ pesan("peranPesan","Admin harus punya minimal satu jobdesk.",false); muatPeran(); return; }
+  const peran=daftar.includes("pusat")?"pusat":daftar[0];
+  const {error}=await sb.from("admin_peran").update({jobdesk:daftar.join(","),peran}).eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
 }
 function editIdentitasAdmin(email){ document.getElementById("ident-"+email.replace(/[^a-z0-9]/gi,"_")).classList.toggle("sembunyi"); }
 async function simpanIdentitasAdmin(email){
@@ -110,14 +124,16 @@ async function simpanIdentitasAdmin(email){
 }
 async function simpanPeran(){
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
-  const peran=document.getElementById("peranPilih").value; const jabatan=document.getElementById("peranJabatan").value;
+  const daftar=Array.from(document.querySelectorAll(".jobdeskBaru:checked")).map(x=>x.value);
+  if(!daftar.length) return pesan("peranPesan","Centang minimal satu jobdesk.",false);
+  const peran=daftar.includes("pusat")?"pusat":daftar[0]; const jabatan=document.getElementById("peranJabatan").value;
   if(!email) return pesan("peranPesan","Isi email admin dulu.",false);
   const tingkat=TINGKAT_JABATAN[jabatan]??4;
   const saya=await tingkatSaya();
   const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
   if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
   if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
-  const {error}=await sb.from("admin_peran").upsert({email,peran,jabatan,tingkat});
+  const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
@@ -143,13 +159,14 @@ document.getElementById("btnKeluar").onclick = keluar;
 async function tampilPanel(){
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session){ return; }
-  const {data:peranData}=await sb.from("admin_peran").select("peran,jabatan,tingkat").eq("email",sesi.session.user.email).maybeSingle();
+  const {data:peranData}=await sb.from("admin_peran").select("peran,jabatan,tingkat,jobdesk").eq("email",sesi.session.user.email).maybeSingle();
   if(!peranData){
     await sb.auth.signOut();
     pesan("loginPesan","Panel ini hanya untuk Admin SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
     return;
   }
   window.peranAdmin=peranData.peran; window.jabatanAdmin=peranData.jabatan; window.tingkatAdmin=peranData.tingkat;
+  window.jobdeskAdmin=String(peranData.jobdesk||peranData.peran||"").split(",").map(s=>s.trim()).filter(Boolean);
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
@@ -601,8 +618,8 @@ async function simpanCampaign(){
     const lamaAwal = id ? daftarCampaign.find(x=>x.id==id) : null;
     const sudahIklan = lamaAwal && (lamaAwal.tingkat_verifikasi==="optimasi" || (lamaAwal.iklan_terpakai||0)>0);
     const data = {
-      judul: (sudahIklan && window.peranAdmin!=="pusat" && window.peranAdmin!=="campaign") ? lamaAwal.judul : judul,
-      slug: (sudahIklan && window.peranAdmin!=="pusat" && window.peranAdmin!=="campaign" && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
+      judul: (sudahIklan && !punyaJobdesk("campaign")) ? lamaAwal.judul : judul,
+      slug: (sudahIklan && !punyaJobdesk("campaign") && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: Number(document.getElementById("cTarget").value||0),
@@ -689,7 +706,7 @@ function ubahCampaign(id){
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
   const sudahIklan = c.tingkat_verifikasi==="optimasi" || (c.iklan_terpakai||0)>0;
-  const kontrolPenuh = window.peranAdmin==="pusat"||window.peranAdmin==="campaign";
+  const kontrolPenuh = punyaJobdesk("campaign");
   document.getElementById("cSlug").disabled = sudahIklan && !kontrolPenuh;
   document.getElementById("cSlugKunci").textContent = !sudahIklan
     ? "Link masih dapat diganti sebelum diiklankan."
@@ -1147,7 +1164,7 @@ function gambarPencairan(){
       <span>Link campaign: jejaksiranting.github.io/sapa-sesama/#${c?(c.slug||c.id):p.campaign_id}<br>
       Penerima manfaat: ${(c&&c.nama_penerima)||"-"} · Penggalang: ${(c&&c.penggalang)||"-"}<br>
       Terkumpul: ${c?rupiah(c.terkumpul):"-"} · Sudah dicairkan: ${c?rupiah(c.dicairkan||0):"-"} · Sisa dana bersih: <b>${rupiah(Math.max(0,sisa))}</b></span>
-      ${p.status==="menunggu"&&(window.peranAdmin==="pusat"||window.peranAdmin==="keuangan")?`
+      ${p.status==="menunggu"&&punyaJobdesk("keuangan")?`
       <span><b>Nominal per pos</b> (mengikuti jenis campaign; sub rincian dapat diganti namanya sesuai kwitansi)</span>
       <div id="editCairDaftarPos${p.id}" style="display:grid;gap:8px">${gambarPosEditCair(p,c)}</div>
       <span>Total nominal: <b id="editCairTotal${p.id}">${rupiah(p.nominal)}</b></span>
@@ -1157,7 +1174,7 @@ function gambarPencairan(){
       :`<span>Pos tujuan: <b>${p.pos||"-"}</b> · Nominal: <b>${rupiah(p.nominal)}</b>${p.tanggal_cair?" · Tanggal pencairan: "+new Date(p.tanggal_cair).toLocaleDateString("id-ID"):""}${p.admin_bank_transfer?" · Admin bank transfer: "+rupiah(p.admin_bank_transfer):""}</span>
       ${(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>`<span><b>${r[0]}</b>: ${rupiah(r[1])}${(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+String(s[0]).replace(/</g,"&lt;")+": "+rupiah(s[1])).join("")}</span>`).join("")}
       ${p.status==="menunggu"?"<span style='color:#5a7182'>Isi pengajuan hanya dapat diubah admin kontrol penuh dan admin keuangan. Admin bidang lain dapat menyetujui atau menolak.</span>":""}` }
-      ${p.status==="menunggu"&&(window.peranAdmin==="pusat"||window.peranAdmin==="keuangan")?`<button type="button" class="btn" onclick="simpanEditPencairan(${p.id})">Edit &amp; Simpan Pengajuan</button>`:""}
+      ${p.status==="menunggu"&&punyaJobdesk("keuangan")?`<button type="button" class="btn" onclick="simpanEditPencairan(${p.id})">Edit &amp; Simpan Pengajuan</button>`:""}
     </div></details>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
     ${p.status==="menunggu"?`<button class="btn" onclick="setujuiPencairan(${p.id})">Setujui & Cairkan</button>
