@@ -131,7 +131,7 @@
           <div><label>Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
         </div>
         <div class="grid2">
-          <div><label>Foto sampul — unggah berkas (otomatis dimampatkan maks 1 MB, tampil melebar 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
+          <div><label>Foto sampul landscape maks 1 MB (otomatis dimampatkan 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
