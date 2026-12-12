@@ -1272,13 +1272,14 @@ function renderSlider(){
     jU.style.transition="none"; jU.style.transform="none";
     jU.innerHTML='<div onclick="tampilHalaman(\'mendesak\')" style="cursor:pointer;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,100,.14);position:relative"><img id="gambarUnggulanSegera" src="assets/program-unggulan-segera-1.jpg" alt="Program Unggulan Segera Hadir. Mohon doa dan dukungan terbaiknya, semoga segera ada program unggulan yang tampil di sini. Aamiin." style="width:100%;height:auto;display:block;transition:opacity .6s"></div>';
     if(jU._gambarTimer) clearInterval(jU._gambarTimer);
-    let giliran=1;
+    let giliran=0;
     jU._gambarTimer=setInterval(()=>{
       const g=document.getElementById("gambarUnggulanSegera");
       if(!g){ clearInterval(jU._gambarTimer); return; }
-      giliran=giliran===1?2:1;
+      const daftar=window.gambarUnggulanSegera||["assets/program-unggulan-segera-1.jpg","assets/program-unggulan-segera-2.jpg","assets/program-unggulan-segera-3.jpg"];
+      giliran=(giliran+1)%daftar.length;
       g.style.opacity="0";
-      setTimeout(()=>{ g.src="assets/program-unggulan-segera-"+giliran+".jpg"; g.style.opacity="1"; },350);
+      setTimeout(()=>{ g.src=daftar[giliran]; g.style.opacity="1"; },350);
     },4000);
     document.getElementById("unggulanTitik").innerHTML="";
   }
