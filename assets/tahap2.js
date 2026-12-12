@@ -28,14 +28,21 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     });
 
     CAMPAIGNS.length = 0;
-    cmp.data.forEach(c=>CAMPAIGNS.push({
+    const hariIni=new Date(); hariIni.setHours(0,0,0,0);
+    cmp.data.forEach(c=>{
+      let sisaHari=c.sisa_hari, status=c.status;
+      if(c.tanggal_berakhir){
+        sisaHari=Math.round((new Date(c.tanggal_berakhir+"T00:00:00")-hariIni)/86400000);
+        if(status==="aktif" && sisaHari<0){ status="selesai"; sisaHari=0; }
+      }
+      CAMPAIGNS.push({
       id: c.id, judul: c.judul, kategori: c.kategori, penggalang: c.penggalang,
-      target: c.target, terkumpul: c.terkumpul, sisaHari: c.sisa_hari,
+      target: c.target, terkumpul: c.terkumpul, sisaHari, tanggalBerakhir: c.tanggal_berakhir||"",
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: c.foto || "", slug: c.slug || "", galeri: c.galeri || [], cerita: c.cerita || "",
-      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: c.status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
+      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
       jenisPengaju: c.jenis_pengaju || "", jenisCampaign: c.jenis_campaign || "", namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
-    }));
+    });});
 
     if (lap.data && lap.data.length) {
       LAPORAN.length = 0;
