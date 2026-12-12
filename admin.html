@@ -340,7 +340,8 @@
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
-<div><label>Peran</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
+<div><label>Jabatan</label><select id="peranJabatan"><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
+<div class="grid2" style="margin-top:10px"><div><label>Peran akses</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
 <button class="btn" style="margin-top:12px" onclick="simpanPeran()">Tambah / Ubah Peran</button>
 <div id="peranPesan" style="margin-top:10px"></div></div></section>
 </main>
@@ -400,13 +401,13 @@ async function muatPeran(){
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
-  el.innerHTML=(data||[]).map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3edf3"><div><b>${a.email}</b><div style="color:#5a7182;font-size:13px">${nama[a.peran]||a.peran}</div></div><button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button></div>`).join("")||"Belum ada akun admin.";
+  el.innerHTML=(data||[]).map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3edf3"><div><b>${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan?a.jabatan+" · ":""}${nama[a.peran]||a.peran}</div></div><button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button></div>`).join("")||"Belum ada akun admin.";
 }
 async function simpanPeran(){
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
-  const peran=document.getElementById("peranPilih").value;
+  const peran=document.getElementById("peranPilih").value; const jabatan=document.getElementById("peranJabatan").value;
   if(!email) return pesan("peranPesan","Isi email admin dulu.",false);
-  const {error}=await sb.from("admin_peran").upsert({email,peran});
+  const {error}=await sb.from("admin_peran").upsert({email,peran,jabatan});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
