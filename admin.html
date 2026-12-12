@@ -734,7 +734,7 @@ async function muatCampaign(){
 let saringanCampaign="semua";
 
 const POS_BAKU=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
-let rincianAdmin=rincianBaku([]);
+let rincianAdmin=[];
 function rincianBaku(terisi){
   const peta={}; (terisi||[]).forEach(x=>{ peta[x[0]]=[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]; });
   const hasil=POS_BAKU.map(nama=>peta[nama]||[nama,0,[]]);
@@ -743,6 +743,7 @@ function rincianBaku(terisi){
 }
 function gambarEditorRincian(){
   const el=document.getElementById("editorRincian"); if(!el) return;
+  if(!rincianAdmin.length) rincianAdmin=rincianBaku([]);
   el.innerHTML=rincianAdmin.map((pos,i)=>`
     <div style="border:1px solid #d7e5ec;border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
