@@ -220,7 +220,9 @@
         </div>
         <button class="btn" style="margin-top:16px" onclick="catatPencairanManual()">Catat &amp; Terbitkan Realisasi</button>
       </div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Pengajuan Pencairan Dana</h3><div id="listPencairan">Memuat…</div></div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Pengajuan Pencairan Dana</h3>
+      <input id="cariPencairan" placeholder="Cari judul, link campaign, email pengaju, atau keperluan…" oninput="gambarPencairan()" style="width:100%;margin-bottom:12px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <div id="listPencairan" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
     </div>
 
     <div id="tab-donasi" class="sembunyi">
@@ -1153,12 +1155,22 @@ async function catatPencairanManual(){
   await muatCampaign(); await muatPencairan(); await muatLaporan();
 }
 
+let semuaPencairan=[];
 async function muatPencairan(){
   const el=document.getElementById("listPencairan"); if(!el) return;
   const {data,error}=await sb.from("pencairan").select("*").order("id",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
-  if(!data.length){ el.innerHTML="Belum ada pengajuan pencairan."; return; }
-  el.innerHTML=data.map(p=>{ const c=daftarCampaign.find(x=>x.id===p.campaign_id);
+  semuaPencairan=data||[];
+  gambarPencairan();
+}
+function gambarPencairan(){
+  const el=document.getElementById("listPencairan"); if(!el) return;
+  const kata=(document.getElementById("cariPencairan").value||"").trim().toLowerCase();
+  let data=semuaPencairan;
+  if(kata) data=data.filter(p=>{ const c=daftarCampaign.find(x=>x.id===p.campaign_id);
+    return (((c&&c.judul)||"")+" #"+((c&&c.slug)||p.campaign_id)+" "+(p.email||"")+" "+(p.keperluan||"")).toLowerCase().includes(kata); });
+  if(!data.length){ el.innerHTML=kata?"Tidak ditemukan. Coba kata kunci lain.":"Belum ada pengajuan pencairan."; return; }
+  el.innerHTML=data.slice(0,20).map(p=>{ const c=daftarCampaign.find(x=>x.id===p.campaign_id);
     return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
     <b>${c?c.judul:"Campaign #"+p.campaign_id}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.email} · ${rupiah(p.nominal)}</span>
