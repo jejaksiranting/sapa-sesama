@@ -227,7 +227,7 @@ async function segarkanAkun(){
   document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
   document.getElementById("kotakSedekahRutin").style.display=data.session?"grid":"none";
   const menuMasuk=document.getElementById("menuMasuk");
-  const tombolDaftar=document.getElementById("tombolDaftar");
+  const tombolDaftar=document.getElementById("tombolDaftarAkun");
   if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
   if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
@@ -665,7 +665,7 @@ async function simpanProfilLengkap(){
   segarkanAkun();
 }
 
-function cekSandiDaftar(){ const a=document.getElementById("akSandiDaftar").value,b=document.getElementById("akSandiUlang").value,t=document.getElementById("tombolDaftar"); const ok=a.length>=6&&a===b; t.disabled=!ok; t.style.opacity=ok?"1":".5"; }
+function cekSandiDaftar(){ const a=document.getElementById("akSandiDaftar").value,b=document.getElementById("akSandiUlang").value,t=document.getElementById("tombolDaftarAkun"); const ok=a.length>=6&&a===b; t.disabled=!ok; t.style.opacity=ok?"1":".5"; }
 function tampilDaftar(){ document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); if(!e){document.getElementById("akPesan").textContent="Isi email dulu, lalu klik Lupa kata sandi.";return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); document.getElementById("akPesan").textContent=error?("Gagal: "+error.message):"Tautan atur ulang kata sandi dikirim ke email Anda."; }
 async function masukGoogle(){
