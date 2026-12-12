@@ -650,8 +650,8 @@ footer li{margin-bottom:6px}
       <div id="akunMasuk" style="display:none"></div>
       <div id="akunFormulir" style="display:grid;gap:10px">
         <input id="akNama" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akNik" inputmode="numeric" maxlength="16" placeholder="NIK (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-        <input id="akAlamat" placeholder="Alamat lengkap (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akNik" inputmode="numeric" maxlength="16" placeholder="NIK (opsional, wajib saat menggalang dana)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <input id="akAlamat" placeholder="Alamat lengkap (opsional, wajib saat menggalang dana)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif (wajib)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <input id="akEmail" type="email" placeholder="Email" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <input id="akSandi" type="password" placeholder="Kata sandi (minimal 6 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
@@ -1001,12 +1001,12 @@ async function muatProfil(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const {data:profil}=await klienPublik().from("profil_penggalang").select("*").eq("email",data.session.user.email).maybeSingle();
-  const lengkap=profil&&profil.nama&&profil.nik&&profil.alamat&&profil.whatsapp;
+  const lengkap=profil&&profil.nama&&profil.whatsapp;
   if(!lengkap){
     document.getElementById("kotakFormulirPengajuan").style.display="none";
     document.getElementById("kotakMilikSaya").style.display="none";
     const m=document.getElementById("akunMasuk");
-    m.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>. Lengkapi data wajib berikut sebelum menggalang dana:"
+    m.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>. Lengkapi nama dan nomor telepon/WhatsApp aktif. NIK dan alamat lengkap baru wajib diisi saat menggalang dana:"
       +"<div style='display:grid;gap:10px;margin-top:10px'>"
       +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
       +"<input id='lpNik' inputmode='numeric' maxlength='16' placeholder='NIK (hanya terlihat admin)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
@@ -1023,8 +1023,8 @@ async function muatProfil(){
 }
 async function daftarAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
-  if(!document.getElementById("akNama").value.trim()||!document.getElementById("akNik").value.trim()||!document.getElementById("akAlamat").value.trim()||!document.getElementById("akWa").value.trim()){
-    document.getElementById("akPesan").textContent="Lengkapi nama, NIK, alamat lengkap, dan nomor telepon/WhatsApp aktif untuk mendaftar."; return;
+  if(!document.getElementById("akNama").value.trim()||!document.getElementById("akWa").value.trim()){
+    document.getElementById("akPesan").textContent="Lengkapi nama dan nomor telepon/WhatsApp aktif untuk mendaftar. NIK dan alamat lengkap baru wajib saat menggalang dana."; return;
   }
   const {error}=await klienPublik().auth.signUp({email,password:sandi});
   if(!error) await simpanProfil();
@@ -1041,7 +1041,7 @@ async function masukAkun(){
 async function simpanProfilLengkap(){
   const nama=document.getElementById("lpNama").value.trim(),nik=document.getElementById("lpNik").value.trim(),
         alamat=document.getElementById("lpAlamat").value.trim(),wa=document.getElementById("lpWa").value.trim();
-  if(!nama||!nik||!alamat||!wa){ alert("Lengkapi nama, NIK, alamat lengkap, dan nomor telepon/WhatsApp aktif."); return; }
+  if(!nama||!wa){ alert("Lengkapi nama dan nomor telepon/WhatsApp aktif."); return; }
   const {data}=await klienPublik().auth.getSession();
   await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,nik,alamat,whatsapp:wa});
   segarkanAkun();
