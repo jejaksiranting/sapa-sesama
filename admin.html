@@ -362,6 +362,17 @@
           <div><label>Laporan &amp; statistik</label><select id="sTampilLaporan"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
           <div><label>Profil yayasan</label><select id="sTampilProfil"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
         </div>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Kata-kata Kabar Otomatis SAPA Sesama</h3>
+        <p style="color:#5a7182;font-size:13.5px">Pemberitahuan otomatis dalam kolom khusus di Kabar Terbaru campaign. Tulis {tanggal} untuk tanggal pencairan. Kosongkan untuk memakai kata-kata bawaan.</p>
+        <label>Saat dana tersalurkan — judul</label><input id="sKabarCairJudul" placeholder="Bantuanmu Sudah Tersalurkan 😊">
+        <label>Saat dana tersalurkan — isi</label><textarea id="sKabarCairIsi" style="min-height:80px"></textarea>
+        <label>Saat akan diiklankan — judul</label><input id="sKabarOptimasiJudul" placeholder="Campaign Ini Sedang Dioptimasi 😊">
+        <label>Saat akan diiklankan — isi</label><textarea id="sKabarOptimasiIsi" style="min-height:80px"></textarea>
+        <label>Saat iklan berakhir — judul</label><input id="sKabarIklanJudul" placeholder="Masa Optimasi Berakhir 😊">
+        <label>Saat iklan berakhir — isi</label><textarea id="sKabarIklanIsi" style="min-height:80px"></textarea>
+        <label>Saat galang dana berakhir — judul</label><input id="sKabarBerakhirJudul" placeholder="Penggalangan Dana Berakhir 😊">
+        <label>Saat galang dana berakhir — isi</label><textarea id="sKabarBerakhirIsi" style="min-height:80px"></textarea>
         <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
       </div>
     </div>
@@ -394,6 +405,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=248"></script>
+<script src="assets/admin.js?v=249"></script>
 </body>
 </html>
