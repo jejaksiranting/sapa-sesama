@@ -31,8 +31,13 @@ function pesan(el, teks, ok=true){ document.getElementById(el).innerHTML = teks 
 function slugify(t){ return t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60); }
 
 async function masuk(){
-  const email = document.getElementById("loginEmail").value.trim();
+  let email = document.getElementById("loginEmail").value.trim();
   const sandi = document.getElementById("loginSandi").value;
+  if(email && !email.includes("@")){
+    const {data,error} = await sb.rpc("email_dari_id_pekerja",{p_id:email});
+    if(error||!data) return pesan("loginPesan","ID pekerja tidak ditemukan. Periksa kembali ID-nya, atau masuk dengan email.",false);
+    email=data;
+  }
   const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
@@ -63,11 +68,12 @@ async function muatPeran(){
   const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   el.innerHTML=(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${String(a.jobdesk||a.peran||"").split(",").map(j=>NAMA_JOBDESK[j]||j).join(", ")}${a.nip?" · NIP "+a.nip:""}</div></div>
+      <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${String(a.jobdesk||a.peran||"").split(",").map(j=>NAMA_JOBDESK[j]||j).join(", ")}${a.id_pekerja?" · ID "+a.id_pekerja:""}${a.nip?" · NIP "+a.nip:""}</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <select onchange="ubahJabatan('${a.email}',this.value)" style="width:auto;padding:7px 10px">${jab.map(j=>`<option ${j===a.jabatan?"selected":""}>${j}</option>`).join("")}</select>
         ${["pusat","campaign","keuangan","tampilan","kabar"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").includes(j)?"checked":""} onchange="ubahJobdesk('${a.email}','${j}',this.checked)"> ${NAMA_JOBDESK[j]}</label>`).join("")}
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin('${a.email}')">Edit Identitas</button>
+        <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="ubahIdPekerja('${a.email}','${a.id_pekerja||""}')">ID Pekerja</button>
         <button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button>
       </div>
     </div>
@@ -112,6 +118,14 @@ async function ubahJobdesk(email,jobdesk,aktif){
   const {error}=await sb.from("admin_peran").update({jobdesk:daftar.join(","),peran}).eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
 }
+async function ubahIdPekerja(email,lama){
+  if(!await bolehUbah(email)) return;
+  const baru=prompt("ID pekerja untuk "+email+" (kosongkan untuk menghapus):",lama||"");
+  if(baru===null) return;
+  const id=baru.trim().toUpperCase()||null;
+  const {error}=await sb.from("admin_peran").update({id_pekerja:id}).eq("email",email);
+  pesan("peranPesan",error?("Gagal: "+error.message):("ID pekerja "+email+(id?" menjadi "+id:" dihapus")+"."),!error); muatPeran();
+}
 function editIdentitasAdmin(email){ document.getElementById("ident-"+email.replace(/[^a-z0-9]/gi,"_")).classList.toggle("sembunyi"); }
 async function simpanIdentitasAdmin(email){
   if(!await bolehUbah(email)) return;
@@ -133,7 +147,7 @@ async function simpanPeran(){
   const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
   if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
   if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
-  const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat});
+  const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat,id_pekerja:(document.getElementById("peranIdPekerja").value.trim().toUpperCase()||null)});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
@@ -1515,152 +1529,3 @@ async function hapusLaporan(id){
 }
 
 /* ---------- Pengaturan ---------- */
-async function muatPengaturan(){
-  const { data } = await sb.from("settings").select("*");
-  const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
-  if (m.dana_tersalurkan !== undefined) document.getElementById("sTersalurkan").value = m.dana_tersalurkan;
-  const isi=(id,nilai)=>{ if(nilai) document.getElementById(id).value=nilai; };
-  isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
-  isi("sFacebook",m.sosial_facebook); isi("sInstagram",m.sosial_instagram);
-  isi("sTiktok",m.sosial_tiktok); isi("sYoutube",m.sosial_youtube);
-  isi("sPengumuman",m.pengumuman); isi("sPengumumanAktif",m.pengumuman_aktif);
-  isi("sLogoUrl",m.logo_url); isi("sSlogan",m.slogan_yayasan); isi("sAlamat",m.alamat_yayasan);
-  isi("sSejarah",m.tentang_sejarah); isi("sVisi",m.tentang_visi);
-  isi("sMisi",m.tentang_misi); isi("sLegalitas",m.tentang_legalitas);
-  isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
-  isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
-  isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
-  window.kataKabar=m;
-  isi("sKabarCairJudul",m.kabar_cair_judul); isi("sKabarCairIsi",m.kabar_cair_isi);
-  isi("sKabarOptimasiJudul",m.kabar_optimasi_judul); isi("sKabarOptimasiIsi",m.kabar_optimasi_isi);
-  isi("sKabarIklanJudul",m.kabar_iklan_judul); isi("sKabarIklanIsi",m.kabar_iklan_isi);
-  isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
-  gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
-  const va = document.getElementById("videoAktif");
-  if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
-    m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
-}
-function gambarDaftarVideo(daftar){
-  const wadah=document.getElementById("daftarVideo"); if(!wadah) return;
-  wadah.innerHTML="";
-  (daftar.length?daftar:[""]).forEach(u=>tambahBarisVideo(u));
-}
-function tambahBarisVideo(nilai){
-  const wadah=document.getElementById("daftarVideo"); if(!wadah) return;
-  const baris=document.createElement("div");
-  baris.style.cssText="display:flex;gap:8px;margin-top:8px";
-  baris.innerHTML='<input class="tautan-video" type="url" placeholder="https://www.youtube.com/watch?v=..." style="flex:1"><button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px" title="Hapus video ini">Hapus</button>';
-  baris.querySelector("input").value=nilai||"";
-  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector("input").value=""; };
-  wadah.appendChild(baris);
-}
-async function simpanVideoYoutube(){
-  const url = Array.from(document.querySelectorAll(".tautan-video")).map(i=>i.value.trim()).filter(Boolean).join("\n");
-  if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
-  const { error } = await sb.from("settings").upsert([
-    { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
-  ]);
-  pesan("panelPesan", error ? error.message : "Video YouTube terpasang di beranda.", !error);
-  muatPengaturan();
-}
-async function simpanVideoFile(){
-  try {
-    const url = await unggahFoto("sVideoFile");
-    if (!url) return pesan("panelPesan", "Pilih file video dulu.", false);
-    const { error } = await sb.from("settings").upsert([
-      { kunci:"video_file", nilai:url }, { kunci:"video_sumber", nilai:"file" }
-    ]);
-    pesan("panelPesan", error ? error.message : "Video unggahan terpasang di beranda.", !error);
-    muatPengaturan();
-  } catch(e){ pesan("panelPesan", e.message, false); }
-}
-async function simpanKataKabar(){
-  const ambil=id=>document.getElementById(id).value.trim();
-  const { error } = await sb.from("settings").upsert([
-    { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
-    { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
-    { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
-    { kunci:"kabar_optimasi_isi", nilai: ambil("sKabarOptimasiIsi") },
-    { kunci:"kabar_iklan_judul", nilai: ambil("sKabarIklanJudul") },
-    { kunci:"kabar_iklan_isi", nilai: ambil("sKabarIklanIsi") },
-    { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
-    { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") }
-  ]);
-  pesan("panelPesan", error ? error.message : "Kata-kata pemberitahuan campaign tersimpan.", !error);
-  muatPengaturan();
-}
-async function simpanPengaturan(){
-  const ambil=id=>document.getElementById(id).value.trim();
-  const { error } = await sb.from("settings").upsert([
-    { kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" },
-    { kunci:"motto", nilai: ambil("sMotto") },
-    { kunci:"kontak_whatsapp", nilai: ambil("sWhatsapp") },
-    { kunci:"kontak_email", nilai: ambil("sEmail") },
-    { kunci:"sosial_facebook", nilai: ambil("sFacebook") },
-    { kunci:"sosial_instagram", nilai: ambil("sInstagram") },
-    { kunci:"sosial_tiktok", nilai: ambil("sTiktok") },
-    { kunci:"sosial_youtube", nilai: ambil("sYoutube") },
-    { kunci:"pengumuman", nilai: ambil("sPengumuman") },
-    { kunci:"pengumuman_aktif", nilai: ambil("sPengumumanAktif") },
-    { kunci:"logo_url", nilai: (await unggahFoto("sLogoFile")) || ambil("sLogoUrl") },
-    { kunci:"slogan_yayasan", nilai: ambil("sSlogan") },
-    { kunci:"alamat_yayasan", nilai: ambil("sAlamat") },
-    { kunci:"tentang_sejarah", nilai: ambil("sSejarah") },
-    { kunci:"tentang_visi", nilai: ambil("sVisi") },
-    { kunci:"tentang_misi", nilai: ambil("sMisi") },
-    { kunci:"tentang_legalitas", nilai: ambil("sLegalitas") },
-    { kunci:"stat_terkumpul_manual", nilai: ambil("sStatTerkumpul") },
-    { kunci:"stat_campaign_manual", nilai: ambil("sStatCampaign") },
-    { kunci:"stat_donatur_manual", nilai: ambil("sStatDonatur") },
-    { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
-    { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
-    { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
-    { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
-    { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
-    { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
-    { kunci:"kabar_optimasi_isi", nilai: ambil("sKabarOptimasiIsi") },
-    { kunci:"kabar_iklan_judul", nilai: ambil("sKabarIklanJudul") },
-    { kunci:"kabar_iklan_isi", nilai: ambil("sKabarIklanIsi") },
-    { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
-    { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") },
-    { kunci:"tampil_profil", nilai: ambil("sTampilProfil") },
-  ]);
-  pesan("panelPesan", error ? error.message : "Pengaturan tersimpan.", !error);
-}
-
-(async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
-let semuaPengguna=[];
-async function muatPengguna(){
-  const {data,error}=await sb.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
-  const el=document.getElementById("daftarPengguna");
-  if(error){ el.textContent="Gagal memuat: "+error.message; return; }
-  const {data:pengajuan}=await sb.from("pengajuan").select("email");
-  const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
-  const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
-  const {data:admins}=await sb.from("admin_peran").select("email,jabatan");
-  const petaAdmin=Object.fromEntries((admins||[]).map(a=>[a.email,a.jabatan]));
-  semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
-  saringPengguna("semua");
-}
-async function ubahJenisPengguna(email,jenis){
-  const kuota=jenis==="pribadi"?1:999;
-  const {error}=await sb.from("profil_penggalang").update({jenis,kuota}).eq("email",email);
-  if(error) alert("Gagal: "+error.message);
-  muatPengguna();
-}
-async function naikkanRelawan(email){
-  if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
-  const {error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email);
-  if(error) alert("Gagal: "+error.message);
-  muatPengguna();
-}
-function saringPengguna(f){
-  const el=document.getElementById("daftarPengguna");
-  let daftar=semuaPengguna;
-  if(f==="donatur") daftar=daftar.filter(u=>u.status==="Donatur");
-  if(f==="penggalang") daftar=daftar.filter(u=>u.status==="Penggalang Dana");
-  if(f==="lembaga") daftar=daftar.filter(u=>u.jenis==="lembaga");
-  if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
-}
-gambarEditorRincian();
