@@ -1004,18 +1004,18 @@ async function bukaAjukan(){
   tampilHalaman("ajukan"); segarkanAkun(); if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
 async function simpanProfil(){
+  const nama=document.getElementById("akNama").value.trim(),wa=document.getElementById("akWa").value.trim();
+  localStorage.setItem("profilTertunda",JSON.stringify({nama,whatsapp:wa}));
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
-  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,
-    nama:document.getElementById("akNama").value.trim()||null,
-    nik:document.getElementById("akNik").value.trim()||null,
-    alamat:document.getElementById("akAlamat").value.trim()||null,
-    whatsapp:document.getElementById("akWa").value.trim()||null});
+  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama||null,whatsapp:wa||null});
+  localStorage.removeItem("profilTertunda");
 }
 async function muatProfil(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const {data:profil}=await klienPublik().from("profil_penggalang").select("*").eq("email",data.session.user.email).maybeSingle();
+  if(!profil){ try{ const t=JSON.parse(localStorage.getItem("profilTertunda")||"null"); if(t&&t.nama&&t.whatsapp){ await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:t.nama,whatsapp:t.whatsapp}); localStorage.removeItem("profilTertunda"); return muatProfil(); } }catch(e){} }
   const lengkap=profil&&profil.nama&&profil.whatsapp;
   if(!lengkap){
     document.getElementById("kotakFormulirPengajuan").style.display="none";
