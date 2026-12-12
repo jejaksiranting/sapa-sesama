@@ -301,16 +301,48 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat campaign milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
   const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
-  if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada campaign milikmu. Buat pengajuan galang dana di atas.</p>"; return; }
-  el.innerHTML=campaignSaya.map((c,i)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
-    <b>${c.judul}</b><br>
-    <span style="font-size:13px;color:#5a7182">Link: #${c.slug||c.id} · ${c.status} · terkumpul ${rp(c.terkumpul)} dari ${rp(c.target)}</span>
-    <div style="display:grid;gap:8px;margin-top:10px">
+  if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada campaign milikmu. Buat pengajuan galang dana di bawah.</p>"; return; }
+  window.catatanSaya=catatanPer;
+  el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <input id="cariCampaignSaya" placeholder="Cari nama program…" oninput="gambarCampaignSaya()" style="flex:1;min-width:200px;padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <select id="saringStatusSaya" onchange="gambarCampaignSaya()" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        <option value="">Semua status</option><option value="aktif">Aktif</option><option value="selesai">Berakhir</option><option value="arsip">Arsip</option>
+      </select>
+      <button type="button" class="tombol tombol-merah" style="padding:11px 16px" onclick="gulirKe('#kotakFormulirPengajuan')">+ Buat Program Baru</button>
+    </div><div id="daftarCampaignSaya"></div>`;
+  gambarCampaignSaya();
+}
+function gambarCampaignSaya(){
+  const wadah=document.getElementById("daftarCampaignSaya"); if(!wadah) return;
+  const kata=(document.getElementById("cariCampaignSaya").value||"").trim().toLowerCase();
+  const status=document.getElementById("saringStatusSaya").value;
+  const catatanPer=window.catatanSaya||{};
+  const daftar=campaignSaya.map((c,i)=>({c,i})).filter(({c})=>
+    (!kata||(c.judul+" #"+(c.slug||c.id)).toLowerCase().includes(kata))&&(!status||c.status===status));
+  if(!daftar.length){ wadah.innerHTML="<p style='color:var(--abu)'>Tidak ditemukan.</p>"; return; }
+  wadah.innerHTML=daftar.map(({c,i})=>{
+    const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
+    const saldo=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
+    const persen=c.target?Math.min(100,Math.round((c.terkumpul||0)/c.target*100)):0;
+    const labelStatus=c.status==="selesai"?"Berakhir":c.status==="arsip"?"Arsip":"Aktif";
+    return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
+      <div style="flex:1;min-width:0">
+        <b>${c.judul}</b><br>
+        <span style="font-size:13px;color:#5a7182">#${c.slug||c.id} · ${c.tingkat_verifikasi==="optimasi"?"Terverifikasi & Dioptimasi":c.tingkat_verifikasi==="terverifikasi"?"Terverifikasi":"Belum terverifikasi"}</span><br>
+        <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · Sisa hari: ${c.sisa_hari??"-"}</span><br>
+        <span style="font-size:13.5px">Saldo bisa dicairkan <b>${rp(saldo)}</b>${c.dibuat_pada?" · Dibuat "+new Date(c.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
+      </div>
+      <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
+    </div>
+    <button type="button" class="tombol" style="margin-top:10px;padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="const d=document.getElementById('detailSaya${i}');d.style.display=d.style.display==='none'?'grid':'none'">Kelola Campaign</button>
+    <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <label style="font-size:13px;font-weight:600">Judul campaign (maksimal 80 karakter)</label>
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
@@ -343,7 +375,7 @@ async function muatMilikSaya(){
       </div>
       ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar campaign-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Link campaign tidak dapat diganti. Nama campaign tidak dapat diganti setelah diiklankan.</p>
-    </div></div>`).join("");
+    </div></div>`;}).join("");
 }
 function tambahSubCairSaya(tombol){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
