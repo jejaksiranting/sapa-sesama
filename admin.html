@@ -340,7 +340,7 @@
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
-<div><label>Jabatan</label><select id="peranJabatan"><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
+<div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
 <div class="grid2" style="margin-top:10px"><div><label>Peran akses</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
 <button class="btn" style="margin-top:12px" onclick="simpanPeran()">Tambah / Ubah Peran</button>
 <div id="peranPesan" style="margin-top:10px"></div></div></section>
@@ -397,21 +397,31 @@ function terapkanPeran(){
   if(window.peranAdmin==="campaign"){ document.getElementById("kelompokTampilan").style.display="none"; }
 }
 async function muatPeran(){
-  const {data,error}=await sb.from("admin_peran").select("*").order("peran");
+  const {data,error}=await sb.from("admin_peran").select("*").order("tingkat");
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   el.innerHTML=(data||[]).map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3edf3"><div><b>${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan?a.jabatan+" · ":""}${nama[a.peran]||a.peran}</div></div><button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button></div>`).join("")||"Belum ada akun admin.";
 }
+const TINGKAT_JABATAN={"Founder":0,"Ketua Umum":1,"Wakil Ketua":2,"Sekretaris":2,"Bendahara":2,"Admin Campaign":3,"Admin Keuangan":3,"Admin Tampilan":3,"Staf":4};
+async function tingkatSaya(){ const {data:sesi}=await sb.auth.getSession(); const {data}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle(); return data?data.tingkat:4; }
 async function simpanPeran(){
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
   const peran=document.getElementById("peranPilih").value; const jabatan=document.getElementById("peranJabatan").value;
   if(!email) return pesan("peranPesan","Isi email admin dulu.",false);
-  const {error}=await sb.from("admin_peran").upsert({email,peran,jabatan});
+  const tingkat=TINGKAT_JABATAN[jabatan]??4;
+  const saya=await tingkatSaya();
+  const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
+  if(tingkat<=saya) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu.",false);
+  const {error}=await sb.from("admin_peran").upsert({email,peran,jabatan,tingkat});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
 async function hapusPeran(email){
+  const saya=await tingkatSaya();
+  const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
   if(!confirm("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.")) return;
   const {error}=await sb.from("admin_peran").delete().eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Hak admin "+email+" dihapus."),!error);
