@@ -133,12 +133,12 @@
           <div><label>Wilayah yang ditampilkan</label><input id="cWilayah" placeholder="mis. Tasikmalaya, Jawa Barat"></div>
         </div>
         <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
-        <label style="display:block;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()"> Data penggalang sama dengan penerima manfaat</label>
+        <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()" style="width:auto"> Data penggalang sama dengan penerima manfaat</label>
         <div class="grid2">
           <div id="barisNamaLembaga" class="sembunyi"><label id="labelNamaLembaga">Nama lembaga</label><input id="cNamaLembaga"></div>
           <div><label id="labelNamaPenggalang">Nama penggalang (sesuai KTP)</label><input id="cNamaPenggalang"></div>
-          <div><label id="labelNikPenggalang">NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
           <div><label id="labelAlamatPenggalang">Alamat lengkap penggalang (hanya admin)</label><input id="cAlamatPenggalang"></div>
+          <div><label id="labelNikPenggalang">NIK penggalang (hanya admin)</label><input id="cNikPenggalang" inputmode="numeric" maxlength="16"></div>
           <div><label>No telepon/WhatsApp penggalang</label><input id="cTeleponPenggalang" inputmode="tel"></div>
           <div><label>Hubungan penggalang dengan penerima</label><select id="cHubunganPilih" onchange="document.getElementById('cHubungan').classList.toggle('sembunyi',this.value!=='Lainnya')"><option>Diri sendiri</option><option>Keluarga</option><option>Tetangga</option><option>Relawan</option><option>Lembaga/Yayasan</option><option>Komunitas</option><option>Lainnya</option></select><input id="cHubungan" class="sembunyi" placeholder="Tulis hubungan lainnya" style="margin-top:6px"></div>
         </div>
