@@ -1054,6 +1054,18 @@ async function muatPengguna(){
   semuaPengguna=(data||[]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
   saringPengguna("semua");
 }
+async function ubahJenisPengguna(email,jenis){
+  const kuota=jenis==="pribadi"?1:999;
+  const {error}=await sb.from("profil_penggalang").update({jenis,kuota}).eq("email",email);
+  if(error) alert("Gagal: "+error.message);
+  muatPengguna();
+}
+async function naikkanRelawan(email){
+  if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
+  const {error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email);
+  if(error) alert("Gagal: "+error.message);
+  muatPengguna();
+}
 function saringPengguna(f){
   const el=document.getElementById("daftarPengguna");
   let daftar=semuaPengguna;
