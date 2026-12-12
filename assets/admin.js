@@ -204,17 +204,38 @@ function gambarKelola(){
       </div>
     </div>`).join("");
 }
+let campaignDikerjakan=null;
+function barisTombolCampaign(id){
+  const c=daftarCampaign.find(x=>x.id===id); if(!c) return "";
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">
+    <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'ubah')">Ubah &amp; Rincian</button>
+    <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'pencairan')">Pencairan</button>
+    <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'laporan')">Kabar Terbaru</button>
+    <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'donasi')">Donasi Masuk</button>
+    <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://jejaksiranting.github.io/sapa-sesama/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
+  </div>`;
+}
+function gambarTombolSamping(){
+  const html=campaignDikerjakan?barisTombolCampaign(campaignDikerjakan):"";
+  ["tombolSampingCampaign","tombolSampingKabar"].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=html; });
+}
 function kelolaCampaign(id,tujuan){
+  campaignDikerjakan=id; gambarTombolSamping();
   document.getElementById("navKerja").classList.remove("sembunyi");
   document.getElementById("navSapa").classList.add("sembunyi");
   document.getElementById("navTampilan").classList.add("sembunyi");
+  const c=daftarCampaign.find(x=>x.id===id);
   if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
   else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id;
-    const c=daftarCampaign.find(x=>x.id===id);
     if(c){ document.getElementById("cariPcCampaign").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); sesuaikanPosPencairan(c); }
     window.scrollTo({top:0,behavior:"smooth"}); }
-  else if(tujuan==="laporan"){ pindahTab("laporan"); const el=document.getElementById("lCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
-  else if(tujuan==="donasi"){ pindahTab("donasi"); window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(tujuan==="laporan"){ pindahTab("laporan"); resetFormKabar();
+    if(c){ document.getElementById("lCampaignCari").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); pilihCampaignKabar(); }
+    window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(tujuan==="donasi"){ pindahTab("donasi");
+    const sel=document.getElementById("saringDonasiCampaign"); if(sel) sel.value=String(id);
+    if(typeof gambarDonasi==="function") gambarDonasi();
+    window.scrollTo({top:0,behavior:"smooth"}); }
 }
 
 
@@ -234,11 +255,12 @@ function gambarProgramSapa(){
   document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
-      <div style="display:flex;gap:6px;flex-wrap:nowrap;flex:none">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:none;justify-content:flex-end">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Ajukan Pencairan</button>
-        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar &amp; Laporan</button>
-        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar Terbaru</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
+        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://jejaksiranting.github.io/sapa-sesama/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
       </div>
     </div>`).join(""):"Belum ada campaign SAPA Sesama.";
 }
