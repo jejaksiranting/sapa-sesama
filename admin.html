@@ -204,7 +204,7 @@
 <div id="daftarPengguna">Memuat…</div></div></div>
     <div id="tab-pengajuan" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
-      <p style="font-size:13px;color:#5a7182">Pengajuan dari masyarakat masuk ruang verifikasi dan tidak tampil di website. Setujui (acc) untuk menerbitkannya sebagai campaign aktif, atau tolak bila tidak memenuhi syarat.</p>
+      <p style="font-size:13px;color:#5a7182">Terminal review: campaign pengaju sudah aktif dan punya link sejak pendaftaran. Admin wajib mereview di sini — naikkan menjadi Terverifikasi atau Terverifikasi &amp; Dioptimasi, atau tarik bila bermasalah.</p>
       <div id="listPengajuan" style="margin-top:12px">Memuat…</div></div>
     </div>
     <div id="tab-pencairan" class="sembunyi">
@@ -949,26 +949,33 @@ async function muatPengajuan(){
     <p style="white-space:pre-line;margin:6px 0">${(p.cerita||"").replace(/</g,"&lt;")}</p>
     </div></details>
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
-    ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px">
-      <button class="btn" onclick="setujuiPengajuan(${p.id})">Setujui & Terbitkan</button>
-      <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tolak</button></div>`:''}
+    ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}" target="_blank">jejaksiranting.github.io/sapa-sesama/#${p.campaign_id}</a></div>`:''}
+    ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
+      <button class="btn" onclick="reviewPengajuan(${p.id},'optimasi')">Terverifikasi &amp; Dioptimasi</button>
+      <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button></div>`:''}
   </div>`).join("");
 }
-async function setujuiPengajuan(id){
+async function reviewPengajuan(id,tingkat){
   const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
   if(!p) return;
-  const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,
-    target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:false,tingkat_verifikasi:"terverifikasi",rincian:p.rincian||[],
-    jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,
-    nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
-  if(error){ alert("Gagal menerbitkan: "+error.message); return; }
+  if(p.campaign_id){
+    const {error}=await sb.from("campaigns").update({tingkat_verifikasi:tingkat,terverifikasi:tingkat==="optimasi",status:"aktif"}).eq("id",p.campaign_id);
+    if(error){ alert("Gagal: "+error.message); return; }
+  } else {
+    const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
+    if(error){ alert("Gagal menerbitkan: "+error.message); return; }
+  }
   await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
-  alert("Pengajuan disetujui dan campaign diterbitkan.");
+  alert("Review selesai: campaign "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+".");
   await muatPengajuan(); await muatCampaign();
 }
 async function tolakPengajuan(id){
+  if(!confirm("Tarik campaign ini dari website?")) return;
+  const {data:p}=await sb.from("pengajuan").select("campaign_id").eq("id",id).single();
+  if(p&&p.campaign_id) await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
   await sb.from("pengajuan").update({status:"ditolak"}).eq("id",id);
-  await muatPengajuan();
+  await muatPengajuan(); await muatCampaign();
 }
 
 
