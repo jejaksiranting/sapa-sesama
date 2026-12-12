@@ -58,6 +58,7 @@
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Data Campaign</button>
       <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
+      <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
@@ -175,6 +176,7 @@
     </div>
 
     <!-- Donasi -->
+    <div id="tab-pengguna" class="sembunyi"><div class="kartu"><h3 style="margin-top:0">Pengguna Terdaftar</h3><div id="daftarPengguna">Memuat…</div></div></div>
     <div id="tab-pengajuan" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
       <p style="font-size:13px;color:#5a7182">Pengajuan dari masyarakat masuk ruang verifikasi dan tidak tampil di website. Setujui (acc) untuk menerbitkannya sebagai campaign aktif, atau tolak bila tidak memenuhi syarat.</p>
@@ -923,6 +925,12 @@ async function simpanPengaturan(){
 }
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
+async function muatPengguna(){
+  const {data,error}=await db.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
+  const el=document.getElementById("daftarPengguna");
+  if(error){ el.textContent="Gagal memuat: "+error.message; return; }
+  el.innerHTML=data.length?data.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+"<br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Belum ada pengguna terdaftar.";
+}
 </script>
 </body>
 </html>
