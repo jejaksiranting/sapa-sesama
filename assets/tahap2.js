@@ -255,3 +255,13 @@ function geserTahap(i){
   document.querySelectorAll(".blok-tahap").forEach((b,j)=>b.style.display=j===i?"block":"none");
   document.querySelectorAll(".tombol-tahap").forEach((b,j)=>{ b.style.background=j===i?"var(--biru-gelap)":"#fff"; b.style.color=j===i?"#fff":"var(--biru-gelap)"; });
 }
+
+function renderCerita(teks){
+  return (teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>')
+    .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:14px 0 4px">$1</span>')
+    .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
+    .replace(/^- (.+)$/gm,'<span style="display:block;padding-left:18px;text-indent:-12px">• $1</span>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
+}
