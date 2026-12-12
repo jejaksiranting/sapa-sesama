@@ -143,17 +143,17 @@ document.getElementById("btnKeluar").onclick = keluar;
 async function tampilPanel(){
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session){ return; }
-  const {data:peranData}=await sb.from("admin_peran").select("peran").eq("email",sesi.session.user.email).maybeSingle();
+  const {data:peranData}=await sb.from("admin_peran").select("peran,jabatan,tingkat").eq("email",sesi.session.user.email).maybeSingle();
   if(!peranData){
     await sb.auth.signOut();
     pesan("loginPesan","Panel ini hanya untuk Admin SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
     return;
   }
-  window.peranAdmin=peranData.peran;
+  window.peranAdmin=peranData.peran; window.jabatanAdmin=peranData.jabatan; window.tingkatAdmin=peranData.tingkat;
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if(window.peranAdmin==="pusat") document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if((window.tingkatAdmin??4)<=2) document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
@@ -578,8 +578,8 @@ async function simpanCampaign(){
     const lamaAwal = id ? daftarCampaign.find(x=>x.id==id) : null;
     const sudahIklan = lamaAwal && (lamaAwal.tingkat_verifikasi==="optimasi" || (lamaAwal.iklan_terpakai||0)>0);
     const data = {
-      judul: sudahIklan ? lamaAwal.judul : judul,
-      slug: (sudahIklan && window.peranAdmin!=="pusat" && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
+      judul: (sudahIklan && window.peranAdmin!=="pusat" && window.peranAdmin!=="campaign") ? lamaAwal.judul : judul,
+      slug: (sudahIklan && window.peranAdmin!=="pusat" && window.peranAdmin!=="campaign" && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: Number(document.getElementById("cTarget").value||0),
@@ -661,14 +661,14 @@ function ubahCampaign(id){
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
   const sudahIklan = c.tingkat_verifikasi==="optimasi" || (c.iklan_terpakai||0)>0;
-  const kontrolPenuh = window.peranAdmin==="pusat";
+  const kontrolPenuh = window.peranAdmin==="pusat"||window.peranAdmin==="campaign";
   document.getElementById("cSlug").disabled = sudahIklan && !kontrolPenuh;
   document.getElementById("cSlugKunci").textContent = !sudahIklan
     ? "Link masih dapat diganti sebelum diiklankan."
-    : kontrolPenuh ? "Sudah diiklankan: hanya admin kontrol penuh yang dapat mengganti link."
+    : kontrolPenuh ? "Sudah diiklankan: hanya admin kontrol penuh dan admin campaign yang dapat mengganti link."
     : "Link terkunci: sudah diiklankan.";
-  document.getElementById("cJudul").disabled = sudahIklan;
-  document.getElementById("hitungJudul").textContent = sudahIklan ? "Nama campaign terkunci: sudah diiklankan, tidak dapat diganti." : "";
+  document.getElementById("cJudul").disabled = sudahIklan && !kontrolPenuh;
+  document.getElementById("hitungJudul").textContent = sudahIklan ? (kontrolPenuh ? "Sudah diiklankan: hanya admin kontrol penuh dan admin campaign yang dapat mengganti nama." : "Nama campaign terkunci: sudah diiklankan, tidak dapat diganti.") : "";
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
@@ -705,8 +705,38 @@ function ubahCampaign(id){
   document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+async function muatKanalAdmin(){
+  const el=document.getElementById("listKanalAdmin"); if(!el) return;
+  const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(50);
+  if(error){ el.textContent="Belum bisa dimuat: "+error.message; return; }
+  el.innerHTML=(data&&data.length)?data.map(k=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
+    <b>${k.jenis}</b> <span style="color:#5a7182">(${k.status})</span><br>
+    <span style="font-size:13px;color:#5a7182">Dari ${k.dari_email||"-"} · ${k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):""}</span>
+    <p style="font-size:13.5px;margin:8px 0">${String(k.isi).replace(/</g,"&lt;")}</p>
+    ${k.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-kecil" onclick="putuskanKanalAdmin(${k.id},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${k.id},'ditolak')">Tolak</button></div>`:""}
+  </div>`).join(""):"Belum ada permintaan atau notifikasi.";
+}
+async function putuskanKanalAdmin(id,status){
+  const {error}=await sb.from("kanal_admin").update({status:status}).eq("id",id);
+  if(error){ alert("Gagal: "+error.message); return; }
+  alert(status==="disetujui"?"Permintaan disetujui. Penghapusan permanennya dilakukan dari tempat asalnya.":"Permintaan ditolak.");
+  muatKanalAdmin();
+}
+async function mintaHapusPermanen(jenis,isi){
+  const {data:sesi}=await sb.auth.getSession();
+  const {error}=await sb.from("kanal_admin").insert({jenis:jenis,isi:isi,dari_email:sesi.session.user.email,status:"menunggu"});
+  if(error){ alert("Gagal mengirim permintaan ke Kanal Admin: "+error.message); return false; }
+  alert("Penghapusan permanen tidak dilakukan langsung. Permintaan sudah dikirim ke Kanal Admin untuk diputuskan Founder sampai Pengawas.");
+  return true;
+}
 async function hapusCampaign(id){
-  if (!confirm("Hapus campaign ini? Tindakan ini tidak bisa dibatalkan.")) return;
+  const c=daftarCampaign.find(x=>x.id===id);
+  if((window.tingkatAdmin??4)>2){
+    if(!confirm("Minta penghapusan permanen campaign ini ke Kanal Admin?")) return;
+    await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+(c?c.judul:"")+" (link #"+(c?(c.slug||c.id):id)+")");
+    return;
+  }
+  if (!confirm("Hapus campaign ini secara permanen? Tindakan ini tidak bisa dibatalkan.")) return;
   const { error } = await sb.from("campaigns").delete().eq("id", id);
   if (error) return pesan("panelPesan", error.message, false);
   pesan("panelPesan", "Campaign dihapus."); muatCampaign();
@@ -829,8 +859,14 @@ async function infoKekurangan(id){
 async function tolakHapusPengajuan(id){
   const alasan=prompt("Alasan penolakan (untuk arsip lembaga):","");
   if(alasan===null) return;
-  if(!confirm("Tolak dan hapus pengajuan ini? Campaign ditarik dari website dan pengajuannya dihapus. Tindakan ini tidak bisa dibatalkan.")) return;
   const {data:p}=await sb.from("pengajuan").select("campaign_id,judul,email").eq("id",id).single();
+  if((window.tingkatAdmin??4)>2){
+    if(p&&p.campaign_id) await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
+    await mintaHapusPermanen("Tolak & hapus pengajuan","Pengajuan #"+id+" — "+(p?p.judul:"")+" dari "+(p?p.email:"")+". Campaign sudah ditarik (arsip). Alasan: "+(alasan.trim()||"-"));
+    await muatPengajuan(); await muatCampaign();
+    return;
+  }
+  if(!confirm("Tolak dan hapus pengajuan ini? Campaign ditarik dari website dan pengajuannya dihapus. Tindakan ini tidak bisa dibatalkan.")) return;
   if(p&&p.campaign_id) await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
   const {error}=await sb.from("pengajuan").delete().eq("id",id);
   if(error){ alert("Gagal menghapus: "+error.message); return; }
