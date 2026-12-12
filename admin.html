@@ -63,11 +63,11 @@
       <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
+      <button data-tab="laporan" onclick="pindahTab('laporan')">Formulir Kabar Terbaru</button>
             <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Review Pengajuan</button>
       
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
-      <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
     </nav>
     <nav id="navSapa" class="sembunyi">
       <button data-tab="program-sapa" class="aktif" onclick="pindahTab('program-sapa')">Campaign SAPA Sesama</button>
@@ -242,9 +242,9 @@
     <!-- Laporan -->
     <div id="tab-laporan" class="sembunyi">
       <div class="kartu">
-        <h3>Tambah Laporan Penyaluran / Kegiatan</h3>
+        <h3>Formulir Kabar Terbaru Campaign</h3>
         <input type="hidden" id="lId">
-        <label>Judul laporan</label><input id="lJudul">
+        <label>Judul kabar terbaru</label><input id="lJudul">
         <div class="grid2">
           <div><label>Kategori teks</label><input id="lKategori" placeholder="Penyaluran Bantuan"></div>
           <div><label>Tanggal teks</label><input id="lTanggal" placeholder="Des 2026"></div>
@@ -253,9 +253,9 @@
         <label>Foto — unggah berkas</label><input id="lFotoFile" type="file" accept="image/*">
         <label>atau alamat foto (URL)</label><input id="lFotoUrl" placeholder="https://...">
         <label>Terkait campaign</label><select id="lCampaign"></select>
-        <button class="btn" style="margin-top:16px" onclick="simpanLaporan()">Simpan Laporan</button>
+        <button class="btn" style="margin-top:16px" onclick="simpanLaporan()">Terbitkan Kabar Terbaru</button>
       </div>
-      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Laporan</h3><div id="listLaporan">Memuat…</div></div>
+      <div class="kartu"><h3 style="margin-bottom:10px">Daftar Kabar Terbaru</h3><div id="listLaporan">Memuat…</div></div>
     </div>
 
     <!-- Pengaturan -->
