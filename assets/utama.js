@@ -62,7 +62,7 @@ const rp = n => "Rp" + n.toLocaleString("id-ID");
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
-const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi",laporan:"laporan"};
+const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi",laporan:"laporan",mendesak:"program-mendesak"};
 let riwayatHalaman=[];
 function tampilHalaman(nama,lewatKembali){
   const aktif=document.querySelector(".halaman.tampil");
@@ -1257,6 +1257,8 @@ function renderSlider(){
   const seksiD=document.getElementById("seksi-darurat");
   if(!darurat.length){ seksiD.classList.add("sembunyi"); }
   else { seksiD.classList.remove("sembunyi"); karoselD=buatKarosel("daruratJalur","sliderTitik",darurat); }
+  const gridM=document.getElementById("gridMendesak");
+  if(gridM) gridM.innerHTML=darurat.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program mendesak saat ini.</p>';
   const programSapa=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
   const seksiS=document.getElementById("seksi-program-sapa");
   if(!programSapa.length){ seksiS.classList.add("sembunyi"); }
