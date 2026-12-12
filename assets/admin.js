@@ -374,7 +374,7 @@ function gambarProgramSapa(){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pengguna","peran","kanal","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pengguna","peran","kanal","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur","pemberitahuan"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 function hitungJudul(input){
