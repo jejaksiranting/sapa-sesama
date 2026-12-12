@@ -470,7 +470,7 @@ async function kirimPengajuan(){
   isi.rincian=[...hitung.rincian,
     ["Operasional Yayasan SAPA Tasikmalaya (maks 10%)",hitung.yayasan],
     ["Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)",hitung.platform],
-    ["Biaya Optimasi/Iklan",0],["Biaya Admin Bank & Pembayaran",0],["Subsidi Silang Program",0]];
+    ["Estimasi Biaya Optimasi/Iklan",0],["Subsidi Silang Program",0]];
   isi.jenis_pengaju=document.getElementById("pjJenis").value;
   isi.nik_penggalang=document.getElementById("pjNikPenggalang").value.trim()||null;
   isi.alamat_penggalang=document.getElementById("pjAlamatPenggalang").value.trim()||null;
