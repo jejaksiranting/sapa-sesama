@@ -37,7 +37,7 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
-const TAB_PERAN={pusat:null,campaign:["beranda","campaign","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur"]};
+const TAB_PERAN={pusat:null,campaign:["beranda","campaign","pengajuan","pengguna","laporan","program-sapa"],keuangan:["beranda","campaign","pencairan","donasi","laporan"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"]};
 function terapkanPeran(){
   const boleh=TAB_PERAN[window.peranAdmin];
   if(!boleh) return;
@@ -1526,6 +1526,21 @@ async function simpanVideoFile(){
     pesan("panelPesan", error ? error.message : "Video unggahan terpasang di beranda.", !error);
     muatPengaturan();
   } catch(e){ pesan("panelPesan", e.message, false); }
+}
+async function simpanKataKabar(){
+  const ambil=id=>document.getElementById(id).value.trim();
+  const { error } = await sb.from("settings").upsert([
+    { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
+    { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
+    { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
+    { kunci:"kabar_optimasi_isi", nilai: ambil("sKabarOptimasiIsi") },
+    { kunci:"kabar_iklan_judul", nilai: ambil("sKabarIklanJudul") },
+    { kunci:"kabar_iklan_isi", nilai: ambil("sKabarIklanIsi") },
+    { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
+    { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") }
+  ]);
+  pesan("panelPesan", error ? error.message : "Kata-kata pemberitahuan campaign tersimpan.", !error);
+  muatPengaturan();
 }
 async function simpanPengaturan(){
   const ambil=id=>document.getElementById(id).value.trim();
