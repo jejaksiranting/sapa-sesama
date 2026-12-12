@@ -341,7 +341,7 @@ footer li{margin-bottom:6px}
     </div>
     <nav class="menu">
       <a href="#" onclick="tampilHalaman('tentang');return false;">Tentang Kami</a>
-      <a href="#" onclick="tampilHalaman('galang');return false;">Pengajuan</a>
+      <a href="#" onclick="bukaAjukan();return false;">Akun</a>
       <a href="#" onclick="tampilHalaman('daftar');return false;">Daftar Galang Dana</a>
       <a href="#" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#seksi-laporan'),80);return false;">Laporan</a>
     </nav>
@@ -643,7 +643,7 @@ footer li{margin-bottom:6px}
 <main id="hal-ajukan" class="halaman">
   <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:760px">
     <a class="kembali" onclick="tampilHalaman('galang')">&larr; Kembali</a>
-    <h2 class="judul-bagian">Ajukan Galang Dana</h2>
+    <h2 class="judul-bagian">Akun Penggalang Dana</h2>
     <p class="subjudul">Wajib memiliki akun untuk menggalang dana. Pengajuan masuk ruang verifikasi dan hanya terbit setelah disetujui Admin SAPA — tidak langsung tampil di sistem utama.</p>
     <div class="kotak-putih" id="kotakAkun">
       <h3 style="margin-bottom:8px">Akun Penggalang Dana</h3>
@@ -763,7 +763,7 @@ footer li{margin-bottom:6px}
         <h4>Jelajahi</h4>
         <ul>
           <li><a href="#" onclick="tampilHalaman('beranda');return false;">Beranda &amp; Campaign</a></li>
-          <li><a href="#" onclick="tampilHalaman('galang');return false;">Pengajuan</a></li>
+          <li><a href="#" onclick="bukaAjukan();return false;">Akun</a></li>
           <li><a href="#" onclick="tampilHalaman('daftar');return false;">Daftar Galang Dana</a></li>
           <li><a href="#" onclick="tampilHalaman('tentang');return false;">Tentang Kami</a></li>
           <li><a href="#" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#seksi-laporan'),80);return false;">Laporan</a></li>
@@ -1598,7 +1598,7 @@ if(paramCampaign) bukaCampaign(Number(paramCampaign));
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-campaign'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
-  <button data-hal="galang" onclick="tampilHalaman('galang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Pengajuan</button>
+  <button data-hal="ajukan" onclick="bukaAjukan()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Akun</button>
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1607,7 +1607,7 @@ if(paramCampaign) bukaCampaign(Number(paramCampaign));
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
 <script src="assets/tahap2.js"></script>
-<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1">if(location.hash.includes('ajukan')||location.hash.includes('access_token')) bukaAjukan();
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>if(location.hash.includes("ajukan")||location.hash.includes("access_token")) bukaAjukan();
 </script>
 </body>
 </html>
