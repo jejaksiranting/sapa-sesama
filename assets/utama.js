@@ -226,6 +226,8 @@ async function muatMilikSaya(){
   const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
   campaignSaya=daftar||[];
+  const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
+  const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
   if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada campaign milikmu. Buat pengajuan galang dana di atas.</p>"; return; }
   el.innerHTML=campaignSaya.map((c,i)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
     <b>${c.judul}</b><br>
@@ -238,6 +240,7 @@ async function muatMilikSaya(){
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <textarea id="sayaCerita${i}" rows="6" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
       <button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>
+      ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar campaign-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Link campaign tidak dapat diganti. Nama campaign tidak dapat diganti setelah diiklankan.</p>
     </div></div>`).join("");
 }
