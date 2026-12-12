@@ -1183,7 +1183,22 @@ async function kirimPengajuan(){
   if(isi.jenis_campaign==="orang-lain" && (!isi.nama_penerima||!isi.nik_penerima||!isi.alamat_penerima||!isi.hubungan_penggalang)){ pesan.textContent="Menggalang untuk orang lain wajib mengisi nama, NIK, alamat penerima manfaat, dan hubungan penggalang."; return; }
   if(!isi.nik_penggalang||!isi.alamat_penggalang){ pesan.textContent="NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi (hanya terlihat admin)."; return; }
   if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ pesan.textContent="Lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."; return; }
-  const {error}=await klienPublik().from("pengajuan").insert(isi);
+  const sb=klienPublik();
+  const {data:sesi}=await sb.auth.getSession();
+  if(sesi.session){
+    const emailSaya=sesi.session.user.email;
+    const {data:profil}=await sb.from("profil_penggalang").select("jenis,kuota").eq("email",emailSaya).maybeSingle();
+    const kuota=profil&&profil.kuota?profil.kuota:1;
+    if(kuota<999){
+      const {data:sudah}=await sb.from("pengajuan").select("id").eq("email",emailSaya);
+      const {data:aktif}=await sb.from("campaigns").select("id").eq("email_pengaju",emailSaya).eq("status","aktif");
+      if(((sudah||[]).length+(aktif||[]).length)>=kuota){
+        pesan.innerHTML="Kuota campaign akun pribadimu sudah terpakai ("+kuota+"). Untuk menggalang lagi, hubungi Admin SAPA melalui WhatsApp <a href='https://wa.me/6282111202220' target='_blank'>0821-1120-2220</a> untuk menambah kuota — statusmu akan dinaikkan menjadi relawan dan kami wadahi belajar menjadi relawan.";
+        return;
+      }
+    }
+  }
+  const {error}=await sb.from("pengajuan").insert(isi);
   pesan.textContent=error?("Gagal mengirim: "+error.message):"Pengajuan terkirim dan masuk ruang verifikasi. Admin SAPA akan memeriksa dan menghubungimu melalui WhatsApp sebelum diterbitkan.";
   if(!error) ["pjNama","pjWa","pjJudul","pjCerita","pjFoto","pjDokumen"].forEach(id=>document.getElementById(id).value="");
 }
