@@ -19,6 +19,7 @@ async function muatPengaturan(){
   isi("sKabarIklanJudul",m.kabar_iklan_judul); isi("sKabarIklanIsi",m.kabar_iklan_isi);
   isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
   gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
+  gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
@@ -56,6 +57,41 @@ async function simpanVideoFile(){
     pesan("panelPesan", error ? error.message : "Video unggahan terpasang di beranda.", !error);
     muatPengaturan();
   } catch(e){ pesan("panelPesan", e.message, false); }
+}
+function gambarDaftarGambarUnggulan(daftar){
+  const wadah=document.getElementById("daftarGambarUnggulan"); if(!wadah) return;
+  wadah.innerHTML="";
+  (daftar.length?daftar:["","",""]).forEach(u=>tambahBarisGambarUnggulan(u));
+}
+function tambahBarisGambarUnggulan(nilai){
+  const wadah=document.getElementById("daftarGambarUnggulan"); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap";
+  baris.innerHTML='<input class="tautan-gambar-unggulan" type="url" placeholder="Alamat gambar (URL), atau unggah di sebelah kanan" style="flex:1;min-width:220px"><input class="file-gambar-unggulan" type="file" accept="image/*" style="max-width:220px"><button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px" title="Hapus gambar ini">Hapus</button>';
+  baris.querySelector(".tautan-gambar-unggulan").value=nilai||"";
+  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector(".tautan-gambar-unggulan").value=""; };
+  wadah.appendChild(baris);
+}
+async function simpanGambarUnggulan(){
+  try{
+    const baris=Array.from(document.querySelectorAll("#daftarGambarUnggulan > div"));
+    const daftar=[];
+    for(const b of baris){
+      const berkas=b.querySelector(".file-gambar-unggulan");
+      let url=b.querySelector(".tautan-gambar-unggulan").value.trim();
+      if(berkas.files[0]){
+        const f=await mampatkanFoto(berkas.files[0]);
+        const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+        const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
+        if(error) throw new Error("Unggah gambar gagal: "+error.message);
+        url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+      if(url) daftar.push(url);
+    }
+    const {error}=await sb.from("settings").upsert([{kunci:"unggulan_segera_gambar",nilai:daftar.join("\n")}]);
+    pesan("panelPesan",error?error.message:(daftar.length?"Gambar Program Unggulan Segera Hadir tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar bawaan."),!error);
+    muatPengaturan();
+  }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanKataKabar(){
   const ambil=id=>document.getElementById(id).value.trim();
