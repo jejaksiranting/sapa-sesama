@@ -59,10 +59,11 @@
   <!-- ===== PANEL ===== -->
   <section id="layarPanel" class="sembunyi">
     <nav id="navKerja">
+      <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Data Campaign</button>
       <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Pengajuan Publik</button>
-      <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
+      
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
       <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
       <button data-tab="laporan" onclick="pindahTab('laporan')">Laporan</button>
@@ -180,7 +181,13 @@
     </div>
 
     <!-- Donasi -->
-    <div id="tab-pengguna" class="sembunyi"><div class="kartu"><h3 style="margin-top:0">Pengguna Terdaftar</h3><div id="daftarPengguna">Memuat…</div></div></div>
+    <div id="tab-pengguna" class="sembunyi"><div class="kartu"><h3 style="margin-top:0">Pengguna Terdaftar</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+<button class="btn btn-kecil" onclick="saringPengguna('semua')">Semua</button>
+<button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="saringPengguna('donatur')">Donatur</button>
+<button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="saringPengguna('penggalang')">Penggalang Dana</button>
+<button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="saringPengguna('lembaga')">Lembaga</button>
+<button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="saringPengguna('relawan')">Relawan</button></div>
+<div id="daftarPengguna">Memuat…</div></div></div>
     <div id="tab-pengajuan" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Pengajuan Galang Dana Publik</h3>
       <p style="font-size:13px;color:#5a7182">Pengajuan dari masyarakat masuk ruang verifikasi dan tidak tampil di website. Setujui (acc) untuk menerbitkannya sebagai campaign aktif, atau tolak bila tidak memenuhi syarat.</p>
@@ -1036,11 +1043,25 @@ async function simpanPengaturan(){
 }
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
+let semuaPengguna=[];
 async function muatPengguna(){
   const {data,error}=await sb.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
   const el=document.getElementById("daftarPengguna");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
-  el.innerHTML=data.length?data.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+"<br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Belum ada pengguna terdaftar.";
+  const {data:pengajuan}=await sb.from("pengajuan").select("email");
+  const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
+  const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
+  semuaPengguna=(data||[]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
+  saringPengguna("semua");
+}
+function saringPengguna(f){
+  const el=document.getElementById("daftarPengguna");
+  let daftar=semuaPengguna;
+  if(f==="donatur") daftar=daftar.filter(u=>u.status==="Donatur");
+  if(f==="penggalang") daftar=daftar.filter(u=>u.status==="Penggalang Dana");
+  if(f==="lembaga") daftar=daftar.filter(u=>u.jenis==="lembaga");
+  if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 </script>
 </body>
