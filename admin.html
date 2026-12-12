@@ -1051,7 +1051,9 @@ async function muatPengguna(){
   const {data:pengajuan}=await sb.from("pengajuan").select("email");
   const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
   const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
-  semuaPengguna=(data||[]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
+  const {data:admins}=await sb.from("admin_peran").select("email,jabatan");
+  const petaAdmin=Object.fromEntries((admins||[]).map(a=>[a.email,a.jabatan]));
+  semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
   saringPengguna("semua");
 }
 async function ubahJenisPengguna(email,jenis){
