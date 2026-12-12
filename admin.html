@@ -77,6 +77,7 @@
       <button data-tab="video" onclick="pindahTab('video')">Video Beranda (sebelum Jembatan Kebaikan)</button>
       <button data-tab="statistik" onclick="pindahTab('statistik')">Laporan Penyaluran &amp; Kegiatan</button>
       <button data-tab="atur" onclick="pindahTab('atur')">Informasi Publik</button>
+      <button data-tab="pemberitahuan" onclick="pindahTab('pemberitahuan')">Pemberitahuan Campaign</button>
     </nav>
     <div id="panelPesan"></div>
 
@@ -381,8 +382,13 @@
           <div><label>Laporan &amp; statistik</label><select id="sTampilLaporan"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
           <div><label>Profil yayasan</label><select id="sTampilProfil"><option value="ya">Tampil</option><option value="tidak">Sembunyi</option></select></div>
         </div>
-        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
-        <h3>Kata-kata Kabar Otomatis SAPA Sesama</h3>
+        <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </section>
+    <div id="tab-pemberitahuan" class="sembunyi">
+      <div class="kartu">
+        <h3>Pemberitahuan Campaign</h3>
         <p style="color:#5a7182;font-size:13.5px">Pemberitahuan otomatis dalam kolom khusus di Kabar Terbaru campaign. Tulis {tanggal} untuk tanggal pencairan. Kosongkan untuk memakai kata-kata bawaan.</p>
         <label>Saat dana tersalurkan — judul</label><input id="sKabarCairJudul" placeholder="Bantuanmu Sudah Tersalurkan 😊">
         <label>Saat dana tersalurkan — isi</label><textarea id="sKabarCairIsi" style="min-height:80px"></textarea>
@@ -392,10 +398,9 @@
         <label>Saat iklan berakhir — isi</label><textarea id="sKabarIklanIsi" style="min-height:80px"></textarea>
         <label>Saat galang dana berakhir — judul</label><input id="sKabarBerakhirJudul" placeholder="Penggalangan Dana Berakhir 😊">
         <label>Saat galang dana berakhir — isi</label><textarea id="sKabarBerakhirIsi" style="min-height:80px"></textarea>
-        <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+        <button class="btn" style="margin-top:16px" onclick="simpanKataKabar()">Simpan Pemberitahuan</button>
       </div>
     </div>
-  </section>
 <section id="tab-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Founder sampai Pengawas yang melihat bagian ini. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
@@ -424,6 +429,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=250"></script>
+<script src="assets/admin.js?v=251"></script>
 </body>
 </html>
