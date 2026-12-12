@@ -657,9 +657,11 @@ footer li{margin-bottom:6px}
         <p style="margin:0;text-align:center">Belum punya akun? <a href="#" onclick="event.preventDefault();tampilDaftar()">Yuk daftar sekarang</a></p>
         <div id="bagianDaftar" style="display:none;gap:10px">
           <input id="akNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-          <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif (wajib)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-          <input id="akSandiDaftar" type="password" placeholder="Buat kata sandi (minimal 6 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-          <button class="tombol" style="padding:13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="daftarAkun()">Daftar Akun</button>
+          <input id="akEmailDaftar" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akSandiDaftar" type="password" placeholder="Buat kata sandi (minimal 6 karakter)" oninput="cekSandiDaftar()" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akSandiUlang" type="password" placeholder="Ulangi kata sandi" oninput="cekSandiDaftar()" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <button id="tombolDaftar" class="tombol" style="padding:13px;background:#e8f2f7;color:var(--biru-gelap);opacity:.5" disabled onclick="daftarAkun()">Daftar Akun</button>
         </div>
         <p style="margin:4px 0;text-align:center;color:var(--abu)">Atau lebih cepat</p>
         <button class="tombol" style="padding:12px;background:#fff;color:#333;border:1px solid #cfdde6" onclick="masukGoogle()">Masuk dengan Google</button>
@@ -1033,7 +1035,7 @@ async function muatProfil(){
   }
 }
 async function daftarAkun(){
-  const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandiDaftar").value;
+  const email=document.getElementById("akEmailDaftar").value.trim(), sandi=document.getElementById("akSandiDaftar").value;
   if(!document.getElementById("akNama").value.trim()||!document.getElementById("akWa").value.trim()){
     document.getElementById("akPesan").textContent="Lengkapi nama dan nomor telepon/WhatsApp aktif untuk mendaftar. NIK dan alamat lengkap baru wajib saat menggalang dana."; return;
   }
@@ -1057,6 +1059,7 @@ async function simpanProfilLengkap(){
   segarkanAkun();
 }
 
+function cekSandiDaftar(){ const a=document.getElementById("akSandiDaftar").value,b=document.getElementById("akSandiUlang").value,t=document.getElementById("tombolDaftar"); const ok=a.length>=6&&a===b; t.disabled=!ok; t.style.opacity=ok?"1":".5"; }
 function tampilDaftar(){ document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); if(!e){document.getElementById("akPesan").textContent="Isi email dulu, lalu klik Lupa kata sandi.";return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); document.getElementById("akPesan").textContent=error?("Gagal: "+error.message):"Tautan atur ulang kata sandi dikirim ke email Anda."; }
 async function masukGoogle(){
