@@ -239,19 +239,19 @@ async function segarkanAkun(){
       +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Donasi tersalurkan</span></div></div>"
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Akun Saya</h3>"
       +"<div style='display:grid'>"
-      +menu("Donasi Saya","gulirKe('#kotakDonasiSaya')")
-      +menu("Galang Dana Saya","gulirKe('#kotakMilikSaya')")
-      +menu("Buat Pengajuan Galang Dana","gulirKe('#kotakFormulirPengajuan')")
-      +menu("Profil Publik Saya","gulirKe('#kotakProfilPublik')")
-      +menu("Pengaturan","gulirKe('#kotakPengaturan')")
+      +menu("Donasi Saya","gulirKe(\'#kotakDonasiSaya\')")
+      +menu("Galang Dana Saya","gulirKe(\'#kotakMilikSaya\')")
+      +menu("Buat Pengajuan Galang Dana","gulirKe(\'#kotakFormulirPengajuan\')")
+      +menu("Profil Publik Saya","gulirKe(\'#kotakProfilPublik\')")
+      +menu("Pengaturan","gulirKe(\'#kotakPengaturan\')")
       +"</div>"
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Seputar SAPA Sesama</h3>"
       +"<div style='display:grid'>"
-      +menu("Tentang Kami","tampilHalaman('tentang')")
-      +menu("Kontak Kami","bukaInfo('kontak')")
-      +menu("Syarat &amp; Ketentuan","bukaInfo('syarat')")
-      +menu("Kebijakan Privasi","bukaInfo('privasi')")
-      +menu("Tanya Jawab","bukaInfo('faq')")
+      +menu("Tentang Kami","tampilHalaman(\'tentang\')")
+      +menu("Kontak Kami","bukaInfo(\'kontak\')")
+      +menu("Syarat &amp; Ketentuan","bukaInfo(\'syarat\')")
+      +menu("Kebijakan Privasi","bukaInfo(\'privasi\')")
+      +menu("Tanya Jawab","bukaInfo(\'faq\')")
       +menu("Keluar","keluarAkun()","#c0392b")
       +"</div>";
     muatDonasiSaya();
