@@ -899,14 +899,14 @@ function bukaCampaign(id){
       ?`<div style="background:#eaf7f0;border:1px solid #bfe6d2;border-radius:14px;padding:14px 16px;margin:12px 0">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:15px;color:#146c43">${l.judul}</b><span style="background:#1faa6b;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap">SAPA Sesama</span></div>
         <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${l.tanggal||""} · Pemberitahuan penyaluran dana</div>
-        ${l.ringkas?`<p style="color:#23483a;font-size:14px;margin:8px 0 0;line-height:1.6">${l.ringkas}</p>`:""}
-        ${l.foto?`<img src="${l.foto}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:""}
+        ${l.ringkas?`<div style="color:#23483a;font-size:14px;margin:8px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):l.ringkas}</div>`:""}
+        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>`<img src="${f}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):""}
       </div>`
       :`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
         <div style="color:var(--abu);font-size:12.5px">${l.tanggal||""}${l.kategori?" · "+l.kategori:""}</div>
         <b style="font-size:15px">${l.judul}</b>
-        ${l.ringkas?`<p style="color:#3c4f5e;font-size:14px;margin:6px 0 0">${l.ringkas}</p>`:""}
-        ${l.foto?`<img src="${l.foto}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:""}
+        ${l.ringkas?`<div style="color:#3c4f5e;font-size:14px;margin:6px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):l.ringkas}</div>`:""}
+        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>`<img src="${f}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):""}
       </div>`).join("")+"</div>"
       :'<p style="color:var(--abu);font-size:14px;margin:6px 0 0">Belum ada kabar terbaru. Setiap pencairan dan perkembangan campaign akan dilaporkan di sini secara terbuka.</p>');
   document.getElementById("dKategori").textContent=c.kategori;
