@@ -254,19 +254,17 @@ async function muatMilikSaya(){
       <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
-        <label style="font-size:13px;font-weight:600">Pos tujuan (mengikuti jenis campaign)</label>
-        <select id="cairPos${i}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Nominal per pos yang diajukan (mengikuti jenis campaign)</label>
+        <div id="cairDaftarPos${i}" style="display:grid;gap:8px">
           ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
             const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
             const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
             const baku=kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
             const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
             return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
-              .map(nama=>`<option value="${nama}" ${nominal[nama]?"":"disabled"}>${nama} — rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</option>`).join("");
+              .map(nama=>`<div style="display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center"><span style="font-size:13.5px">${nama}<br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span><input type="number" min="0" value="0" data-pos="${nama}" ${nominal[nama]?"":"disabled"} style="padding:10px;border:1px solid #cfdde6;border-radius:9px"></div>`).join("");
           })()}
-        </select>
-        <label style="font-size:13px;font-weight:600">Nominal (Rp)</label>
-        <input id="cairNominal${i}" type="number" min="0" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        </div>
         <label style="font-size:13px;font-weight:600">Keperluan</label>
         <input id="cairKeperluan${i}" placeholder="Keperluan pencairan" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
         <button type="button" class="tombol tombol-merah" style="padding:12px" onclick="ajukanPencairanSaya(${i})">Ajukan Pencairan</button>
@@ -279,17 +277,19 @@ async function muatMilikSaya(){
 async function ajukanPencairanSaya(i){
   const c=campaignSaya[i]; if(!c) return;
   const pesan=document.getElementById("cairPesan"+i);
-  const nominal=Number(document.getElementById("cairNominal"+i).value||0);
+  const rincianPos=[...document.querySelectorAll("#cairDaftarPos"+i+" input[data-pos]")]
+    .map(el=>[el.dataset.pos,Number(el.value||0)]).filter(r=>r[1]>0);
+  const nominal=rincianPos.reduce((a,r)=>a+r[1],0);
   const keperluan=document.getElementById("cairKeperluan"+i).value.trim();
-  const pos=document.getElementById("cairPos"+i).value;
-  if(!nominal||nominal<=0){ pesan.textContent="Isi nominal pencairan dulu."; return; }
+  const pos=rincianPos.length===1?rincianPos[0][0]:rincianPos.map(r=>r[0]).join(", ");
+  if(!nominal||nominal<=0){ pesan.textContent="Isi nominal per pos yang diajukan dulu."; return; }
   if(!keperluan){ pesan.textContent="Isi keperluan pencairan dulu."; return; }
   const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
   const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
   if(nominal>sisa){ pesan.textContent="Nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(Math.max(0,sisa))+")."; return; }
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengajukan pencairan."; return; }
-  const {error}=await klienPublik().from("pencairan").insert({campaign_id:c.id,email:data.session.user.email,nominal:nominal,keperluan:keperluan,pos:pos,status:"menunggu"});
+  const {error}=await klienPublik().from("pencairan").insert({campaign_id:c.id,email:data.session.user.email,nominal:nominal,keperluan:keperluan,pos:pos,rincian_pos:rincianPos,status:"menunggu"});
   pesan.textContent=error?("Gagal mengajukan: "+error.message):"Pengajuan pencairan terkirim. Admin akan memeriksa dan menyetujui atau menolaknya; hasilnya tampil di sini dan di Kabar Terbaru campaign.";
   if(!error){ document.getElementById("cairNominal"+i).value=""; document.getElementById("cairKeperluan"+i).value=""; }
 }
