@@ -115,6 +115,14 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     });
 
     pasangVideo(setMap);
+    if(setMap.unggulan_segera_gambar){
+      const daftar=setMap.unggulan_segera_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      if(daftar.length){
+        window.gambarUnggulanSegera=daftar;
+        const g=document.getElementById("gambarUnggulanSegera");
+        if(g) g.src=daftar[0];
+      }
+    }
 
     // Banner dari database: gambar desain utuh, tanpa tombol di atas foto
     if (bnr.data && bnr.data.length) pasangBannerDB(bnr.data);
