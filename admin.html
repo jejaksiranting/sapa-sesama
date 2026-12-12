@@ -199,7 +199,8 @@
     <div id="tab-pengajuan" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Review Pengajuan</h3>
       <p style="font-size:13px;color:#5a7182">Terminal review semua pengajuan penggalangan dana, kecuali campaign SAPA Sesama. Campaign pengaju sudah aktif dan punya link sejak pendaftaran — admin mereview di sini, bisa mengedit isinya, lalu naikkan menjadi Terverifikasi atau Terverifikasi &amp; Dioptimasi, atau tarik bila bermasalah.</p>
-      <div id="listPengajuan" style="margin-top:12px">Memuat…</div></div>
+      <input id="cariPengajuan" placeholder="Cari nama penggalang dana, judul, atau link campaign…" oninput="gambarPengajuan()" style="width:100%;margin-top:12px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <div id="listPengajuan" style="margin-top:12px;max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
     </div>
     <div id="tab-pencairan" class="sembunyi">
       <div class="kartu">
@@ -1043,12 +1044,21 @@ async function hapusBanner(id){
 
 /* ---------- Donasi ---------- */
 
+let semuaPengajuan=[];
 async function muatPengajuan(){
   const el=document.getElementById("listPengajuan");
   const {data,error}=await sb.from("pengajuan").select("*").order("dibuat",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
-  if(!data.length){ el.innerHTML="Belum ada pengajuan menunggu review."; return; }
-  el.innerHTML=data.map(p=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
+  semuaPengajuan=data||[];
+  gambarPengajuan();
+}
+function gambarPengajuan(){
+  const el=document.getElementById("listPengajuan");
+  const kata=(document.getElementById("cariPengajuan").value||"").trim().toLowerCase();
+  let data=semuaPengajuan;
+  if(kata) data=data.filter(p=>((p.nama_pengaju||"")+" "+(p.judul||"")+" #"+(p.campaign_id||"")+" "+(p.email||"")).toLowerCase().includes(kata));
+  if(!data.length){ el.innerHTML=kata?"Tidak ditemukan. Coba kata kunci lain.":"Belum ada pengajuan menunggu review."; return; }
+  el.innerHTML=data.slice(0,20).map(p=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
     <b>${p.judul}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.nama_pengaju} · WA ${p.whatsapp} · ${p.kategori} · target Rp${Number(p.target).toLocaleString("id-ID")}</span>
     <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail pengajuan</summary>
