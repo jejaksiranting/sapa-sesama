@@ -1001,6 +1001,19 @@ async function muatProfil(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const {data:profil}=await klienPublik().from("profil_penggalang").select("*").eq("email",data.session.user.email).maybeSingle();
+  const lengkap=profil&&profil.nama&&profil.nik&&profil.alamat&&profil.whatsapp;
+  if(!lengkap){
+    document.getElementById("kotakFormulirPengajuan").style.display="none";
+    document.getElementById("kotakMilikSaya").style.display="none";
+    const m=document.getElementById("akunMasuk");
+    m.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>. Lengkapi data wajib berikut sebelum menggalang dana:"
+      +"<div style='display:grid;gap:10px;margin-top:10px'>"
+      +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<input id='lpNik' inputmode='numeric' maxlength='16' placeholder='NIK (hanya terlihat admin)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<input id='lpAlamat' placeholder='Alamat lengkap (hanya terlihat admin)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<button class='tombol tombol-merah' style='padding:12px' onclick='simpanProfilLengkap()'>Simpan & Lanjut Menggalang Dana</button></div>";
+  }
   if(profil){
     if(profil.nama) document.getElementById("pjNama").value=profil.nama;
     if(profil.whatsapp) document.getElementById("pjWa").value=profil.whatsapp;
@@ -1023,6 +1036,14 @@ async function masukAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
   const {error}=await klienPublik().auth.signInWithPassword({email,password:sandi});
   document.getElementById("akPesan").textContent=error?("Gagal masuk: "+error.message):"";
+  segarkanAkun();
+}
+async function simpanProfilLengkap(){
+  const nama=document.getElementById("lpNama").value.trim(),nik=document.getElementById("lpNik").value.trim(),
+        alamat=document.getElementById("lpAlamat").value.trim(),wa=document.getElementById("lpWa").value.trim();
+  if(!nama||!nik||!alamat||!wa){ alert("Lengkapi nama, NIK, alamat lengkap, dan nomor telepon/WhatsApp aktif."); return; }
+  const {data}=await klienPublik().auth.getSession();
+  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,nik,alamat,whatsapp:wa});
   segarkanAkun();
 }
 async function masukGoogle(){
