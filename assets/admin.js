@@ -189,7 +189,7 @@ async function tampilPanel(){
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
-  await muatCampaign(); await muatBeranda(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
+  await muatCampaign(); await terbitkanKabarBerakhirOtomatis(); await muatBeranda(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
 }
 
 async function muatBeranda(){
@@ -1054,6 +1054,17 @@ async function kabarOtomatisSapa(campaignId,peristiwa){
   await sb.from("reports").insert({judul:isi[0],kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
     ringkasan:isi[1],campaign_id:campaignId});
+}
+
+async function terbitkanKabarBerakhirOtomatis(){
+  const hariIni=new Date(); hariIni.setHours(0,0,0,0);
+  const lewat=(daftarCampaign||[]).filter(c=>c.status==="aktif"&&c.tanggal_berakhir&&new Date(c.tanggal_berakhir+"T00:00:00")<hariIni);
+  for(const c of lewat){
+    const {data:sudah}=await sb.from("reports").select("id").eq("campaign_id",c.id).eq("kategori","Laporan Penyaluran").ilike("judul","%Penggalangan Dana Berakhir%").limit(1);
+    await sb.from("campaigns").update({status:"selesai"}).eq("id",c.id);
+    if(!sudah||!sudah.length) await kabarOtomatisSapa(c.id,"berakhir");
+  }
+  if(lewat.length) await muatCampaign();
 }
 async function reviewPengajuan(id,tingkat){
   const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
