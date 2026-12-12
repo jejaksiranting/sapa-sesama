@@ -965,12 +965,12 @@ function unduhSlipPencairan(id){
   Penerima manfaat: ${c.nama_penerima||"-"}<br>Penggalang dana: ${c.penggalang||"-"}<br>
   Tanggal pencairan: ${tanggal.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}<br>
   Keperluan: ${(p.keperluan||"").replace(/</g,"&lt;")}</p>
-  <table><tr><th>Pos kebutuhan</th><th class="kanan">Rencana</th><th class="kanan">Dicairkan tahap ini</th></tr>
-  ${pos.map(nama=>`<tr><td><b>${nama}</b>${(subCair[nama]||[]).map((x,j)=>`<br><span style="padding-left:14px">${String.fromCharCode(97+j)}. ${String(x[0]).replace(/</g,"&lt;")} — ${rupiah(x[1])}</span>`).join("")}</td><td class="kanan">${rupiah(rencana[nama]||0)}</td><td class="kanan">${rupiah(cair[nama]||0)}</td></tr>`).join("")}
-  <tr><td><b>Total dicairkan tahap ini</b></td><td></td><td class="kanan"><b>${rupiah(p.nominal)}</b></td></tr>
-  <tr><td>Biaya admin bank untuk transfer</td><td></td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td></tr>
-  <tr><td>Sisa dana bersih sebelum tahap ini</td><td></td><td class="kanan">${rupiah(Math.max(0,sisaAwal))}</td></tr>
-  <tr><td><b>Sisa dana bersih sesudah tahap ini</b></td><td></td><td class="kanan"><b>${rupiah(Math.max(0,sisaAkhir))}</b></td></tr></table>
+  <table><tr><th>Pos kebutuhan</th><th class="kanan">Dicairkan tahap ini</th></tr>
+  ${pos.map(nama=>`<tr><td><b>${nama}</b>${(subCair[nama]||[]).map((x,j)=>`<br><span style="padding-left:14px">${String.fromCharCode(97+j)}. ${String(x[0]).replace(/</g,"&lt;")} — ${rupiah(x[1])}</span>`).join("")}</td><td class="kanan">${rupiah(cair[nama]||0)}</td></tr>`).join("")}
+  <tr><td><b>Total dicairkan tahap ini</b></td><td class="kanan"><b>${rupiah(p.nominal)}</b></td></tr>
+  <tr><td>Biaya admin bank untuk transfer</td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td></tr>
+  <tr><td>Sisa dana bersih sebelum tahap ini</td><td class="kanan">${rupiah(Math.max(0,sisaAwal))}</td></tr>
+  <tr><td><b>Sisa dana bersih sesudah tahap ini</b></td><td class="kanan"><b>${rupiah(Math.max(0,sisaAkhir))}</b></td></tr></table>
   <p style="font-size:12.5px;color:#5a7182">Slip ini sama dengan Realisasi Tahap ${nomor} yang diterbitkan di halaman campaign SAPA Sesama.</p>
   <div class="ttd"><div>Penggalang dana,<br><br><br><br>( ______________________ )</div><div>Admin keuangan SAPA Sesama,<br><br><br><br>( ______________________ )</div></div>
   <script>window.print()<\/script></body></html>`);
