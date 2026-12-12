@@ -926,7 +926,7 @@ async function simpanPengaturan(){
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
 async function muatPengguna(){
-  const {data,error}=await db.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
+  const {data,error}=await sb.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
   const el=document.getElementById("daftarPengguna");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
   el.innerHTML=data.length?data.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+"<br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Belum ada pengguna terdaftar.";
