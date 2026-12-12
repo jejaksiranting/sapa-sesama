@@ -59,10 +59,12 @@ function terapkanPeran(){
   if(!adaTampilan) document.getElementById("kelompokTampilan").style.display="none";
   if(!adaKerja&&adaTampilan) pindahKelompok("tampilan");
 }
+let daftarPeranCache=[];
 async function muatPeran(){
   const {data,error}=await sb.from("admin_peran").select("*").order("tingkat");
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
+  daftarPeranCache=data||[];
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Pengawas","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
   const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
@@ -74,6 +76,7 @@ async function muatPeran(){
         ${["pusat","campaign","keuangan","tampilan","kabar","sapa"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").includes(j)?"checked":""} onchange="ubahJobdesk('${a.email}','${j}',this.checked)"> ${NAMA_JOBDESK[j]}</label>`).join("")}
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin('${a.email}')">Edit Identitas</button>
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="ubahIdPekerja('${a.email}','${a.id_pekerja||""}')">ID Pekerja</button>
+        <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="aturUlangSandiStaf('${a.email}','${a.id_pekerja||""}','${(a.nama||"").replace(/'/g,"")}')">Atur Ulang Kata Sandi</button>
         <button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button>
       </div>
     </div>
@@ -118,6 +121,21 @@ async function ubahJobdesk(email,jobdesk,aktif){
   const {error}=await sb.from("admin_peran").update({jobdesk:daftar.join(","),peran}).eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
 }
+
+async function aturUlangSandiStaf(email,idPekerja,nama){
+  if(!await bolehUbah(email)) return;
+  if(!idPekerja){ pesan("peranPesan","Admin ini belum punya ID pekerja. Isi dulu lewat tombol ID Pekerja.",false); return; }
+  const sandi=prompt("Kata sandi baru untuk "+(nama||email)+" ("+idPekerja+"), minimal 6 karakter:");
+  if(sandi===null) return;
+  if(sandi.length<6){ pesan("peranPesan","Kata sandi minimal 6 karakter.",false); return; }
+  const {data,error}=await sb.functions.invoke("buat-akun-staf",{body:{email,id_pekerja:idPekerja,kata_sandi:sandi,nama:nama||null,atur_ulang:true,
+    jabatan:(daftarPeranCache.find(x=>x.email===email)||{}).jabatan||"Staf",
+    tingkat:(daftarPeranCache.find(x=>x.email===email)||{}).tingkat??4,
+    peran:(daftarPeranCache.find(x=>x.email===email)||{}).peran||"campaign",
+    jobdesk:(daftarPeranCache.find(x=>x.email===email)||{}).jobdesk||"campaign"}});
+  pesan("peranPesan",(error||data?.error)?("Gagal: "+(data?.error||error.message)):("Kata sandi "+idPekerja+" sudah diganti. Beri tahu staf kata sandi barunya."),!(error||data?.error));
+  muatPeran();
+}
 async function ubahIdPekerja(email,lama){
   if(!await bolehUbah(email)) return;
   const baru=prompt("ID pekerja untuk "+email+" (kosongkan untuk menghapus):",lama||"");
@@ -141,13 +159,22 @@ async function simpanPeran(){
   const daftar=Array.from(document.querySelectorAll(".jobdeskBaru:checked")).map(x=>x.value);
   if(!daftar.length) return pesan("peranPesan","Centang minimal satu jobdesk.",false);
   const peran=daftar.includes("pusat")?"pusat":daftar[0]; const jabatan=document.getElementById("peranJabatan").value;
-  if(!email) return pesan("peranPesan","Isi email admin dulu.",false);
+  const idPekerja=document.getElementById("peranIdPekerja").value.trim().toUpperCase();
+  const sandi=document.getElementById("peranSandi").value;
+  if(!email&&!idPekerja) return pesan("peranPesan","Isi email admin atau ID pekerja dulu.",false);
+  if(!email&&sandi.length<6) return pesan("peranPesan","Untuk akun staf tanpa email, buatkan kata sandi awal minimal 6 karakter.",false);
   const tingkat=TINGKAT_JABATAN[jabatan]??4;
   const saya=await tingkatSaya();
   const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
   if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
   if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
-  const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat,id_pekerja:(document.getElementById("peranIdPekerja").value.trim().toUpperCase()||null)});
+  if(sandi){
+    const {data,error}=await sb.functions.invoke("buat-akun-staf",{body:{email:email||null,id_pekerja:idPekerja,kata_sandi:sandi,nama:document.getElementById("peranNama").value.trim(),jabatan,tingkat,peran,jobdesk:daftar.join(",")}});
+    if(error||data?.error) return pesan("peranPesan","Gagal: "+(data?.error||error.message),false);
+    pesan("peranPesan","Akun staf "+idPekerja+" tersimpan. Ia masuk panel ini dengan ID pekerja "+idPekerja+" dan kata sandi yang asep buatkan, lalu bisa mengubah kata sandinya sendiri.");
+    document.getElementById("peranSandi").value=""; muatPeran(); return;
+  }
+  const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat,id_pekerja:(idPekerja||null),nama:document.getElementById("peranNama").value.trim()||null});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
@@ -1381,251 +1408,3 @@ async function tolakPencairan(id){
 }
 
 let DONASI_SEMUA = [];
-async function muatDonasi(){
-  const { data, error } = await sb.from("donations").select("*, campaigns(judul,slug,nama_penerima,alamat_penerima,wilayah_tampil)").order("id", { ascending:false }).limit(1000);
-  if (error) return;
-  DONASI_SEMUA = data || [];
-  const sel = document.getElementById("saringDonasiCampaign");
-  const terpilih = sel.value;
-  const perCampaign = {};
-  daftarCampaign.forEach(c=>{ perCampaign[c.id] = c.judul + (c.slug ? "  ·  #"+c.slug : ""); });
-  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id && !perCampaign[d.campaign_id]) perCampaign[d.campaign_id] = (d.campaigns?.judul || ("Campaign "+d.campaign_id)) + (d.campaigns?.slug ? "  ·  #"+d.campaigns.slug : ""); });
-  sel.innerHTML = '<option value="">Semua campaign</option>' + Object.entries(perCampaign)
-    .sort((a,b)=>a[1].localeCompare(b[1]))
-    .map(([id,judul])=>`<option value="${id}">${judul}</option>`).join("");
-  sel.value = terpilih;
-  gambarDonasi();
-}
-function donasiTersaring(){
-  const id = document.getElementById("saringDonasiCampaign").value;
-  const kata = (document.getElementById("cariDonasi").value||"").trim().toLowerCase();
-  let data = id ? DONASI_SEMUA.filter(d=>String(d.campaign_id)===id) : DONASI_SEMUA;
-  if(kata) data = data.filter(d=>(((d.nama_tampil||"")+" "+((d.campaigns&&d.campaigns.judul)||"")+" #"+((d.campaigns&&d.campaigns.slug)||"")+" "+(d.order_id||"")).toLowerCase().includes(kata)));
-  return data;
-}
-function potonganMidtrans(d){
-  if (d.status!=="sukses") return 0;
-  const j = Number(d.jumlah||0), m = String(d.metode||"").toLowerCase();
-  if (m.includes("qris")) return Math.round(j*0.007);
-  if (m.includes("gopay")||m.includes("ovo")||m.includes("dana")||m.includes("shopeepay")||m.includes("linkaja")) return Math.round(j*0.02);
-  if (m.includes("bank_transfer")||m.includes("echannel")||m.includes("permata")||m.includes("bca")||m.includes("bni")||m.includes("bri")||m.includes("mandiri")||m.includes("cimb")) return 4000;
-  if (m.includes("credit_card")||m.includes("kartu")) return Math.round(j*0.029)+2000;
-  if (m.includes("cstore")||m.includes("indomaret")||m.includes("alfamart")) return 5000;
-  return 0;
-}
-function gambarDonasi(){
-  const data = donasiTersaring();
-  const sukses = data.filter(d=>d.status==="sukses");
-  const total = sukses.reduce((a,d)=>a+Number(d.jumlah||0),0);
-  const potongan = sukses.reduce((a,d)=>a+potonganMidtrans(d),0);
-  document.getElementById("ringkasDonasi").textContent =
-    sukses.length + " donasi sukses · kotor " + rupiah(total) + " · potongan " + rupiah(potongan) + " · bersih " + rupiah(total-potongan) + (data.length>sukses.length ? " · " + (data.length-sukses.length) + " belum sukses" : "");
-  document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Campaign</th><th>Jumlah</th><th>Potongan</th><th>Bersih</th><th>Status</th><th>Metode</th><th></th></tr>${
-    data.map(d=>{ const p=potonganMidtrans(d); return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td>${d.campaigns?.judul||"—"}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${d.status}</td><td>${d.metode||"—"}</td><td>${d.status==="pending"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${d.id})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${d.id})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat.";
-}
-async function cekStatusDonasi(id){
-  const d = DONASI_SEMUA.find(x=>x.id===id);
-  if (!d) return;
-  const { data, error } = await sb.functions.invoke("midtrans-status", { body:{ order_id:d.order_id } });
-  if (error || !data || data.error) { alert("Belum bisa memeriksa status ke Midtrans. Coba lagi nanti."); return; }
-  if (data.status==="sukses") alert("Donasi ini SUKSES di Midtrans dan sudah tercatat masuk.");
-  else if (data.status==="kedaluwarsa") alert("Donasi ini KEDALUWARSA di Midtrans (tidak dibayar sampai batas waktu). Statusnya sudah diperbarui.");
-  else if (data.status==="gagal") alert("Donasi ini GAGAL/dibatalkan di Midtrans. Statusnya sudah diperbarui.");
-  else alert("Donasi ini masih MENUNGGU pembayaran di Midtrans.");
-  await muatDonasi(); await muatCampaign();
-}
-async function tandaiGagalDonasi(id){
-  if (!confirm("Tandai donasi pending ini sebagai gagal? Hanya lakukan bila sudah dipastikan tidak dibayar.")) return;
-  const { error } = await sb.from("donations").update({status:"gagal"}).eq("id",id).eq("status","pending");
-  if (error) { alert("Gagal mengubah status: "+error.message); return; }
-  await muatDonasi();
-}
-function unduhDonasiCSV(){
-  const data = donasiTersaring();
-  const baris = [["Waktu","Nama Tampil","Campaign","Jumlah Kotor","Potongan Pembayaran","Donasi Bersih","Status","Metode","Doa / Pesan","Order ID"]];
-  data.forEach(d=>{ const p=potonganMidtrans(d); baris.push([new Date(d.dibuat_pada).toLocaleString("id-ID"), d.nama_tampil||"", d.campaigns?.judul||"", d.jumlah, p, d.status==="sukses"?d.jumlah-p:"", d.status, d.metode||"", d.pesan||"", d.order_id||""]); });
-  const csv = baris.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"}));
-  a.download = "donasi-sapa-sesama.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-function cetakDonasi(){
-  const data = donasiTersaring();
-  const sukses = data.filter(d=>d.status==="sukses");
-  const total = sukses.reduce((a,d)=>a+Number(d.jumlah||0),0);
-  const potongan = sukses.reduce((a,d)=>a+potonganMidtrans(d),0);
-  const judulCampaign = data.length && document.getElementById("saringDonasiCampaign").value
-    ? (data[0].campaigns?.judul || "") : "Semua Campaign";
-  const w = window.open("", "_blank");
-  w.document.write(`<html><head><title>Data Donasi — SAPA Sesama</title><style>
-    body{font-family:Arial,sans-serif;color:#14303f;padding:28px}
-    h1{font-size:19px;margin:0 0 4px} p{margin:2px 0;color:#3c4f5e;font-size:13px}
-    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12.5px}
-    th,td{border:1px solid #cfe0ea;padding:7px 9px;text-align:left}
-    th{background:#eef6fa} td.angka,th.angka{text-align:right}
-    tfoot td{font-weight:bold;background:#eef6fa}
-    </style></head><body>
-    <h1>Data Donasi SAPA Sesama</h1>
-    <p><b>Campaign:</b> ${judulCampaign}</p>
-    ${data.length && data[0].campaigns?.slug ? `<p><b>Link campaign:</b> jejaksiranting.github.io/sapa-sesama/#${data[0].campaigns.slug}</p>` : ""}
-    ${data.length && data[0].campaigns?.nama_penerima ? `<p><b>Penerima manfaat:</b> ${data[0].campaigns.nama_penerima}</p>` : ""}
-    ${data.length && (data[0].campaigns?.alamat_penerima || data[0].campaigns?.wilayah_tampil) ? `<p><b>Alamat:</b> ${data[0].campaigns.alamat_penerima || data[0].campaigns.wilayah_tampil}</p>` : ""}
-    <p>Dicetak ${new Date().toLocaleString("id-ID")} · ${sukses.length} donasi sukses</p>
-    <table><tr><th>No</th><th>Waktu</th><th>Nama Tampil</th><th class="angka">Jumlah</th><th class="angka">Potongan</th><th class="angka">Bersih</th><th>Status</th><th>Metode</th></tr>
-    ${data.map((d,i)=>{ const p=potonganMidtrans(d); return `<tr><td>${i+1}</td><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td class="angka">${rupiah(d.jumlah)}</td><td class="angka">${p?rupiah(p):"—"}</td><td class="angka">${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${d.status}</td><td>${d.metode||"—"}</td></tr>`; }).join("")}
-    <tfoot><tr><td colspan="3">Total donasi sukses</td><td class="angka">${rupiah(total)}</td><td class="angka">${rupiah(potongan)}</td><td class="angka">${rupiah(total-potongan)}</td><td colspan="2"></td></tr></tfoot>
-    </table></body></html>`);
-  w.document.close();
-  w.focus();
-  w.print();
-}
-
-/* ---------- Laporan ---------- */
-let semuaKabar=[];
-function pilihCampaignKabar(){
-  const kata=document.getElementById("lCampaignCari").value.trim().toLowerCase();
-  const wadah=document.getElementById("ringkasCampaignKabar");
-  if(!kata){ document.getElementById("lCampaign").value=""; wadah.innerHTML="Kabar umum, tidak terkait campaign."; return; }
-  const c=daftarCampaign.find(x=>(((x.nama_penerima||"")+" — "+x.judul+" #"+(x.slug||x.id)).toLowerCase()===kata))
-       || daftarCampaign.find(x=>((x.nama_penerima||"")+" "+x.judul+" #"+(x.slug||x.id)).toLowerCase().includes(kata));
-  if(!c){ document.getElementById("lCampaign").value=""; wadah.innerHTML="Campaign belum ditemukan, lanjutkan mengetik."; return; }
-  document.getElementById("lCampaign").value=c.id;
-  wadah.innerHTML="<b>"+c.judul+"</b> · Penggalang: "+(c.penggalang||"-")+" · Terkumpul "+rupiah(c.terkumpul||0)+" · Dicairkan "+rupiah(c.dicairkan||0);
-}
-function formatKabar(jenis){
-  document.getElementById("lIsi").focus();
-  document.execCommand(jenis==="**"?"bold":"italic");
-}
-function sisipFotoKabar(){ document.getElementById("lFotoSisipFile").click(); }
-async function unggahFotoKabar(){
-  const status=document.getElementById("lFotoSisipStatus");
-  status.textContent="Mengunggah...";
-  try{
-    const url=await unggahFoto("lFotoSisipFile");
-    if(!url){ status.textContent="Pilih foto dulu."; return; }
-    const ed=document.getElementById("lIsi"); ed.focus();
-    document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
-    status.textContent="Foto tersisip.";
-  }catch(e){ status.textContent=e.message; }
-  document.getElementById("lFotoSisipFile").value="";
-}
-function isiKabarKeTeks(){
-  const N=String.fromCharCode(10);
-  const klon=document.getElementById("lIsi").cloneNode(true);
-  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));
-  klon.querySelectorAll("b,strong").forEach(el=>el.replaceWith(document.createTextNode("**"+el.textContent+"**")));
-  klon.querySelectorAll("i,em").forEach(el=>el.replaceWith(document.createTextNode("*"+el.textContent+"*")));
-  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode(N)));
-  klon.querySelectorAll("p,div").forEach(el=>el.appendChild(document.createTextNode(N)));
-  return klon.textContent.replace(/\n{3,}/g,N+N).trim();
-}
-function teksKeIsiKabar(teks){
-  const ed=document.getElementById("lIsi");
-  ed.innerHTML=(teks||"").replace(/</g,"&lt;")
-    .replace(/\[\[foto:([^\]]+)\]\]/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
-    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*]+)\*/g,"<i>$1</i>")
-    .split(/\n{2,}/).map(p=>"<p>"+p.replace(/\n/g,"<br>")+"</p>").join("");
-}
-function resetFormKabar(){
-  ["lId","lCampaign","lCampaignCari","lJudul","lKategoriLainnya"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("lKategori").value="Penyaluran Bantuan";
-  document.getElementById("lKategoriLainnya").style.display="none";
-  document.getElementById("lTanggal").value=new Date().toISOString().slice(0,10);
-  document.getElementById("lIsi").innerHTML="";
-  document.getElementById("lFotoFile").value="";
-  document.getElementById("lFotoLama").innerHTML="";
-  document.getElementById("ringkasCampaignKabar").innerHTML="Kabar umum, tidak terkait campaign.";
-  document.getElementById("btnSimpanKabar").textContent="Terbitkan Kabar Terbaru";
-  document.getElementById("btnBatalKabar").style.display="none";
-  document.getElementById("lJudul").disabled=false;
-  document.getElementById("lIsi").contentEditable="true";
-}
-async function muatLaporan(){
-  const { data, error } = await sb.from("reports").select("*").order("id", { ascending:false });
-  if (error) return;
-  semuaKabar=data||[];
-  if(!document.getElementById("lTanggal").value) document.getElementById("lTanggal").value=new Date().toISOString().slice(0,10);
-  gambarDaftarKabar();
-}
-function gambarDaftarKabar(){
-  const kata=(document.getElementById("cariKabar").value||"").trim().toLowerCase();
-  const jenis=document.getElementById("saringJenisKabar").value;
-  let data=semuaKabar;
-  if(jenis) data=data.filter(r=>(r.kategori||"")===jenis);
-  if(kata) data=data.filter(r=>{
-    const c=daftarCampaign.find(x=>x.id===r.campaign_id);
-    return ((r.judul||"")+" "+(c?c.judul+" "+(c.nama_penerima||""):"")).toLowerCase().includes(kata);
-  });
-  document.getElementById("listLaporan").innerHTML=data.length?data.slice(0,30).map(r=>{
-    const c=daftarCampaign.find(x=>x.id===r.campaign_id);
-    const otomatis=r.kategori==="Laporan Penyaluran";
-    return `<div style="display:flex;gap:12px;border:1px solid ${otomatis?"#bfe6d2":"#dbe7ee"};background:${otomatis?"#eaf7f0":"#fff"};border-radius:12px;padding:12px;margin-bottom:10px">
-      ${r.foto?`<img class="thumb" src="${r.foto}" style="width:72px;height:54px;object-fit:cover;border-radius:8px">`:""}
-      <div style="flex:1"><b>${r.judul}</b> ${otomatis?'<span style="background:#1faa6b;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">SAPA Sesama</span>':""}<br>
-      <small style="color:#5a7182">${otomatis?"Pemberitahuan otomatis":(r.kategori||"")} · ${r.tanggal||""}${c?" · "+c.judul:" · Umum"}</small></div>
-      <div style="display:flex;gap:6px;align-items:flex-start">
-        <button class="btn btn-abu btn-kecil" onclick="editKabar(${r.id})">${otomatis?"Tambah Foto":"Edit"}</button>
-        <button class="btn btn-merah btn-kecil" onclick="hapusLaporan(${r.id})">Hapus</button>
-      </div></div>`;
-  }).join(""):"Belum ada kabar terbaru.";
-}
-function editKabar(id){
-  const r=semuaKabar.find(x=>x.id===id); if(!r) return;
-  const otomatis=r.kategori==="Laporan Penyaluran";
-  resetFormKabar();
-  document.getElementById("lId").value=r.id;
-  const c=daftarCampaign.find(x=>x.id===r.campaign_id);
-  if(c){ document.getElementById("lCampaignCari").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); pilihCampaignKabar(); }
-  const baku=["Penyaluran Bantuan","Perkembangan Penerima Manfaat","Kegiatan Program","Pengumuman"];
-  if(baku.includes(r.kategori)) document.getElementById("lKategori").value=r.kategori;
-  else if(!otomatis){ document.getElementById("lKategori").value="Lainnya"; const lain=document.getElementById("lKategoriLainnya"); lain.style.display=""; lain.value=r.kategori||""; }
-  document.getElementById("lJudul").value=r.judul||"";
-  teksKeIsiKabar(r.ringkasan||"");
-  if(r.foto) document.getElementById("lFotoLama").innerHTML="Foto dokumentasi saat ini: "+r.foto.split("\n").length+" foto. Unggah baru untuk menggantinya.";
-  document.getElementById("btnSimpanKabar").textContent=otomatis?"Simpan Foto":"Simpan Perubahan";
-  document.getElementById("btnBatalKabar").style.display="";
-  if(otomatis){ document.getElementById("lJudul").disabled=true; document.getElementById("lIsi").contentEditable="false"; }
-  document.getElementById("lCampaignCari").scrollIntoView({behavior:"smooth",block:"start"});
-}
-async function simpanLaporan(){
-  try{
-    const id=document.getElementById("lId").value;
-    const lama=id?semuaKabar.find(x=>x.id===Number(id)):null;
-    const otomatis=lama&&lama.kategori==="Laporan Penyaluran";
-    const berkas=Array.from(document.getElementById("lFotoFile").files||[]);
-    let foto=lama?lama.foto:null;
-    if(berkas.length){
-      const urls=[];
-      for(const f of berkas){
-        const m=await mampatkanFoto(f);
-        const nama=Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+m.name.replace(/[^a-zA-Z0-9.]+/g,"-");
-        const { error }=await sb.storage.from("media").upload(nama,m,{upsert:true});
-        if(error) throw new Error("Unggah foto gagal: "+error.message);
-        urls.push(sb.storage.from("media").getPublicUrl(nama).data.publicUrl);
-      }
-      foto=urls.join("\n");
-    }
-    const tgl=document.getElementById("lTanggal").value;
-    const tanggal=tgl?new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
-    const jenis=document.getElementById("lKategori").value;
-    const data=otomatis?{foto}:{
-      judul:document.getElementById("lJudul").value.trim(),
-      kategori:jenis==="Lainnya"?(document.getElementById("lKategoriLainnya").value.trim()||"Lainnya"):jenis,
-      tanggal, ringkasan:isiKabarKeTeks(), foto,
-      campaign_id:document.getElementById("lCampaign").value||null
-    };
-    if(!otomatis&&!data.judul){ pesan("panelPesan","Judul kabar terbaru belum diisi.",false); return; }
-    const { error }=id?await sb.from("reports").update(data).eq("id",id):await sb.from("reports").insert(data);
-    if(error) throw new Error(error.message);
-    pesan("panelPesan",id?"Kabar terbaru tersimpan.":"Kabar terbaru diterbitkan.");
-    resetFormKabar(); muatLaporan();
-  }catch(e){ pesan("panelPesan", e.message, false); }
-}
-async function hapusLaporan(id){
-  if (!confirm("Hapus kabar terbaru ini?")) return;
-  await sb.from("reports").delete().eq("id", id); muatLaporan();
-}
-
-/* ---------- Pengaturan ---------- */
