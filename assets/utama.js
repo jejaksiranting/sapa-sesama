@@ -62,7 +62,7 @@ const rp = n => "Rp" + n.toLocaleString("id-ID");
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
-const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi"};
+const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi",laporan:"laporan"};
 let riwayatHalaman=[];
 function tampilHalaman(nama,lewatKembali){
   const aktif=document.querySelector(".halaman.tampil");
@@ -1316,7 +1316,7 @@ const LAPORAN=[
   ringkas:"Dukungan para donatur diserahkan dan didokumentasikan bersama keluarga Wahyu sebagai bentuk pertanggungjawaban SAPA kepada para donatur."}
 ];
 function renderLaporan(){
-  document.getElementById("jalurLaporan").innerHTML=LAPORAN.map(l=>`
+  const isi=LAPORAN.map(l=>`
    <article class="laporan-kartu" onclick="bukaCampaign(${l.campaign})">
      <div class="lap-foto" style="background-image:url('${l.foto}')"><span class="lap-tgl">${l.tanggal}</span></div>
      <div class="lap-isi">
@@ -1326,6 +1326,10 @@ function renderLaporan(){
        <span class="lap-link">Lihat Campaign &rarr;</span>
      </div>
    </article>`).join("");
+  ["jalurLaporan","jalurLaporanHalaman"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.innerHTML=isi;
+  });
 }
 
 renderKategori();
