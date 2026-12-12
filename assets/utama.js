@@ -1328,8 +1328,25 @@ function renderLaporan(){
    </article>`).join("");
   ["jalurLaporan","jalurLaporanHalaman"].forEach(id=>{
     const el=document.getElementById(id);
-    if(el) el.innerHTML=isi;
+    if(el){ el.innerHTML=isi; geserOtomatisLaporan(el); }
   });
+}
+function geserOtomatisLaporan(el){
+  if(el.dataset.geserOtomatis) return;
+  el.dataset.geserOtomatis="1";
+  let ditahan=false;
+  ["pointerdown","touchstart","mouseenter"].forEach(ev=>el.addEventListener(ev,()=>{ditahan=true;},{passive:true}));
+  ["pointerup","touchend","mouseleave"].forEach(ev=>el.addEventListener(ev,()=>{ditahan=false;},{passive:true}));
+  setInterval(()=>{
+    if(ditahan||!el.isConnected) return;
+    const kartu=el.querySelector(".laporan-kartu");
+    if(!kartu) return;
+    const langkah=kartu.offsetWidth+16;
+    const maks=el.scrollWidth-el.clientWidth;
+    if(maks<=0) return;
+    if(el.scrollLeft>=maks-4) el.scrollTo({left:0,behavior:"smooth"});
+    else el.scrollBy({left:langkah,behavior:"smooth"});
+  },3000);
 }
 
 renderKategori();
