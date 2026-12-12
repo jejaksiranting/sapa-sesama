@@ -895,7 +895,14 @@ function bukaCampaign(id){
   document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>'+c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):"";
   const kabar=(typeof LAPORAN!=="undefined"?LAPORAN:[]).filter(l=>Number(l.campaign)===Number(c.id));
   document.getElementById("jumlahKabar").textContent=kabar.length?"("+kabar.length+")":""; pindahTabDetail("cerita"); document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru</h2>'
-    +(kabar.length?'<div style="max-height:900px;overflow-y:auto;padding-right:4px">'+kabar.map(l=>`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
+    +(kabar.length?'<div style="max-height:900px;overflow-y:auto;padding-right:4px">'+kabar.map(l=>l.kategori==="Laporan Penyaluran"
+      ?`<div style="background:#eaf7f0;border:1px solid #bfe6d2;border-radius:14px;padding:14px 16px;margin:12px 0">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:15px;color:#146c43">${l.judul}</b><span style="background:#1faa6b;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap">SAPA Sesama</span></div>
+        <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${l.tanggal||""} · Pemberitahuan penyaluran dana</div>
+        ${l.ringkas?`<p style="color:#23483a;font-size:14px;margin:8px 0 0;line-height:1.6">${l.ringkas}</p>`:""}
+        ${l.foto?`<img src="${l.foto}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:""}
+      </div>`
+      :`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
         <div style="color:var(--abu);font-size:12.5px">${l.tanggal||""}${l.kategori?" · "+l.kategori:""}</div>
         <b style="font-size:15px">${l.judul}</b>
         ${l.ringkas?`<p style="color:#3c4f5e;font-size:14px;margin:6px 0 0">${l.ringkas}</p>`:""}
