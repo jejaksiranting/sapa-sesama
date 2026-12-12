@@ -115,6 +115,10 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     });
 
     pasangVideo(setMap);
+    if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
+      window.batasUnggulan=Number(setMap.unggulan_batas)||0;
+      if(typeof renderSlider==="function") renderSlider();
+    }
     if(setMap.unggulan_segera_gambar){
       const daftar=setMap.unggulan_segera_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       if(daftar.length){
