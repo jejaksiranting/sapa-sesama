@@ -1559,7 +1559,7 @@ if(bannerSlides.length>1){
   setInterval(()=>keBanner((bi+1)%bannerSlides.length),2000);
 }
 function menuKategori(k){
-  if(location.hash.includes('ajukan')||location.hash.includes('access_token')){ bukaAjukan(); } else tampilHalaman('beranda');
+  tampilHalaman('beranda');
   pilihKategori(k);
   gulirKe('#daftar-campaign');
 }
@@ -1607,6 +1607,7 @@ if(paramCampaign) bukaCampaign(Number(paramCampaign));
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
 <script src="assets/tahap2.js"></script>
-<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script>
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1">if(location.hash.includes('ajukan')||location.hash.includes('access_token')) bukaAjukan();
+</script>
 </body>
 </html>
