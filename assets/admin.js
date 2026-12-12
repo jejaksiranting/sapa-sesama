@@ -1060,9 +1060,10 @@ async function catatPencairanManual(){
   const {error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"admin.sapasesama@gmail.com",nominal,keperluan,pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer,status:"disetujui"});
   if(error){ alert("Gagal: "+error.message); return; }
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
-  await sb.from("reports").insert({judul:"Penyaluran dana: "+keperluan,kategori:"Laporan Penyaluran",
+  const tglCair=(tanggalCair?new Date(tanggalCair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  await sb.from("reports").insert({judul:"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
-    ringkasan:"Dana sebesar "+rupiah(nominal)+" telah dicairkan untuk: "+keperluan+". Dokumentasi penyaluran menyusul diterbitkan di sini.",
+    ringkasan:"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada "+tglCair+". Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!",
     campaign_id:campaignId});
   alert("Pencairan tercatat dan realisasi tahapnya terbit di halaman campaign.");
   await muatCampaign(); await muatPencairan(); await muatLaporan();
@@ -1186,9 +1187,10 @@ async function setujuiPencairan(id){
   if(p.nominal+(p.admin_bank_transfer||0)>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+"). Pencairan tidak bisa disetujui."); return; }
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+p.nominal+(p.admin_bank_transfer||0)}).eq("id",p.campaign_id);
   await sb.from("pencairan").update({status:"disetujui",tanggal_cair:p.tanggal_cair||new Date().toISOString().slice(0,10)}).eq("id",id);
-  await sb.from("reports").insert({judul:"Penyaluran dana: "+p.keperluan,kategori:"Laporan Penyaluran",
+  const tglCair=(p.tanggal_cair?new Date(p.tanggal_cair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  await sb.from("reports").insert({judul:"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
-    ringkasan:"Dana sebesar "+rupiah(p.nominal)+" telah dicairkan untuk: "+p.keperluan+". Dokumentasi penyaluran menyusul diterbitkan di sini.",
+    ringkasan:"Halo Sahabat SAPA 😊 Bantuanmu untuk campaign ini sudah tersalurkan ke Rek penerima manfaat pada "+tglCair+". Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!",
     campaign_id:p.campaign_id});
   alert("Pencairan disetujui, dana tercatat dicairkan, dan laporan penyaluran diterbitkan di halaman campaign.");
   await muatCampaign(); await muatPencairan(); await muatLaporan();
