@@ -181,6 +181,7 @@ if (SNAP_AKTIF) {
           nama: sembunyiEl?.checked ? (document.getElementById("dNamaSamaran")?.value || "Hamba Allah") : (namaEl?.value || ""),
           sembunyikan_nama: false,
           pesan: document.getElementById("dPesan")?.value || "",
+          email: await (async()=>{ try{ const {data}=await window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY).auth.getSession(); return data.session?data.session.user.email:null; }catch(e){ return null; } })(),
         }),
       });
       const hasil = await r.json();
