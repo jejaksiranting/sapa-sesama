@@ -34,7 +34,7 @@
 </head>
 <body>
 <header><b>Pusat Kendali SAPA Sesama</b>
-  <span id="menuKelompok" class="sembunyi" style="display:flex;gap:8px;flex-wrap:wrap;margin-left:36px">
+  <span id="menuKelompok" class="sembunyi" style="display:none;gap:8px;flex-wrap:wrap;margin-left:36px">
     <button id="kelompokKerja" onclick="pindahKelompok('kerja')" style="background:#fff;color:#0a5a84;border:0;padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pekerjaan Campaign &amp; Dana</button>
     <button id="kelompokSapa" onclick="pindahKelompok('sapa')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Program SAPA Sesama</button>
     <button id="kelompokTampilan" onclick="pindahKelompok('tampilan')" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);padding:8px 16px;border-radius:99px;font-weight:700;cursor:pointer">Pengaturan Tampilan Website</button>
@@ -436,7 +436,7 @@ async function tampilPanel(){
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if(window.peranAdmin==="pusat") document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if(window.peranAdmin==="pusat") document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
