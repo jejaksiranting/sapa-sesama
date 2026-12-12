@@ -831,7 +831,7 @@ async function simpanCampaign(){
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
     if (hasil.error) throw new Error(hasil.error.message);
-    pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(); muatCampaign();
+    pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(true); muatCampaign();
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
 function salinPenggalang(){
@@ -905,8 +905,8 @@ async function hapusCampaign(id){
   if (error) return pesan("panelPesan", error.message, false);
   pesan("panelPesan", "Campaign dihapus."); muatCampaign();
 }
-function resetFormCampaign(){
-  if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
+function resetFormCampaign(tanpaTanya){
+  if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
   ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
