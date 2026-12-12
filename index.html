@@ -980,7 +980,12 @@ async function segarkanAkun(){
   document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
   document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
-    muatProfil(); masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b> &nbsp;<a href='#' onclick='event.preventDefault();keluarAkun()'>Keluar</a>";
+    muatProfil(); masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>"
+      +"<div style='display:grid;gap:0;margin-top:12px'>"
+      +"<a href='#' onclick='event.preventDefault();gulirKe(\'#kotakMilikSaya\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Galang Dana Saya &rsaquo;</a>"
+      +"<a href='#' onclick='event.preventDefault();gulirKe(\'#kotakFormulirPengajuan\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Buat Pengajuan Galang Dana &rsaquo;</a>"
+      +"<a href='#' onclick='event.preventDefault();tampilHalaman(\'tentang\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Tentang SAPA Sesama &rsaquo;</a>"
+      +"<a href='#' onclick='event.preventDefault();keluarAkun()' style='padding:14px 4px;color:#c0392b;text-decoration:none;font-weight:600'>Keluar &rsaquo;</a></div>";
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
 }
 async function bukaAjukan(){
