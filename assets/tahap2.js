@@ -170,8 +170,12 @@ if (SNAP_AKTIF) {
       });
       const hasil = await r.json();
       if (!hasil.token) throw new Error(hasil.error || "Gagal membuat transaksi");
+      const idDonasi = campaignAktif.id;
       window.snap.pay(hasil.token, {
-        onSuccess: ()=>{ alert("Terima kasih! Donasi Anda berhasil. Angka terkumpul akan terbarui otomatis."); },
+        onSuccess: ()=>{
+          alert("Terima kasih! Donasi Anda berhasil.");
+          setTimeout(()=>location.reload(), 2500);
+        },
         onPending: ()=>{ alert("Pembayaran menunggu penyelesaian. Selesaikan sesuai petunjuk Midtrans ya."); },
         onError:   ()=>{ alert("Pembayaran gagal. Silakan coba lagi."); },
       });
