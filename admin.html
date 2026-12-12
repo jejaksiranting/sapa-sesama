@@ -1081,8 +1081,25 @@ function gambarDonasi(){
   const potongan = sukses.reduce((a,d)=>a+potonganMidtrans(d),0);
   document.getElementById("ringkasDonasi").textContent =
     sukses.length + " donasi sukses · kotor " + rupiah(total) + " · potongan " + rupiah(potongan) + " · bersih " + rupiah(total-potongan) + (data.length>sukses.length ? " · " + (data.length-sukses.length) + " belum sukses" : "");
-  document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Campaign</th><th>Jumlah</th><th>Potongan</th><th>Bersih</th><th>Status</th><th>Metode</th></tr>${
-    data.map(d=>{ const p=potonganMidtrans(d); return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td>${d.campaigns?.judul||"—"}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${d.status}</td><td>${d.metode||"—"}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat.";
+  document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Campaign</th><th>Jumlah</th><th>Potongan</th><th>Bersih</th><th>Status</th><th>Metode</th><th></th></tr>${
+    data.map(d=>{ const p=potonganMidtrans(d); return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td>${d.campaigns?.judul||"—"}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${d.status}</td><td>${d.metode||"—"}</td><td>${d.status==="pending"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${d.id})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${d.id})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat.";
+}
+async function cekStatusDonasi(id){
+  const d = DONASI_SEMUA.find(x=>x.id===id);
+  if (!d) return;
+  const { data, error } = await sb.functions.invoke("midtrans-status", { body:{ order_id:d.order_id } });
+  if (error || !data || data.error) { alert("Belum bisa memeriksa status ke Midtrans. Coba lagi nanti."); return; }
+  if (data.status==="sukses") alert("Donasi ini SUKSES di Midtrans dan sudah tercatat masuk.");
+  else if (data.status==="kedaluwarsa") alert("Donasi ini KEDALUWARSA di Midtrans (tidak dibayar sampai batas waktu). Statusnya sudah diperbarui.");
+  else if (data.status==="gagal") alert("Donasi ini GAGAL/dibatalkan di Midtrans. Statusnya sudah diperbarui.");
+  else alert("Donasi ini masih MENUNGGU pembayaran di Midtrans.");
+  await muatDonasi(); await muatCampaign();
+}
+async function tandaiGagalDonasi(id){
+  if (!confirm("Tandai donasi pending ini sebagai gagal? Hanya lakukan bila sudah dipastikan tidak dibayar.")) return;
+  const { error } = await sb.from("donations").update({status:"gagal"}).eq("id",id).eq("status","pending");
+  if (error) { alert("Gagal mengubah status: "+error.message); return; }
+  await muatDonasi();
 }
 function unduhDonasiCSV(){
   const data = donasiTersaring();
