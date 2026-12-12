@@ -96,6 +96,14 @@
       </div>
       <div class="kartu">
         <h3 style="margin-bottom:10px">Kelola Campaign</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-kecil" onclick="saringKelola('semua')">Semua</button>
+        <button class="btn btn-kecil" onclick="saringKelola('prioritas')">Program Prioritas</button>
+        <button class="btn btn-kecil" onclick="saringKelola('optimasi')">Terverifikasi &amp; Optimasi</button>
+        <button class="btn btn-kecil" onclick="saringKelola('publik')">Pengajuan Publik</button>
+        <button class="btn btn-kecil" onclick="saringKelola('yayasan')">Campaign Yayasan</button>
+        <button class="btn btn-kecil" onclick="saringKelola('sapa-sesama')">Program SAPA Sesama</button>
+        </div>
         <input id="cariKelola" placeholder="Cari campaign untuk dikelola…" oninput="gambarKelola()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-bottom:12px">
         <div id="listKelola" style="max-height:640px;overflow-y:auto;padding-right:6px">Memuat…</div>
       </div>
@@ -528,10 +536,17 @@ async function muatBeranda(){
   tandai("pencairan",pencairan.count||0,"Pencairan");
   gambarKelola();
 }
+let saringanKelola="semua";
+function saringKelola(jenis){ saringanKelola=jenis; gambarKelola(); }
 function gambarKelola(){
   const kata=(document.getElementById("cariKelola")?.value||"").trim().toLowerCase();
   let daftar=daftarCampaign;
-  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori).toLowerCase().includes(kata));
+  if(saringanKelola==="prioritas") daftar=daftar.filter(c=>c.prioritas);
+  if(saringanKelola==="optimasi") daftar=daftar.filter(c=>c.terverifikasi);
+  if(saringanKelola==="publik") daftar=daftar.filter(c=>c.email_pengaju && c.penggalang!=="SAPA Tasikmalaya" && c.penggalang!=="SAPA Sesama");
+  if(saringanKelola==="yayasan") daftar=daftar.filter(c=>c.penggalang==="SAPA Tasikmalaya");
+  if(saringanKelola==="sapa-sesama") daftar=daftar.filter(c=>c.penggalang==="SAPA Sesama");
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.penggalang||"")).toLowerCase().includes(kata));
   document.getElementById("listKelola").innerHTML=daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
