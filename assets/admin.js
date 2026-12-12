@@ -885,15 +885,17 @@ function dataLaporanPencairan(){
   const yayasan=c.kunci_yayasan!=null?c.kunci_yayasan:Math.round(bersih*0.10);
   const platform=c.kunci_platform!=null?c.kunci_platform:Math.round(bersih*0.05);
   const boleh=bersih-yayasan-platform;
-  const dicairkan=tahap.reduce((a,p)=>a+(p.nominal||0),0);
+  const dicairkan=tahap.reduce((a,p)=>a+(p.nominal||0)+(p.admin_bank_transfer||0),0);
   return {c,tahap,terkumpul,iklan,adminBank,bersih,yayasan,platform,boleh,dicairkan,sisa:boleh-dicairkan};
 }
 function unduhLaporanPencairan(){
   const d=dataLaporanPencairan(); if(!d){ alert("Pilih campaign dulu."); return; }
   const c=d.c, slug=c.slug||c.id;
   let sisa=d.boleh;
-  const barisTahap=d.tahap.map((p,i)=>{ sisa-=p.nominal||0;
-    return `<tr><td>${i+1}</td><td>${p.dibuat?new Date(p.dibuat).toLocaleDateString("id-ID"):"-"}</td><td>${p.pos||"-"}</td><td>${(p.keperluan||"").replace(/</g,"&lt;")}</td><td class="kanan">${rupiah(p.nominal)}</td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td><td class="kanan">${rupiah(sisa)}</td></tr>`; }).join("");
+  const barisTahap=d.tahap.map((p,i)=>{ sisa-=(p.nominal||0)+(p.admin_bank_transfer||0);
+    const tanggal=p.tanggal_cair||p.dibuat;
+    const rincian=(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>"<b>"+r[0]+"</b>: "+rupiah(r[1])+(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+String(s[0]).replace(/</g,"&lt;")+": "+rupiah(s[1])).join("")).join("<br>");
+    return `<tr><td>${i+1}</td><td>${tanggal?new Date(tanggal).toLocaleDateString("id-ID"):"-"}</td><td>${rincian||p.pos||"-"}</td><td>${(p.keperluan||"").replace(/</g,"&lt;")}</td><td class="kanan">${rupiah(p.nominal)}</td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td><td class="kanan">${rupiah(sisa)}</td></tr>`; }).join("");
   const w=window.open("","_blank");
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan-Pencairan-${slug}</title>
   <style>body{font-family:Arial,sans-serif;margin:32px;color:#17303f}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px;color:#0a5a84}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfe0ea;padding:7px 9px;font-size:13.5px;text-align:left;vertical-align:top}.kanan{text-align:right}</style></head><body>
@@ -929,8 +931,13 @@ function unduhLaporanPencairanCSV(){
   ["Operasional Yayasan (maks 10%)",d.yayasan],["Platform SAPA Sesama (5%)",d.platform],["Sisa dana bersih yang boleh dicairkan",d.boleh],
   ["Total sudah dicairkan",d.dicairkan],["Sisa belum dicairkan",d.sisa],[],
   ["Tahap","Tanggal","Pos tujuan","Keperluan","Nominal","Admin bank transfer","Sisa setelah tahap"]];
-  d.tahap.forEach((p,i)=>{ sisa-=p.nominal||0;
-    baris.push([i+1,p.dibuat?new Date(p.dibuat).toLocaleDateString("id-ID"):"",p.pos||"",p.keperluan||"",p.nominal||0,p.admin_bank_transfer||0,sisa]); });
+  d.tahap.forEach((p,i)=>{ sisa-=(p.nominal||0)+(p.admin_bank_transfer||0);
+    const tanggal=p.tanggal_cair||p.dibuat;
+    baris.push([i+1,tanggal?new Date(tanggal).toLocaleDateString("id-ID"):"",p.pos||"",p.keperluan||"",p.nominal||0,p.admin_bank_transfer||0,sisa]);
+    (Array.isArray(p.rincian_pos)?p.rincian_pos:[]).forEach(r=>{
+      baris.push(["","","  "+r[0],"",r[1]||0,"",""]);
+      (r[2]||[]).forEach(s=>baris.push(["","","    "+s[0],"",s[1]||0,"",""]));
+    }); });
   const isi="\ufeff"+baris.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([isi],{type:"text/csv;charset=utf-8"}));
@@ -987,13 +994,17 @@ function gambarPencairan(){
       <span>Link campaign: jejaksiranting.github.io/sapa-sesama/#${c?(c.slug||c.id):p.campaign_id}<br>
       Penerima manfaat: ${(c&&c.nama_penerima)||"-"} · Penggalang: ${(c&&c.penggalang)||"-"}<br>
       Terkumpul: ${c?rupiah(c.terkumpul):"-"} · Sudah dicairkan: ${c?rupiah(c.dicairkan||0):"-"} · Sisa dana bersih: <b>${rupiah(Math.max(0,sisa))}</b></span>
-      <label>Pos tujuan<select id="editCairPos${p.id}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px">
-        ${["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"].map(x=>`<option ${p.pos===x?"selected":""}>${x}</option>`).join("")}
-      </select></label>
-      <label>Nominal (Rp)<input id="editCairNominal${p.id}" type="number" min="0" value="${p.nominal}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
+      ${p.status==="menunggu"&&window.peranAdmin==="pusat"?`
+      <span><b>Nominal per pos</b> (mengikuti jenis campaign; sub rincian dapat diganti namanya sesuai kwitansi)</span>
+      <div id="editCairDaftarPos${p.id}" style="display:grid;gap:8px">${gambarPosEditCair(p,c)}</div>
+      <span>Total nominal: <b id="editCairTotal${p.id}">${rupiah(p.nominal)}</b></span>
       <label>Keperluan<input id="editCairKeperluan${p.id}" value="${(p.keperluan||"").replace(/"/g,"&quot;")}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
-      <label>Biaya admin bank transfer (Rp)<input id="editCairAdmin${p.id}" type="number" min="0" value="${p.admin_bank_transfer||0}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
-      <button type="button" class="btn" onclick="simpanEditPencairan(${p.id})">Edit &amp; Simpan Pengajuan</button>
+      <label>Tanggal pencairan<input id="editCairTanggal${p.id}" type="date" value="${p.tanggal_cair||""}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
+      <label>Biaya admin bank transfer (Rp)<input id="editCairAdmin${p.id}" type="number" min="0" value="${p.admin_bank_transfer||0}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>`
+      :`<span>Pos tujuan: <b>${p.pos||"-"}</b> · Nominal: <b>${rupiah(p.nominal)}</b>${p.tanggal_cair?" · Tanggal pencairan: "+new Date(p.tanggal_cair).toLocaleDateString("id-ID"):""}${p.admin_bank_transfer?" · Admin bank transfer: "+rupiah(p.admin_bank_transfer):""}</span>
+      ${(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>`<span><b>${r[0]}</b>: ${rupiah(r[1])}${(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+String(s[0]).replace(/</g,"&lt;")+": "+rupiah(s[1])).join("")}</span>`).join("")}
+      ${p.status==="menunggu"?"<span style='color:#5a7182'>Isi pengajuan hanya dapat diubah admin kontrol penuh. Admin bidang dapat menyetujui, menolak, atau memberi info kekurangan.</span>":""}` }
+      ${p.status==="menunggu"&&window.peranAdmin==="pusat"?`<button type="button" class="btn" onclick="simpanEditPencairan(${p.id})">Edit &amp; Simpan Pengajuan</button>`:""}
     </div></details>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
     ${p.status==="menunggu"?`<button class="btn" onclick="setujuiPencairan(${p.id})">Setujui & Cairkan</button>
@@ -1002,8 +1013,46 @@ function gambarPencairan(){
     </div>
   </div>`;}).join("");
 }
+function gambarPosEditCair(p,c){
+  if(!c) return "";
+  const nominal={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  const terisi={}; (Array.isArray(p.rincian_pos)?p.rincian_pos:[]).forEach(r=>{ terisi[r[0]]=r[2]||[]; });
+  if(!Object.keys(terisi).length&&p.pos&&nominal[p.pos]) terisi[p.pos]=[["",p.nominal||0]];
+  return posUntukCampaign(c).map(nama=>{
+    const sub=terisi[nama]&&terisi[nama].length?terisi[nama]:(nominal[nama]?[["",0]]:[]);
+    return `<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
+      <span style="font-size:14px"><b>${nama}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
+      <div data-edit-sub-pos="${nama}" style="display:grid;gap:6px;margin-top:8px">${sub.map(s=>`<div style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" value="${String(s[0]||"").replace(/"/g,"&quot;")}" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="${Number(s[1])||0}" oninput="hitungTotalEditCair(${p.id})" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${p.id})">Hapus</button></div>`).join("")}</div>
+      ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubEditCair(this,${p.id})">+ Tambah Sub Rincian</button>`:""}
+    </div>`;
+  }).join("");
+}
+function tambahSubEditCair(tombol,id){
+  const wadah=tombol.previousElementSibling; if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center";
+  baris.innerHTML=`<input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input type="number" min="0" value="0" oninput="hitungTotalEditCair(${id})" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${id})">Hapus</button>`;
+  wadah.appendChild(baris); baris.querySelector("input").focus();
+}
+function bacaPosEditCair(id){
+  return [...document.querySelectorAll("#editCairDaftarPos"+id+" [data-edit-sub-pos]")].map(wadah=>{
+    const sub=[...wadah.children].map(baris=>{
+      const isi=baris.querySelectorAll("input");
+      return [isi[0].value.trim(),Number(isi[1].value||0)];
+    }).filter(r=>r[1]>0);
+    return [wadah.dataset.editSubPos,sub.reduce((x,r)=>x+r[1],0),sub];
+  }).filter(r=>r[1]>0);
+}
+function hitungTotalEditCair(id){
+  const total=bacaPosEditCair(id).reduce((x,r)=>x+r[1],0);
+  const el=document.getElementById("editCairTotal"+id); if(el) el.textContent=rupiah(total);
+  return total;
+}
 async function simpanEditPencairan(id){
-  const nominal=Number(document.getElementById("editCairNominal"+id).value||0);
+  const rincianPos=bacaPosEditCair(id);
+  const nominal=rincianPos.reduce((x,r)=>x+r[1],0);
   const lama=semuaPencairan.find(p=>p.id===id);
   if(lama && nominal!==lama.nominal){
     const c=daftarCampaign.find(x=>x.id===lama.campaign_id);
@@ -1018,11 +1067,12 @@ async function simpanEditPencairan(id){
     }
   }
   const keperluan=document.getElementById("editCairKeperluan"+id).value.trim();
-  const pos=document.getElementById("editCairPos"+id).value;
+  const pos=rincianPos.length===1?rincianPos[0][0]:rincianPos.map(r=>r[0]).join(", ");
   const adminTransfer=Number(document.getElementById("editCairAdmin"+id).value||0);
+  const tanggalCair=document.getElementById("editCairTanggal"+id).value||null;
   if(!nominal||nominal<=0){ alert("Nominal harus lebih dari Rp0."); return; }
   if(!keperluan){ alert("Keperluan wajib diisi."); return; }
-  const {error}=await sb.from("pencairan").update({nominal:nominal,keperluan:keperluan,pos:pos,admin_bank_transfer:adminTransfer}).eq("id",id);
+  const {error}=await sb.from("pencairan").update({nominal:nominal,keperluan:keperluan,pos:pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer}).eq("id",id);
   if(error){ alert("Gagal menyimpan: "+error.message); return; }
   alert("Perubahan pengajuan pencairan tersimpan.");
   await muatPencairan();
@@ -1032,9 +1082,9 @@ async function setujuiPencairan(id){
   const c=daftarCampaign.find(x=>x.id===p.campaign_id);
   const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
   const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
-  if(p.nominal>sisa){ alert("Nominal melebihi sisa dana bersih ("+rupiah(sisa)+"). Pencairan tidak bisa disetujui."); return; }
-  await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+p.nominal}).eq("id",p.campaign_id);
-  await sb.from("pencairan").update({status:"disetujui"}).eq("id",id);
+  if(p.nominal+(p.admin_bank_transfer||0)>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+"). Pencairan tidak bisa disetujui."); return; }
+  await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+p.nominal+(p.admin_bank_transfer||0)}).eq("id",p.campaign_id);
+  await sb.from("pencairan").update({status:"disetujui",tanggal_cair:p.tanggal_cair||new Date().toISOString().slice(0,10)}).eq("id",id);
   await sb.from("reports").insert({judul:"Penyaluran dana: "+p.keperluan,kategori:"Laporan Penyaluran",
     tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
     ringkasan:"Dana sebesar "+rupiah(p.nominal)+" telah dicairkan untuk: "+p.keperluan+". Dokumentasi penyaluran menyusul diterbitkan di sini.",
