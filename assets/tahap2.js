@@ -69,7 +69,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       .subscribe();
     renderKategori(); renderCampaign(); renderDaftar();
     renderSlider(); renderLaporan(); renderProgram();
-    const pc=new URLSearchParams(location.search).get("campaign");
+    const pc=new URLSearchParams(location.search).get("galang dana");
     if(pc) bukaCampaign(Number(pc));
 
     // Statistik nyata: hilangkan label "(contoh)" & pakai dana tersalurkan dari database
@@ -81,7 +81,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const koreksi=(id,kunci,format)=>{ const el=document.getElementById(id);
       if(el&&setMap[kunci]) el.textContent=format(setMap[kunci]); };
     koreksi("stat-terkumpul","stat_terkumpul_manual",v=>rp(Number(v||0)));
-    koreksi("stat-campaign","stat_campaign_manual",v=>v);
+    koreksi("stat-galang dana","stat_campaign_manual",v=>v);
     koreksi("stat-donatur","stat_donatur_manual",v=>v+"+");
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
@@ -180,7 +180,7 @@ function pasangBannerDB(daftar){
   }
 }
 
-/* ===== Donasi Snap per-campaign (diaktifkan pada langkah pembayaran) =====
+/* ===== Donasi Snap per-galang dana (diaktifkan pada langkah pembayaran) =====
    Menggantikan kirimDonasi bawaan HANYA bila SNAP_AKTIF = true.
    Butuh: Edge Functions midtrans-create & midtrans-notify terpasang,
    secret MIDTRANS_SERVER_KEY terisi, dan Snap.js dimuat di index.html. */
@@ -301,7 +301,7 @@ function geserTahap(i){
 
 function renderCerita(teks){
   return (teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
-    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
+    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi galang dana" loading="lazy" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>')
     .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:14px 0 4px">$1</span>')
     .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
