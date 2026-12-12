@@ -226,6 +226,10 @@ async function segarkanAkun(){
   document.getElementById("kotakDonasiSaya").style.display=data.session?"grid":"none";
   document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
   document.getElementById("kotakSedekahRutin").style.display=data.session?"grid":"none";
+  const menuMasuk=document.getElementById("menuMasuk");
+  const tombolDaftar=document.getElementById("tombolDaftar");
+  if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
+  if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
     muatProfil(); muatMilikSaya();
     const emailSaya=data.session.user.email;
@@ -580,6 +584,12 @@ async function simpanCampaignSaya(i){
   const {error}=await klienPublik().from("campaigns").update({judul:judul,slug:slug,target:target,cerita:cerita}).eq("id",c.id);
   pesan.textContent=error?("Gagal menyimpan: "+error.message):"Perubahan tersimpan.";
   if(!error){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; }
+}
+async function bukaDaftar(){
+  await bukaAjukan();
+  const {data}=await klienPublik().auth.getSession();
+  if(data.session){ bukaBagianAkun("kotakFormulirPengajuan"); return; }
+  tampilDaftar();
 }
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
@@ -1134,10 +1144,10 @@ let acaraPasang = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   acaraPasang = e;
-  document.getElementById("tombolPasang").classList.remove("sembunyi");
+  const tp=document.getElementById("tombolPasang"); if(tp) tp.classList.remove("sembunyi");
 });
 window.addEventListener("appinstalled", () => {
-  document.getElementById("tombolPasang").classList.add("sembunyi");
+  const tp=document.getElementById("tombolPasang"); if(tp) tp.classList.add("sembunyi");
   const p = document.getElementById("petunjukPasang");
   p.textContent = "Aplikasi SAPA Sesama berhasil dipasang. Cek ikonnya di layar utama HP Anda.";
   p.classList.remove("sembunyi");
