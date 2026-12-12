@@ -133,7 +133,9 @@ async function aturUlangSandiStaf(email,idPekerja,nama){
     tingkat:(daftarPeranCache.find(x=>x.email===email)||{}).tingkat??4,
     peran:(daftarPeranCache.find(x=>x.email===email)||{}).peran||"campaign",
     jobdesk:(daftarPeranCache.find(x=>x.email===email)||{}).jobdesk||"campaign"}});
-  pesan("peranPesan",(error||data?.error)?("Gagal: "+(data?.error||error.message)):("Kata sandi "+idPekerja+" sudah diganti. Beri tahu staf kata sandi barunya."),!(error||data?.error));
+  let sebab=data?.error||"";
+  if(!sebab&&error?.context){ try{ sebab=(await error.context.json())?.error||""; }catch(e){} }
+  pesan("peranPesan",(error||data?.error)?("Gagal: "+(sebab||error.message)):("Kata sandi "+idPekerja+" sudah diganti. Beri tahu staf kata sandi barunya."),!(error||data?.error));
   muatPeran();
 }
 async function ubahIdPekerja(email,lama){
@@ -170,7 +172,11 @@ async function simpanPeran(){
   if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
   if(sandi){
     const {data,error}=await sb.functions.invoke("buat-akun-staf",{body:{email:email||null,id_pekerja:idPekerja,kata_sandi:sandi,nama:document.getElementById("peranNama").value.trim(),jabatan,tingkat,peran,jobdesk:daftar.join(",")}});
-    if(error||data?.error) return pesan("peranPesan","Gagal: "+(data?.error||error.message),false);
+    if(error||data?.error){
+      let sebab=data?.error||"";
+      if(!sebab&&error?.context){ try{ sebab=(await error.context.json())?.error||""; }catch(e){} }
+      return pesan("peranPesan","Gagal: "+(sebab||error.message),false);
+    }
     pesan("peranPesan","Akun staf "+idPekerja+" tersimpan. Ia masuk panel ini dengan ID pekerja "+idPekerja+" dan kata sandi yang asep buatkan, lalu bisa mengubah kata sandinya sendiri.");
     document.getElementById("peranSandi").value=""; muatPeran(); return;
   }
