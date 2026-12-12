@@ -379,6 +379,12 @@ async function keluar(){ await sb.auth.signOut(); location.reload(); }
 document.getElementById("btnKeluar").onclick = keluar;
 
 async function tampilPanel(){
+  const {data:sesi}=await sb.auth.getSession();
+  if(!sesi.session||sesi.session.user.email!=="admin.sapasesama@gmail.com"){
+    await sb.auth.signOut();
+    pesan("loginPesan","Panel ini hanya untuk Admin Platform SAPA Sesama. Penggalang dana masuk melalui menu Akun di website.",false);
+    return;
+  }
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
   document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("menuKelompok").classList.remove("sembunyi");
@@ -760,7 +766,7 @@ async function catatPencairanManual(){
   const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
   const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
   if(nominal+adminTransfer>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+")."); return; }
-  const {error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"cs.sahabatamal@gmail.com",nominal,keperluan,pos,admin_bank_transfer:adminTransfer,status:"disetujui"});
+  const {error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"admin.sapasesama@gmail.com",nominal,keperluan,pos,admin_bank_transfer:adminTransfer,status:"disetujui"});
   if(error){ alert("Gagal: "+error.message); return; }
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
   await sb.from("reports").insert({judul:"Penyaluran dana: "+keperluan,kategori:"Laporan Penyaluran",
