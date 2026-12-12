@@ -842,19 +842,7 @@ const CAMPAIGNS = [
  {id:10, judul:"Perjuangan Aulia Belum Selesai: Bantu Lanjutkan Pengobatan & Kemoterapi Berkala", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:0, sisaHari:365, warna:"linear-gradient(120deg,#7b2ff7,#14aec2)", foto:"assets/aulia.jpg", cerita:"Cerita campaign.", donatur:[]},
  {id:11, judul:"22 Tahun Perjuangan Ibu Irpa untuk Rehan: Bantu Pengobatan & Perawatannya", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:30000000, terkumpul:0, sisaHari:90, warna:"linear-gradient(120deg,#33566b,#0aa6bd)", foto:"assets/rehan.jpg", galeri:["assets/rehan-2.jpg","assets/rehan-3.jpg"], cerita:"Cerita campaign.", donatur:[]},
  {id:12, judul:"Bantu Putri Berobat: Operasi Bayi 8 Bulan dengan Pembesaran Kepala", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:230000000, terkumpul:0, sisaHari:180, warna:"linear-gradient(120deg,#c2185b,#e07b00)", foto:"assets/putri.jpg", cerita:"Cerita campaign.", donatur:[]},
- /* Campaign contoh di bawah ini adalah contoh tampilan — ganti dengan campaign asli dari pengurus */
- {id:1, judul:"Bantu Biaya Pengobatan Warga Sukaratu", kategori:"Kesehatan", penggalang:"Yayasan SAPA", target:25000000, terkumpul:13750000, sisaHari:21, darurat:true, warna:"linear-gradient(120deg,#0e9bd8,#14aec2)",
-  donatur:[["Hamba Allah",100000,"Semoga lekas sembuh."],["Keluarga Besar RST",250000,"Dari kita untuk sesama."],["Ibu R",50000,"Titip doa terbaik."]]},
- {id:2, judul:"Santunan & Perlengkapan Sekolah Anak Yatim", kategori:"Anak & Yatim", penggalang:"Relawan SAPA Tasikmalaya", target:15000000, terkumpul:9250000, sisaHari:14, warna:"linear-gradient(120deg,#f68b1e,#ff7a45)",
-  donatur:[["Pak Haji A",500000,"Untuk anak-anak hebat."],["Hamba Allah",75000,"Semoga bermanfaat."]]},
- {id:3, judul:"Siaga Bencana: Paket Logistik untuk Korban Banjir & Longsor", kategori:"Bencana & Kemanusiaan", penggalang:"Yayasan SAPA", target:50000000, terkumpul:18900000, sisaHari:30, darurat:true, warna:"linear-gradient(120deg,#0a5a84,#1faa6b)",
-  donatur:[["Komunitas Tasik Peduli",1000000,"Siaga untuk sesama."],["Hamba Allah",200000,"Semoga tidak ada bencana, tapi kita siap."]]},
- {id:4, judul:"Beasiswa & Bimbingan Belajar Anak Dhuafa", kategori:"Pendidikan", penggalang:"Yayasan SAPA", target:30000000, terkumpul:8400000, sisaHari:45, warna:"linear-gradient(120deg,#7b2ff7,#14aec2)",
-  donatur:[["Alumni Peduli",300000,"Pendidikan adalah jalan perubahan."],["Hamba Allah",50000,"Untuk masa depan mereka."]]},
- {id:5, judul:"Modal Usaha & Pelatihan UMKM Ibu-Ibu Tawangbanteng", kategori:"Ekonomi & UMKM", penggalang:"Bidang Ekonomi SAPA", target:20000000, terkumpul:5600000, sisaHari:38, warna:"linear-gradient(120deg,#f7971e,#ffd200)",
-  donatur:[["Ibu-Ibu PKK",150000,"Perempuan berdaya, keluarga sejahtera."]]},
- {id:6, judul:"Renovasi Sarana Air Bersih & Sanitasi Mushola", kategori:"Infrastruktur", penggalang:"Yayasan SAPA", target:18000000, terkumpul:11700000, sisaHari:12, warna:"linear-gradient(120deg,#11998e,#38ef7d)",
-  donatur:[["Jamaah Mushola",250000,"Amal jariyah untuk semua."],["Hamba Allah",100000,"Semoga berkah."]]}
+
 ];
 
 const PROGRAM = [
@@ -1409,7 +1397,7 @@ function bukaCampaign(id){
   const td=document.getElementById("tombolDonasiUtama");
   if(c.statusCampaign==="selesai"){ td.textContent="Campaign Berakhir"; td.disabled=true; td.style.opacity=".55"; td.style.cursor="not-allowed"; }
   else { td.textContent="Donasi Sekarang"; td.disabled=false; td.style.opacity=""; td.style.cursor=""; }
-  document.getElementById("dCerita").innerHTML=c.cerita.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi campaign" loading="lazy" style="width:100%;border-radius:12px;margin:14px 0;display:block">').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>');
+  document.getElementById("dCerita").innerHTML=renderCerita(c.cerita);
   const dsc=document.getElementById("dDisclaimer");
   if(c.penggalang!=="SAPA Sesama"){ dsc.innerHTML='<div style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:13px;color:#3c4f5e">'+(c.terverifikasi||c.penggalang==="SAPA Tasikmalaya"?
     '<b>Terverifikasi Yayasan SAPA.</b> Campaign ini telah terverifikasi oleh Yayasan SAPA dan sedang dalam tahap optimasi penggalangan. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh Yayasan SAPA.':
