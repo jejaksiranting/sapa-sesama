@@ -685,7 +685,10 @@ footer li{margin-bottom:6px}
       <input id="pjWilayah" placeholder="Wilayah yang ditampilkan, mis. Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <input id="pjHubungan" placeholder="Hubungan penggalang dengan penerima (keluarga/tetangga/relawan/dll)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <input id="pjKategoriLainnya" placeholder="Kategori lainnya — tulis bidangnya bila tidak ada di daftar kategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjJudul" maxlength="80" placeholder="Judul campaign (maksimal 80 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="pjJudul" maxlength="80" placeholder="Judul campaign (maksimal 80 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" oninput="isiLinkOtomatis()">
+      <label style="font-size:13px;font-weight:600">Link campaign kamu</label>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">jejaksiranting.github.io/sapa-sesama/#</span><input id="pjSlug" placeholder="peduli-wahyu" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfdde6;border-radius:10px" oninput="this.dataset.manual=1;this.value=rapikanSlug(this.value)"></div>
+      <small style="color:#6b7f8d">Bagian belakang link bebas kamu tentukan, otomatis huruf kecil tanpa spasi.</small>
       <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
       <select id="pjJenis" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="gambarRincianPengajuan()">
         <option value="pribadi">Saya pengaju pribadi/personal</option>
@@ -1139,6 +1142,8 @@ function hitungRincianPengajuan(){
     :"Isi rincian kebutuhan di atas — harapan capaian terhitung otomatis.";
   return {rincian,kebutuhan,pendamping,total,yayasan,platform};
 }
+function rapikanSlug(v){ return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,60); }
+function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dataset.manual) s.value=rapikanSlug(document.getElementById("pjJudul").value); }
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
@@ -1186,7 +1191,9 @@ async function kirimPengajuan(){
       }
     }
   }
-  const slug=isi.judul.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)+"-"+Date.now().toString(36);
+  let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
+  const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
+  if(cekSlug) slug=slug+"-"+Date.now().toString(36);
   const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
   if(errC){ pesan.textContent="Gagal menerbitkan: "+errC.message; return; }
   isi.campaign_id=baru.id;
