@@ -490,7 +490,7 @@ function isiPilihanCampaign(){
   const dl=document.getElementById("daftarPcCampaign");
   if(dl) dl.innerHTML=daftarCampaign.map(c=>`<option value="${(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)}"></option>`).join("");
   const opsi = `<option value="">— tidak terkait —</option>` + daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
-  document.getElementById("bCampaign").innerHTML = opsi;
+  document.getElementById("bDaftarCampaign").innerHTML = daftarCampaign.map(c=>`<option value="${c.judul.replace(/"/g,"&quot;")} · #${c.slug||c.id} · ${c.penggalang||""}"></option>`).join("");
   const dlK=document.getElementById("daftarLCampaign");
   if(dlK) dlK.innerHTML=daftarCampaign.map(c=>`<option value="${(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)}"></option>`).join("");
 }
@@ -968,8 +968,19 @@ function resetFormCampaign(tanpaTanya){
 async function muatBanner(){
   const { data, error } = await sb.from("banners").select("*, campaigns(judul)").order("urutan");
   if (error) return;
+  const maks=(data||[]).reduce((m,b)=>Math.max(m,b.urutan||0),0);
+  document.getElementById("bDaftarUrutan").innerHTML=Array.from({length:maks+3},(_,i)=>`<option value="${i}"></option>`).join("");
+  document.getElementById("bUrutan").value=maks+1;
   document.getElementById("listBanner").innerHTML = (data&&data.length) ? `<table><tr><th>Gambar</th><th>Tujuan Klik</th><th>Urutan</th><th>Aktif</th><th></th></tr>${
     data.map(b=>`<tr><td><img class="thumb" style="width:120px;height:56px" src="${b.foto}"></td><td>${b.campaigns?.judul||"—"}</td><td>${b.urutan}</td><td>${b.aktif?"Ya":"Tidak"}</td><td><button class="btn btn-merah btn-kecil" onclick="hapusBanner(${b.id})">Hapus</button></td></tr>`).join("")}</table>` : "Belum ada banner. Selama kosong, beranda menampilkan banner bawaan (Wahyu).";
+}
+
+function pilihBannerCampaign(){
+  const teks=document.getElementById("bCariCampaign").value.trim().toLowerCase();
+  const c=daftarCampaign.find(x=>teks===((x.judul+" · #"+(x.slug||x.id)+" · "+(x.penggalang||"")).toLowerCase()))
+    || daftarCampaign.find(x=>teks && (x.judul+" #"+(x.slug||"")+" "+(x.penggalang||"")).toLowerCase().includes(teks));
+  document.getElementById("bCampaign").value=c?c.id:"";
+  document.getElementById("bCampaignTerpilih").textContent=c?("Terkait: "+c.judul+" · #"+(c.slug||c.id)+" · "+(c.penggalang||"")):"Belum terkait campaign.";
 }
 async function simpanBanner(){
   try{
