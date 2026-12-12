@@ -430,7 +430,9 @@
 <section id="tab-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Founder sampai Pengawas yang melihat bagian ini. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
-<div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
+<div class="grid2" style="margin-top:14px"><div><label>Email admin (boleh kosong bila memakai ID pekerja)</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
+<div><label>Nama staf</label><input id="peranNama" placeholder="Nama lengkap staf"></div>
+<div><label>Kata sandi awal staf (minimal 6 karakter)</label><input id="peranSandi" type="text" placeholder="Buatkan kata sandi untuk staf"></div>
 <div><label>ID pekerja (untuk masuk tanpa email)</label><input id="peranIdPekerja" placeholder="mis. SAPA-001"></div>
 <div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Pengawas</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
 <label style="margin-top:12px">Jobdesk — bisa dicentang beberapa</label>
@@ -465,7 +467,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=264"></script>
-<script src="assets/admin-atur.js?v=264"></script>
+<script src="assets/admin.js?v=265"></script>
+<script src="assets/admin-atur.js?v=265"></script>
 </body>
 </html>
