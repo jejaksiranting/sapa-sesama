@@ -147,7 +147,7 @@ function renderCampaign(filterTeks=""){
         <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
         <div class="bar"><i style="width:${persen}%"></i></div>
         <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-        <div class="angka"><span>${c.donatur.length} Donatur</span><span>${c.sisaHari} hari lagi</span></div>
+        <div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)}</span></div>
       </div></article>`;
   };
   grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
@@ -656,7 +656,7 @@ async function kirimPengajuan(){
   let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
   const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
   if(cekSlug) slug=slug+"-"+Date.now().toString(36);
-  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
+  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
   if(errC){ pesan.textContent="Gagal menerbitkan: "+errC.message; return; }
   isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
@@ -708,8 +708,8 @@ function labelSisaHari(c){
   if(c.tanggalBerakhir){
     sisa=Math.ceil((new Date(c.tanggalBerakhir)-new Date())/86400000);
   }
-  if(sisa<=0) return "Berakhir";
-  if(sisa===1) return "Hari terakhir";
+  if(sisa<0) return "Berakhir";
+  if(sisa===0) return "Hari terakhir";
   return sisa+" hari lagi";
 }
 function bukaFormulirDonasi(){
