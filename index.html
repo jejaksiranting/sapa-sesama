@@ -718,6 +718,11 @@ footer li{margin-bottom:6px}
         <p id="akPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
     </div>
+    <div class="kotak-putih" id="kotakDonasiSaya" style="display:none;gap:10px;margin-top:16px">
+      <h3 style="margin:0">Donasi Saya</h3>
+      <p style="color:var(--abu);font-size:14px;margin:0">Riwayat donasi dari akun ini. Donasi tanpa masuk akun tidak tercatat di sini.</p>
+      <div id="donasiSaya"></div>
+    </div>
     <div class="kotak-putih" id="kotakMilikSaya" style="display:none;gap:10px;margin-top:16px">
       <h3 style="margin:0">Pengajuan &amp; Campaign Saya</h3>
       <p style="color:var(--abu);font-size:14px;margin:0">Masuk dengan email pengaju untuk melihat status dan mengubah pengajuan/campaign milikmu sendiri.</p>
@@ -777,6 +782,18 @@ footer li{margin-bottom:6px}
       <textarea id="ppBio" rows="4" placeholder="Bio singkat: siapa kamu/lembagamu dan kegiatanmu" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
       <button class="tombol tombol-biru" style="padding:12px" onclick="simpanProfilPublik()">Simpan Profil Publik</button>
       <p id="ppPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+    </div>
+    <div class="kotak-putih" id="kotakPengaturan" style="display:none;gap:10px;margin-top:16px">
+      <h3 style="margin:0">Pengaturan</h3>
+      <label style="font-size:13px;font-weight:600">Nama lengkap</label>
+      <input id="pgNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Nomor telepon / WhatsApp aktif</label>
+      <input id="pgWa" placeholder="Nomor telepon / WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <button class="tombol tombol-biru" style="padding:12px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+      <label style="font-size:13px;font-weight:600;margin-top:8px">Kata sandi baru (minimal 6 karakter)</label>
+      <input id="pgSandi" type="password" placeholder="Kata sandi baru" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <button class="tombol" style="padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="gantiSandiSaya()">Ganti Kata Sandi</button>
+      <p id="pgPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
 </div>
   </div>
