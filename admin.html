@@ -440,7 +440,7 @@ async function ubahJabatan(email,jabatan){
   if(!await bolehUbah(email)) return;
   const tingkat=TINGKAT_JABATAN[jabatan]??4;
   const saya=await tingkatSaya();
-  if(tingkat<=saya){ pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu.",false); muatPeran(); return; }
+  if(tingkat<saya||(tingkat===saya&&saya!==0)){ pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false); muatPeran(); return; }
   const {error}=await sb.from("admin_peran").update({jabatan,tingkat}).eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
 }
@@ -467,7 +467,7 @@ async function simpanPeran(){
   const saya=await tingkatSaya();
   const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
   if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
-  if(tingkat<=saya) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu.",false);
+  if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
   const {error}=await sb.from("admin_peran").upsert({email,peran,jabatan,tingkat});
   pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
