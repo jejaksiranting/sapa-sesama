@@ -1,0 +1,27 @@
+const HALAMAN_INFO={
+syarat:{judul:"Syarat & Ketentuan",isi:`<p>Dengan menggunakan SAPA Sesama, Anda menyetujui syarat berikut.</p>
+<h3>Ketentuan Umum</h3><p>SAPA Sesama adalah platform penggalangan dana dalam jaringan yang dikelola Yayasan Sahabat Amal Peduli Sesama Tasikmalaya. Platform terbuka untuk semua tanpa memandang ras, suku, budaya, dan agama.</p>
+<h3>Biaya Operasional</h3><p>Setiap campaign menampilkan rincian penggunaan dana secara terbuka. Dari dana bersih (setelah biaya optimasi/iklan dan admin bank), maksimal 10% dialokasikan untuk operasional Yayasan SAPA Tasikmalaya dan 5% untuk pengembangan serta pemeliharaan platform SAPA Sesama. Persentase yang sama berlaku untuk semua campaign.</p>
+<h3>Penggalang Dana</h3><p>Penggalang wajib memiliki akun, mengisi identitas yang benar termasuk NIK dan alamat lengkap saat mengajukan campaign, serta bertanggung jawab penuh atas kebenaran cerita dan penggunaan dana. Pengajuan diverifikasi Admin SAPA sebelum terbit. Pencairan dilakukan bertahap dengan persetujuan, dan penggalang wajib menyampaikan kabar terbaru serta laporan penyaluran.</p>
+<h3>Donatur</h3><p>Donasi yang telah berhasil dibayarkan tidak dapat ditarik kembali, kecuali campaign dibatalkan sebelum dana dicairkan. Donatur dapat menyembunyikan nama tampilnya. Dana yang terkumpul disalurkan sesuai rincian campaign; sisa dana bersih mengikuti ketentuan yang tercantum pada halaman campaign.</p>
+<h3>Penutup</h3><p>Syarat ini dapat diperbarui; perubahan berlaku sejak diterbitkan di halaman ini.</p>`},
+privasi:{judul:"Kebijakan Privasi",isi:`<p>Kami menjaga data pribadi pengguna SAPA Sesama.</p>
+<h3>Data yang Dikumpulkan</h3><p>Saat mendaftar: nama, email, dan nomor telepon/WhatsApp aktif. Saat menggalang dana: NIK dan alamat lengkap penggalang, serta data penerima manfaat untuk keperluan verifikasi.</p>
+<h3>Penggunaan dan Perlindungan</h3><p>NIK dan alamat lengkap hanya terlihat oleh admin untuk verifikasi dan pertanggungjawaban, tidak pernah ditampilkan ke publik. Yang tampil di publik hanya nama penerima manfaat/program dan wilayahnya. Nama donatur dapat disembunyikan atas pilihan donatur.</p>
+<h3>Hak Pengguna</h3><p>Pengguna dapat meminta perubahan atau penghapusan akun dan datanya melalui Admin SAPA, sepanjang tidak bertentangan dengan kewajiban pertanggungjawaban dana yang sedang berjalan.</p>`},
+faq:{judul:"Tanya Jawab",isi:`
+<h3>Bagaimana cara berdonasi?</h3><p>Pilih campaign, klik Donasi Sekarang, isi nominal dan nama tampil, lalu bayar melalui QRIS, e-wallet, atau bank. Donasi dapat dilakukan tanpa membuat akun.</p>
+<h3>Bisakah donasi tanpa nama?</h3><p>Bisa. Pilih nama tampil Sahabat SAPA atau sebutan lain yang tersedia; nama asli Anda tidak ditampilkan.</p>
+<h3>Ke mana dana saya mengalir?</h3><p>Setiap campaign menampilkan rincian penggunaan dana, total capaian, dan realisasi per tahap pencairan secara terbuka di halaman campaign.</p>
+<h3>Berapa biaya operasionalnya?</h3><p>Maksimal 10% dana bersih untuk operasional yayasan dan 5% untuk platform, sama untuk semua campaign, dan selalu tercantum dalam rincian.</p>
+<h3>Bagaimana cara menggalang dana?</h3><p>Buat akun, lengkapi nama dan nomor WhatsApp aktif, lalu ajukan campaign. NIK dan alamat lengkap wajib diisi saat pengajuan untuk verifikasi. Campaign terbit setelah disetujui Admin SAPA.</p>
+<h3>Bagaimana dana dicairkan?</h3><p>Bertahap dengan persetujuan admin, dan setiap tahap dilaporkan melalui Kabar Terbaru pada halaman campaign.</p>`},
+kontak:{judul:"Kontak Kami",isi:`<p>Hubungi Admin SAPA untuk pertanyaan donasi, penggalangan dana, dan laporan.</p>
+<p><b>WhatsApp:</b> 0821-1120-2220<br><b>Email:</b> cs.sahabatamal@gmail.com</p>
+<p>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya, Kabupaten Tasikmalaya, Jawa Barat.</p>`}
+};
+function bukaInfo(k){ const h=HALAMAN_INFO[k]; if(!h)return;
+ document.getElementById("infoJudul").textContent=h.judul;
+ document.getElementById("infoIsi").innerHTML=h.isi;
+ tampilHalaman("info"); window.scrollTo(0,0);
+}
