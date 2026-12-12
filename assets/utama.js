@@ -62,7 +62,7 @@ const rp = n => "Rp" + n.toLocaleString("id-ID");
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
-const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-galang dana",donasi:"donasi",laporan:"laporan",mendesak:"program-mendesak",unggulan:"program-unggulan",panjang:"program-jangka-panjang"};
+const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-galang-dana",donasi:"donasi",laporan:"laporan",mendesak:"program-mendesak",unggulan:"program-unggulan",panjang:"program-jangka-panjang"};
 let riwayatHalaman=[];
 function tampilHalaman(nama,lewatKembali){
   const aktif=document.querySelector(".halaman.tampil");
