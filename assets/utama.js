@@ -217,6 +217,41 @@ async function segarkanAkun(){
       +"<a href='#' onclick='event.preventDefault();keluarAkun()' style='padding:14px 4px;color:#c0392b;text-decoration:none;font-weight:600'>Keluar &rsaquo;</a></div>";
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
 }
+let campaignSaya=[];
+async function muatMilikSaya(){
+  const el=document.getElementById("milikSaya");
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ el.innerHTML="Masuk dulu untuk melihat campaign milikmu."; return; }
+  const email=data.session.user.email;
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi").eq("email_pengaju",email).order("id",{ascending:false});
+  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  campaignSaya=daftar||[];
+  if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada campaign milikmu. Buat pengajuan galang dana di atas.</p>"; return; }
+  el.innerHTML=campaignSaya.map((c,i)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
+    <b>${c.judul}</b><br>
+    <span style="font-size:13px;color:#5a7182">Link: #${c.slug||c.id} · ${c.status} · terkumpul ${rp(c.terkumpul)} dari ${rp(c.target)}</span>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <label style="font-size:13px;font-weight:600">Judul campaign (maksimal 80 karakter)</label>
+      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Target (Rp)</label>
+      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
+      <textarea id="sayaCerita${i}" rows="6" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      <button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>
+      <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Link campaign tidak dapat diganti. Nama campaign tidak dapat diganti setelah diiklankan.</p>
+    </div></div>`).join("");
+}
+async function simpanCampaignSaya(i){
+  const c=campaignSaya[i]; if(!c) return;
+  const judul=document.getElementById("sayaJudul"+i).value.trim();
+  const target=Number(document.getElementById("sayaTarget"+i).value||0);
+  const cerita=document.getElementById("sayaCerita"+i).value;
+  const pesan=document.getElementById("sayaPesan"+i);
+  if(c.terkumpul>0 && target<c.terkumpul){ pesan.textContent="Target tidak boleh lebih kecil dari dana yang sudah terkumpul ("+rp(c.terkumpul)+")."; return; }
+  const {error}=await klienPublik().from("campaigns").update({judul:judul,target:target,cerita:cerita}).eq("id",c.id);
+  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Perubahan tersimpan.";
+  if(!error){ c.judul=judul; c.target=target; c.cerita=cerita; }
+}
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
   if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);}); const ol=document.createElement("option");ol.value="Lainnya";ol.textContent="Lainnya (tulis sendiri di bawah)";sel.appendChild(ol);
