@@ -234,7 +234,7 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat campaign milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
@@ -254,11 +254,16 @@ async function muatMilikSaya(){
       <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
-        <label style="font-size:13px;font-weight:600">Pos tujuan</label>
+        <label style="font-size:13px;font-weight:600">Pos tujuan (mengikuti jenis campaign)</label>
         <select id="cairPos${i}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
-          <option>Biaya Rumah Sakit</option><option>Operasional Pengobatan</option><option>Kebutuhan Penunjang Pengobatan</option>
-          <option>Kebutuhan Utama Program</option><option>Kebutuhan Lainnya</option><option>Subsidi Silang Program</option>
-          <option>Operasional Lembaga/Relawan Pendamping</option>
+          ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
+            const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+            const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
+            const baku=kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
+            const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+            return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
+              .map(nama=>`<option value="${nama}" ${nominal[nama]?"":"disabled"}>${nama} — rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</option>`).join("");
+          })()}
         </select>
         <label style="font-size:13px;font-weight:600">Nominal (Rp)</label>
         <input id="cairNominal${i}" type="number" min="0" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
