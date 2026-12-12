@@ -226,12 +226,13 @@
     <div id="tab-donasi" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:10px">Donasi Masuk (otomatis dari Midtrans)</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <input id="cariDonasi" placeholder="Cari nama donatur, judul, atau link campaign…" oninput="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px">
         <select id="saringDonasiCampaign" onchange="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px"><option value="">Semua campaign</option></select>
         <button class="btn" onclick="unduhDonasiCSV()">Unduh CSV</button>
         <button class="btn" onclick="cetakDonasi()">Cetak / PDF</button>
       </div>
       <div id="ringkasDonasi" style="margin-bottom:8px;color:#3c4f5e;font-size:13.5px"></div>
-      <div id="listDonasi">Memuat…</div></div>
+      <div id="listDonasi" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
     </div>
 
     <!-- Laporan -->
@@ -1203,7 +1204,10 @@ async function muatDonasi(){
 }
 function donasiTersaring(){
   const id = document.getElementById("saringDonasiCampaign").value;
-  return id ? DONASI_SEMUA.filter(d=>String(d.campaign_id)===id) : DONASI_SEMUA;
+  const kata = (document.getElementById("cariDonasi").value||"").trim().toLowerCase();
+  let data = id ? DONASI_SEMUA.filter(d=>String(d.campaign_id)===id) : DONASI_SEMUA;
+  if(kata) data = data.filter(d=>(((d.nama_tampil||"")+" "+((d.campaigns&&d.campaigns.judul)||"")+" #"+((d.campaigns&&d.campaigns.slug)||"")+" "+(d.order_id||"")).toLowerCase().includes(kata)));
+  return data;
 }
 function potonganMidtrans(d){
   if (d.status!=="sukses") return 0;
