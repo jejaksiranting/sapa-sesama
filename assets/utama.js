@@ -103,12 +103,22 @@ function renderDaftar(){
     const isi=CAMPAIGNS.filter(c=>indukKategori(c.kategori)===k);
     if(!isi.length) return "";
     return `<div class="katalog-baris">
-      <h3>Katalog ${k} <small>${isi.length} campaign</small></h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h3 style="margin:0">Katalog ${k} <small>${isi.length} campaign</small></h3>
+        <span style="display:flex;gap:8px">
+          <button type="button" class="katalog-panah" aria-label="Geser kiri" onclick="geserKatalog(this,-1)">‹</button>
+          <button type="button" class="katalog-panah" aria-label="Geser kanan" onclick="geserKatalog(this,1)">›</button>
+        </span>
+      </div>
       <div class="katalog-jalur">${isi.map(kartuHTML).join("")}</div>
     </div>`;
   }).join("");
 }
 
+function geserKatalog(tombol,arah){
+  const jalur=tombol.closest(".katalog-baris").querySelector(".katalog-jalur");
+  jalur.scrollBy({left:arah*Math.round(jalur.clientWidth*0.8),behavior:"smooth"});
+}
 function renderKategori(){
   const w=document.getElementById("pilihKategori");
   if(!w) return;
@@ -138,7 +148,13 @@ function renderCampaign(filterTeks=""){
   };
   grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
   const gridSemua=document.getElementById("gridSemua");
+  const katalog=document.getElementById("daftarKatalog");
   if(gridSemua) gridSemua.innerHTML = daftar.map(kartu).join("");
+  if(gridSemua && katalog){
+    const semuaKategori = kategoriAktif==="Semua" && !filterTeks;
+    gridSemua.style.display = semuaKategori ? "none" : "";
+    katalog.style.display = semuaKategori ? "" : "none";
+  }
   document.getElementById("stat-terkumpul").textContent = rp(CAMPAIGNS.reduce((a,c)=>a+c.terkumpul,0));
   document.getElementById("stat-campaign").textContent = CAMPAIGNS.length;
   document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
