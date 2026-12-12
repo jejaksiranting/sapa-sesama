@@ -572,6 +572,8 @@ function bukaDetailPenerima(){
   document.getElementById("detailPenerimaNama").textContent=c.namaPenerima||"—";
   document.getElementById("barisDiagnosis").style.display=c.diagnosis?"flex":"none";
   document.getElementById("detailPenerimaDiagnosis").textContent=c.diagnosis||"";
+  document.getElementById("barisUsiaPenerima").style.display=c.usiaPenerima?"flex":"none";
+  document.getElementById("detailPenerimaUsia").textContent=c.usiaPenerima||"";
   document.getElementById("barisWilayahPenerima").style.display=c.wilayahTampil?"flex":"none";
   document.getElementById("detailPenerimaWilayah").textContent=c.wilayahTampil||"";
   document.getElementById("lembarPenerima").style.display="block";
