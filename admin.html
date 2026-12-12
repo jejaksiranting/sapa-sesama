@@ -219,6 +219,8 @@
           <div><label>Biaya admin bank transfer (Rp)</label><input id="pcAdminTransfer" type="number" min="0" value="0"></div>
         </div>
         <button class="btn" style="margin-top:16px" onclick="catatPencairanManual()">Catat &amp; Terbitkan Realisasi</button>
+        <button type="button" class="btn btn-abu" style="margin-top:16px" onclick="unduhLaporanPencairan()">Unduh Laporan Pencairan</button>
+        <button type="button" class="btn btn-abu" style="margin-top:16px" onclick="unduhLaporanPencairanCSV()">Unduh CSV</button>
       </div>
       <div class="kartu"><h3 style="margin-bottom:10px">Pengajuan Pencairan Dana</h3>
       <input id="cariPencairan" placeholder="Cari judul, link campaign, email pengaju, atau keperluan…" oninput="gambarPencairan()" style="width:100%;margin-bottom:12px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
@@ -1132,6 +1134,67 @@ async function tolakHapusPengajuan(id){
   if(error){ alert("Gagal menghapus: "+error.message); return; }
   alert("Pengajuan ditolak dan dihapus. Campaign ditarik dari website."+(alasan.trim()?" Alasan: "+alasan.trim():""));
   await muatPengajuan(); await muatCampaign();
+}
+function dataLaporanPencairan(){
+  const id=Number(document.getElementById("pcCampaign").value);
+  const c=daftarCampaign.find(x=>x.id===id);
+  if(!c) return null;
+  const tahap=semuaPencairan.filter(p=>p.campaign_id===id&&p.status==="disetujui").sort((a,b)=>a.id-b.id);
+  const terkumpul=c.terkumpul||0, iklan=c.iklan_terpakai||0, adminBank=c.admin_bank_terpotong||0;
+  const bersih=Math.max(0,terkumpul-iklan-adminBank);
+  const yayasan=c.kunci_yayasan!=null?c.kunci_yayasan:Math.round(bersih*0.10);
+  const platform=c.kunci_platform!=null?c.kunci_platform:Math.round(bersih*0.05);
+  const boleh=bersih-yayasan-platform;
+  const dicairkan=tahap.reduce((a,p)=>a+(p.nominal||0),0);
+  return {c,tahap,terkumpul,iklan,adminBank,bersih,yayasan,platform,boleh,dicairkan,sisa:boleh-dicairkan};
+}
+function unduhLaporanPencairan(){
+  const d=dataLaporanPencairan(); if(!d){ alert("Pilih campaign dulu."); return; }
+  const c=d.c, slug=c.slug||c.id;
+  let sisa=d.boleh;
+  const barisTahap=d.tahap.map((p,i)=>{ sisa-=p.nominal||0;
+    return `<tr><td>${i+1}</td><td>${p.dibuat?new Date(p.dibuat).toLocaleDateString("id-ID"):"-"}</td><td>${p.pos||"-"}</td><td>${(p.keperluan||"").replace(/</g,"&lt;")}</td><td class="kanan">${rupiah(p.nominal)}</td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td><td class="kanan">${rupiah(sisa)}</td></tr>`; }).join("");
+  const w=window.open("","_blank");
+  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan-Pencairan-${slug}</title>
+  <style>body{font-family:Arial,sans-serif;margin:32px;color:#17303f}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px;color:#0a5a84}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfe0ea;padding:7px 9px;font-size:13.5px;text-align:left;vertical-align:top}.kanan{text-align:right}</style></head><body>
+  <h1>Laporan Pencairan Dana SAPA Sesama</h1>
+  <p><b>${c.judul}</b><br>Link campaign: jejaksiranting.github.io/sapa-sesama/#${slug}<br>
+  ${c.nama_penerima?"Penerima manfaat: <b>"+c.nama_penerima+"</b>"+(c.alamat_penerima?" · "+c.alamat_penerima:"")+"<br>":""}
+  Penggalang dana: <b>${c.penggalang||"-"}</b><br>Dicetak ${new Date().toLocaleString("id-ID")}</p>
+  <h2>Ringkasan Dana</h2><table>
+  <tr><td>Total terkumpul</td><td class="kanan">${rupiah(d.terkumpul)}</td></tr>
+  <tr><td>Biaya iklan terpakai</td><td class="kanan">${rupiah(d.iklan)}</td></tr>
+  <tr><td>Biaya admin bank terpotong</td><td class="kanan">${rupiah(d.adminBank)}</td></tr>
+  <tr><td>Dana bersih</td><td class="kanan"><b>${rupiah(d.bersih)}</b></td></tr>
+  <tr><td>Operasional Yayasan SAPA Tasikmalaya (maks 10%)</td><td class="kanan">${rupiah(d.yayasan)}</td></tr>
+  <tr><td>Pengembangan &amp; Pemeliharaan Platform SAPA Sesama (5%)</td><td class="kanan">${rupiah(d.platform)}</td></tr>
+  <tr><td>Sisa dana bersih yang boleh dicairkan</td><td class="kanan"><b>${rupiah(d.boleh)}</b></td></tr>
+  <tr><td>Total sudah dicairkan</td><td class="kanan">${rupiah(d.dicairkan)}</td></tr>
+  <tr><td>Sisa belum dicairkan</td><td class="kanan"><b>${rupiah(d.sisa)}</b></td></tr></table>
+  <h2>Rincian per Tahap Pencairan</h2>
+  <table><tr><th>Tahap</th><th>Tanggal</th><th>Pos tujuan</th><th>Keperluan</th><th class="kanan">Nominal</th><th class="kanan">Admin bank transfer</th><th class="kanan">Sisa setelah tahap</th></tr>
+  ${barisTahap||'<tr><td colspan="7">Belum ada pencairan disetujui.</td></tr>'}</table>
+  <p style="margin-top:22px;font-size:13.5px">Laporan ini sama dengan yang diterbitkan di halaman campaign dan Kabar Terbaru. Dokumentasi penyaluran diperbarui melalui Kabar Terbaru.</p>
+  <table style="margin-top:36px"><tr><td style="border:none;width:50%">Penggalang dana<br><br><br><br>( ______________________ )</td><td style="border:none">Admin keuangan<br><br><br><br>( ______________________ )</td></tr></table>
+  <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+function unduhLaporanPencairanCSV(){
+  const d=dataLaporanPencairan(); if(!d){ alert("Pilih campaign dulu."); return; }
+  const c=d.c;
+  let sisa=d.boleh;
+  const baris=[["Laporan Pencairan Dana SAPA Sesama"],["Campaign",c.judul],["Link campaign","jejaksiranting.github.io/sapa-sesama/#"+(c.slug||c.id)],
+  ["Penerima manfaat",c.nama_penerima||""],["Penggalang dana",c.penggalang||""],[],
+  ["Total terkumpul",d.terkumpul],["Biaya iklan terpakai",d.iklan],["Biaya admin bank terpotong",d.adminBank],["Dana bersih",d.bersih],
+  ["Operasional Yayasan (maks 10%)",d.yayasan],["Platform SAPA Sesama (5%)",d.platform],["Sisa dana bersih yang boleh dicairkan",d.boleh],
+  ["Total sudah dicairkan",d.dicairkan],["Sisa belum dicairkan",d.sisa],[],
+  ["Tahap","Tanggal","Pos tujuan","Keperluan","Nominal","Admin bank transfer","Sisa setelah tahap"]];
+  d.tahap.forEach((p,i)=>{ sisa-=p.nominal||0;
+    baris.push([i+1,p.dibuat?new Date(p.dibuat).toLocaleDateString("id-ID"):"",p.pos||"",p.keperluan||"",p.nominal||0,p.admin_bank_transfer||0,sisa]); });
+  const isi="\ufeff"+baris.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([isi],{type:"text/csv;charset=utf-8"}));
+  a.download="Laporan-Pencairan-"+(c.slug||c.id)+".csv"; a.click(); URL.revokeObjectURL(a.href);
 }
 async function catatPencairanManual(){
   const campaignId=Number(document.getElementById("pcCampaign").value);
