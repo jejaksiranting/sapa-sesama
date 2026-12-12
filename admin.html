@@ -336,7 +336,7 @@
       </div>
     </div>
   </section>
-<section id="panel-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
+<section id="tab-peran" class="panel sembunyi"><div class="kartu"><h3 style="margin-bottom:6px">Akun Admin &amp; Peran</h3>
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
@@ -516,7 +516,7 @@ function gambarProgramSapa(){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pengguna","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pengguna","peran","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 function hitungJudul(input){
