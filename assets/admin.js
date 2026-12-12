@@ -337,6 +337,7 @@ function kelolaCampaign(id,tujuan){
     if(c){ document.getElementById("lCampaignCari").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); pilihCampaignKabar(); }
     window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="donasi"){ pindahTab("donasi");
+    const cari=document.getElementById("cariDonasi"); if(cari) cari.value="";
     const sel=document.getElementById("saringDonasiCampaign"); if(sel) sel.value=String(id);
     if(typeof gambarDonasi==="function") gambarDonasi();
     window.scrollTo({top:0,behavior:"smooth"}); }
@@ -1362,7 +1363,8 @@ async function muatDonasi(){
   const sel = document.getElementById("saringDonasiCampaign");
   const terpilih = sel.value;
   const perCampaign = {};
-  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id) perCampaign[d.campaign_id] = (d.campaigns?.judul || ("Campaign "+d.campaign_id)) + (d.campaigns?.slug ? "  ·  #"+d.campaigns.slug : ""); });
+  daftarCampaign.forEach(c=>{ perCampaign[c.id] = c.judul + (c.slug ? "  ·  #"+c.slug : ""); });
+  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id && !perCampaign[d.campaign_id]) perCampaign[d.campaign_id] = (d.campaigns?.judul || ("Campaign "+d.campaign_id)) + (d.campaigns?.slug ? "  ·  #"+d.campaigns.slug : ""); });
   sel.innerHTML = '<option value="">Semua campaign</option>' + Object.entries(perCampaign)
     .sort((a,b)=>a[1].localeCompare(b[1]))
     .map(([id,judul])=>`<option value="${id}">${judul}</option>`).join("");
