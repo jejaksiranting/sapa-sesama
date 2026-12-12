@@ -1251,7 +1251,7 @@ function gambarPencairan(){
     <b>${c?c.judul:"Campaign #"+p.campaign_id}</b> <span style="color:#5a7182">(${p.status})</span><br>
     <span style="font-size:13px;color:#5a7182">${p.email} · ${rupiah(p.nominal)}</span>
     <p style="font-size:13.5px;margin:8px 0">${p.keperluan}</p>
-    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail &amp; edit pengajuan</summary>
+    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail pengajuan</summary>
     <div style="font-size:13.5px;margin-top:8px;line-height:1.6;display:grid;gap:8px">
       <span>Link campaign: jejaksiranting.github.io/sapa-sesama/#${c?(c.slug||c.id):p.campaign_id}<br>
       Penerima manfaat: ${(c&&c.nama_penerima)||"-"} · Penggalang: ${(c&&c.penggalang)||"-"}<br>
@@ -1262,7 +1262,7 @@ function gambarPencairan(){
       <label>Nominal (Rp)<input id="editCairNominal${p.id}" type="number" min="0" value="${p.nominal}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
       <label>Keperluan<input id="editCairKeperluan${p.id}" value="${(p.keperluan||"").replace(/"/g,"&quot;")}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
       <label>Biaya admin bank transfer (Rp)<input id="editCairAdmin${p.id}" type="number" min="0" value="${p.admin_bank_transfer||0}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
-      <button type="button" class="btn btn-abu" onclick="simpanEditPencairan(${p.id})">Simpan Perubahan Pengajuan</button>
+      <button type="button" class="btn" onclick="simpanEditPencairan(${p.id})">Edit &amp; Simpan Pengajuan</button>
     </div></details>
     ${p.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" onclick="setujuiPencairan(${p.id})">Setujui & Cairkan</button>
