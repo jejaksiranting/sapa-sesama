@@ -870,7 +870,13 @@ footer li{margin-bottom:6px}
 <script src="assets/program4.js"></script>
 <script src="assets/info.js"></script>
 <script src="assets/tahap2.js?v=235"></script>
-<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>if(location.hash.includes("ajukan")||location.hash.includes("access_token")) bukaAjukan(); else if(location.hash.length>1){ const kunci=decodeURIComponent(location.hash.slice(1)); const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci); if(c) bukaCampaign(c.id); }
-</script>
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
+  if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
+  else if(h==="tentang-kami") tampilHalaman("tentang");
+  else if(h==="daftar-galang-dana") tampilHalaman("galang");
+  else if(h==="semua-campaign") tampilHalaman("daftar");
+  else if(["kontak","syarat","privasi","faq"].includes(h)) bukaInfo(h);
+  else if(h.length>1){ const kunci=decodeURIComponent(h); const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci); if(c) bukaCampaign(c.id); }
+})();</script>
 </body>
 </html>
