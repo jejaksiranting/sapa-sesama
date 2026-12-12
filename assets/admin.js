@@ -153,7 +153,7 @@ async function tampilPanel(){
   terapkanPeran();
   document.getElementById("layarLogin").classList.add("sembunyi");
   document.getElementById("layarPanel").classList.remove("sembunyi");
-  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); if((window.tingkatAdmin??4)<=2) document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
+  document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
   const sel = document.getElementById("cKategori");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
@@ -245,7 +245,7 @@ function gambarProgramSapa(){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pengguna","peran","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
+  ["beranda","campaign","pengajuan","pengguna","peran","kanal","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","atur"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("sembunyi", t!==tab));
 }
 
 function hitungJudul(input){
@@ -705,16 +705,81 @@ function ubahCampaign(id){
   document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+function bukaKanalAdmin(){
+  ["navKerja","navSapa","navTampilan"].forEach(id=>document.getElementById(id).classList.add("sembunyi"));
+  pindahTab("kanal");
+  muatKanalAdmin();
+}
 async function muatKanalAdmin(){
-  const el=document.getElementById("listKanalAdmin"); if(!el) return;
-  const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(50);
-  if(error){ el.textContent="Belum bisa dimuat: "+error.message; return; }
-  el.innerHTML=(data&&data.length)?data.map(k=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
+  const pimpinan=(window.tingkatAdmin??4)<=2;
+  document.getElementById("formInstruksi").style.display=pimpinan?"grid":"none";
+  await gambarKinerjaWebsite();
+  const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100);
+  const el=document.getElementById("listKanalAdmin"), elI=document.getElementById("listInstruksi");
+  if(error){ el.textContent="Belum bisa dimuat: "+error.message; elI.textContent=""; return; }
+  const semua=data||[];
+  const notif=semua.filter(k=>k.jenis!=="Instruksi");
+  const instruksi=semua.filter(k=>k.jenis==="Instruksi");
+  el.innerHTML=notif.length?notif.map(k=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px;${k.dibaca?"opacity:.65":""}">
     <b>${k.jenis}</b> <span style="color:#5a7182">(${k.status})</span><br>
     <span style="font-size:13px;color:#5a7182">Dari ${k.dari_email||"-"} · ${k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):""}</span>
     <p style="font-size:13.5px;margin:8px 0">${String(k.isi).replace(/</g,"&lt;")}</p>
-    ${k.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-kecil" onclick="putuskanKanalAdmin(${k.id},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${k.id},'ditolak')">Tolak</button></div>`:""}
-  </div>`).join(""):"Belum ada permintaan atau notifikasi.";
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${k.status==="menunggu"&&pimpinan?`<button class="btn btn-kecil" onclick="putuskanKanalAdmin(${k.id},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${k.id},'ditolak')">Tolak</button>`:""}
+    ${!k.dibaca?`<button class="btn btn-abu btn-kecil" onclick="tandaiKanalAdmin(${k.id},{dibaca:true})">Tandai Sudah Dibaca</button>`:""}
+    </div>
+  </div>`).join(""):"Belum ada notifikasi.";
+  elI.innerHTML=instruksi.length?instruksi.map(k=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px;${k.status==="selesai"?"opacity:.65":""}">
+    <b>Instruksi untuk ${{semua:"semua admin",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"}[k.untuk]||k.untuk||"-"}</b> <span style="color:#5a7182">(${k.status})</span><br>
+    <span style="font-size:13px;color:#5a7182">Dari ${k.dari_email||"-"} · ${k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):""}</span>
+    <p style="font-size:13.5px;margin:8px 0">${String(k.isi).replace(/</g,"&lt;")}</p>
+    ${k.balasan?`<p style="font-size:13.5px;margin:8px 0;background:#f4f9fb;border-radius:8px;padding:8px 10px"><b>Balasan:</b> ${String(k.balasan).replace(/</g,"&lt;")}</p>`:""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${!k.dibaca&&k.status!=="selesai"?`<button class="btn btn-abu btn-kecil" onclick="tandaiKanalAdmin(${k.id},{dibaca:true})">Sudah Dibaca</button>`:""}
+    ${k.status!=="selesai"?`<button class="btn btn-kecil" onclick="tandaiKanalAdmin(${k.id},{status:'selesai',dibaca:true})">Selesai</button>
+    <button class="btn btn-abu btn-kecil" onclick="balasInstruksi(${k.id})">Balas</button>`:""}
+    </div>
+  </div>`).join(""):"Belum ada instruksi.";
+}
+async function tandaiKanalAdmin(id,ubah){
+  const {error}=await sb.from("kanal_admin").update(ubah).eq("id",id);
+  if(error){ alert("Gagal: "+error.message); return; }
+  muatKanalAdmin();
+}
+async function balasInstruksi(id){
+  const balasan=prompt("Balasan untuk instruksi ini (misalnya kendala yang dihadapi):","");
+  if(balasan===null||!balasan.trim()) return;
+  await tandaiKanalAdmin(id,{balasan:balasan.trim(),dibaca:true});
+}
+async function kirimInstruksi(){
+  const isi=document.getElementById("instruksiIsi").value.trim();
+  if(!isi){ alert("Tulis instruksinya dulu."); return; }
+  const {data:sesi}=await sb.auth.getSession();
+  const {error}=await sb.from("kanal_admin").insert({jenis:"Instruksi",isi:isi,untuk:document.getElementById("instruksiUntuk").value,dari_email:sesi.session.user.email,status:"menunggu"});
+  if(error){ alert("Gagal mengirim instruksi: "+error.message); return; }
+  document.getElementById("instruksiIsi").value="";
+  muatKanalAdmin();
+}
+async function gambarKinerjaWebsite(){
+  const el=document.getElementById("kinerjaWebsite"); if(!el) return;
+  const awalHari=new Date(); awalHari.setHours(0,0,0,0);
+  const awalBulan=new Date(awalHari.getFullYear(),awalHari.getMonth(),1);
+  const [pengajuan,pencairan,donasi]=await Promise.all([
+    sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+    sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+    sb.from("donations").select("jumlah,status,dibuat_pada").eq("status","sukses").gte("dibuat_pada",awalBulan.toISOString())
+  ]);
+  const aktif=daftarCampaign.filter(c=>c.status==="aktif").length;
+  const donasiBulan=(donasi.data||[]).reduce((x,d)=>x+(d.jumlah||0),0);
+  const donasiHari=(donasi.data||[]).filter(d=>new Date(d.dibuat_pada)>=awalHari).reduce((x,d)=>x+(d.jumlah||0),0);
+  const kartu=(judul,nilai)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px"><div style="font-size:20px;font-weight:800;color:#0a5a84">${nilai}</div><div style="font-size:13px;color:#5a7182">${judul}</div></div>`;
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+    ${kartu("Campaign aktif",aktif)}
+    ${kartu("Pengajuan menunggu review",pengajuan.count||0)}
+    ${kartu("Pencairan menunggu",pencairan.count||0)}
+    ${kartu("Donasi masuk hari ini",rupiah(donasiHari))}
+    ${kartu("Donasi masuk bulan ini",rupiah(donasiBulan))}
+  </div>`;
 }
 async function putuskanKanalAdmin(id,status){
   const {error}=await sb.from("kanal_admin").update({status:status}).eq("id",id);
