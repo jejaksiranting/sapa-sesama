@@ -347,7 +347,7 @@
 <p style="color:#5a7182;font-size:14px;margin-bottom:12px">Hanya Admin Pusat yang bisa menambah, mengubah peran, atau menghapus akun admin. Admin bidang masuk panel ini dengan emailnya dan hanya melihat tab sesuai perannya.</p>
 <div id="listPeran">Memuat…</div>
 <div class="grid2" style="margin-top:14px"><div><label>Email admin</label><input id="peranEmail" type="email" placeholder="nama@email.com"></div>
-<div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
+<div><label>Jabatan</label><select id="peranJabatan"><option>Founder</option><option>Ketua Umum</option><option>Wakil Ketua</option><option>Sekretaris</option><option>Bendahara</option><option>Pengawas</option><option>Admin Campaign</option><option>Admin Keuangan</option><option>Admin Tampilan</option><option>Staf</option></select></div></div>
 <div class="grid2" style="margin-top:10px"><div><label>Peran akses</label><select id="peranPilih"><option value="campaign">Admin Campaign</option><option value="keuangan">Admin Keuangan</option><option value="tampilan">Admin Tampilan</option><option value="pusat">Admin Pusat (kontrol penuh)</option></select></div></div>
 <button class="btn" style="margin-top:12px" onclick="simpanPeran()">Tambah / Ubah Peran</button>
 <div id="peranPesan" style="margin-top:10px"></div></div></section>
@@ -408,7 +408,7 @@ async function muatPeran(){
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat: "+error.message; return; }
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
-  const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
+  const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Pengawas","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
   const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   el.innerHTML=(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -428,7 +428,7 @@ async function muatPeran(){
       <button class="btn btn-kecil" style="margin-top:10px" onclick="simpanIdentitasAdmin('${a.email}')">Simpan Identitas</button>
     </div></div>`).join("")||"Belum ada akun admin.";
 }
-const TINGKAT_JABATAN={"Founder":0,"Ketua Umum":1,"Wakil Ketua":2,"Sekretaris":2,"Bendahara":2,"Admin Campaign":3,"Admin Keuangan":3,"Admin Tampilan":3,"Staf":4};
+const TINGKAT_JABATAN={"Founder":0,"Ketua Umum":1,"Wakil Ketua":2,"Sekretaris":2,"Bendahara":2,"Pengawas":2,"Admin Campaign":3,"Admin Keuangan":3,"Admin Tampilan":3,"Staf":4};
 async function tingkatSaya(){ const {data:sesi}=await sb.auth.getSession(); const {data}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle(); return data?data.tingkat:4; }
 async function bolehUbah(email){
   const saya=await tingkatSaya();
@@ -437,7 +437,13 @@ async function bolehUbah(email){
   return true;
 }
 async function ubahJabatan(email,jabatan){
-  if(!await bolehUbah(email)) return;
+  const {data:lama0}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  if(lama0 && lama0.tingkat===0 && jabatan!=="Founder"){
+    const saya0=await tingkatSaya();
+    const {data:semua}=await sb.from("admin_peran").select("email").eq("tingkat",0);
+    if(saya0!==0){ pesan("peranPesan","Ketua ke bawah tidak bisa menurunkan Founder.",false); muatPeran(); return; }
+    if((semua||[]).length<3){ pesan("peranPesan","Founder baru bisa diturunkan Founder lain bila jumlah Founder minimal 3.",false); muatPeran(); return; }
+  } else if(!await bolehUbah(email)) return;
   const tingkat=TINGKAT_JABATAN[jabatan]??4;
   const saya=await tingkatSaya();
   if(tingkat<saya||(tingkat===saya&&saya!==0)){ pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false); muatPeran(); return; }
@@ -474,8 +480,13 @@ async function simpanPeran(){
 }
 async function hapusPeran(email){
   const saya=await tingkatSaya();
+  if(saya>2){ pesan("peranPesan","Hanya Founder sampai Pengawas yang bisa menghapus akun admin.",false); return; }
   const {data:lama}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
-  if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
+  if(lama && lama.tingkat===0){
+    const {data:semua}=await sb.from("admin_peran").select("email").eq("tingkat",0);
+    if(saya!==0){ pesan("peranPesan","Ketua ke bawah tidak bisa menghapus Founder.",false); return; }
+    if((semua||[]).length<3){ pesan("peranPesan","Founder baru bisa diturunkan/dihapus Founder lain bila jumlah Founder minimal 3.",false); return; }
+  } else if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
   if(!confirm("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.")) return;
   const {error}=await sb.from("admin_peran").delete().eq("email",email);
   pesan("peranPesan",error?("Gagal: "+error.message):("Hak admin "+email+" dihapus."),!error);
