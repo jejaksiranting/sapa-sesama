@@ -62,7 +62,7 @@ const rp = n => "Rp" + n.toLocaleString("id-ID");
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
-const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi",laporan:"laporan",mendesak:"program-mendesak"};
+const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-campaign",donasi:"donasi",laporan:"laporan",mendesak:"program-mendesak",unggulan:"program-unggulan",panjang:"program-jangka-panjang"};
 let riwayatHalaman=[];
 function tampilHalaman(nama,lewatKembali){
   const aktif=document.querySelector(".halaman.tampil");
@@ -1274,10 +1274,14 @@ function renderSlider(){
     document.getElementById("unggulanTitik").innerHTML="";
   }
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
+  const gridU=document.getElementById("gridUnggulan");
+  if(gridU) gridU.innerHTML=unggulan.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program unggulan saat ini.</p>';
   const panjang=[...CAMPAIGNS].filter(c=>c.sisaHari>=30).sort((a,b)=>b.sisaHari-a.sisaHari).slice(0,6);
   const seksiP=document.getElementById("seksi-panjang");
   if(!panjang.length){ seksiP.classList.add("sembunyi"); }
   else { seksiP.classList.remove("sembunyi"); karoselP=buatKarosel("panjangJalur","panjangTitik",panjang); }
+  const gridP=document.getElementById("gridPanjang");
+  if(gridP) gridP.innerHTML=panjang.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program jangka panjang saat ini.</p>';
 }
 
 /* ===== Banner utama otomatis ===== */
