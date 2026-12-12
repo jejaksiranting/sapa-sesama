@@ -651,7 +651,9 @@ async function daftarAkun(){
   if(!email){ pesan.style.color="#c0392b"; pesan.textContent="Isi email aktif untuk mendaftar."; return; }
   tombol.disabled=true; tombol.style.opacity=".6"; tombol.textContent="Mendaftarkan akun…";
   pesan.style.color="var(--abu)"; pesan.textContent="Sedang mendaftarkan akunmu, tunggu sebentar…";
-  const {data,error}=await klienPublik().auth.signUp({email,password:sandi});
+  const nama=document.getElementById("akNama").value.trim();
+  const whatsapp=document.getElementById("akWa").value.trim();
+  const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp}}});
   if(error){
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
     pesan.style.color="#c0392b";
