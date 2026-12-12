@@ -833,7 +833,7 @@ function rincianDariEditor(){
   return rincianAdmin.map(pos=>{
     const sub=pos[2].filter(x=>x[0].trim());
     return [pos[0], sub.length?sub.reduce((a,x)=>a+x[1],0):pos[1], sub];
-  }).filter(pos=>pos[1]>0 || pos[2].length);
+  });
 }
 
 function unduhInstrumen(){
@@ -1271,6 +1271,19 @@ function gambarPencairan(){
 }
 async function simpanEditPencairan(id){
   const nominal=Number(document.getElementById("editCairNominal"+id).value||0);
+  const lama=semuaPencairan.find(p=>p.id===id);
+  if(lama && nominal!==lama.nominal){
+    const c=daftarCampaign.find(x=>x.id===lama.campaign_id);
+    const bersih=c?Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)):0;
+    const sisa=c?Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0)):0;
+    const catatan=prompt("Nominal diubah dari "+rupiah(lama.nominal)+" menjadi "+rupiah(nominal)+". Sisa dana bersih yang tersedia: "+rupiah(sisa)+".\n\nTuliskan informasi untuk penggalang (tampil di akunnya), misalnya dana sebenarnya tidak cukup dan sisa dananya sekian:",
+      "Dana yang tersedia sebenarnya tidak cukup untuk nominal yang diajukan. Sisa dana bersih saat ini "+rupiah(sisa)+", sehingga nominal pencairan disesuaikan menjadi "+rupiah(nominal)+".");
+    if(catatan===null) return;
+    if(catatan.trim()){
+      const {data:pj}=await sb.from("pengajuan").select("id,catatan_admin").eq("campaign_id",lama.campaign_id).maybeSingle();
+      if(pj) await sb.from("pengajuan").update({catatan_admin:((pj.catatan_admin?pj.catatan_admin+"\n":"")+catatan.trim())}).eq("id",pj.id);
+    }
+  }
   const keperluan=document.getElementById("editCairKeperluan"+id).value.trim();
   const pos=document.getElementById("editCairPos"+id).value;
   const adminTransfer=Number(document.getElementById("editCairAdmin"+id).value||0);
