@@ -210,11 +210,8 @@
         <datalist id="daftarPcCampaign"></datalist>
         <select id="pcCampaign" style="display:none"></select>
         <div class="grid2">
-          <div><label>Pos tujuan</label><select id="pcPos">
-            <option>Biaya Rumah Sakit</option><option>Operasional Pengobatan</option><option>Kebutuhan Penunjang Pengobatan</option>
-            <option>Kebutuhan Utama Program</option><option>Kebutuhan Lainnya</option><option>Subsidi Silang Program</option>
-            <option>Operasional Lembaga/Relawan Pendamping</option>
-          </select></div>
+          <div><label>Pos tujuan (mengikuti jenis campaign)</label><select id="pcPos"></select>
+          <p id="pcInfoPos" style="color:#5a7182;font-size:13px;margin:6px 0 0"></p></div>
           <div><label>Nominal (Rp)</label><input id="pcNominal" type="number" min="0"></div>
         </div>
         <div class="grid2">
@@ -590,7 +587,10 @@ function kelolaCampaign(id,tujuan){
   document.getElementById("navSapa").classList.add("sembunyi");
   document.getElementById("navTampilan").classList.add("sembunyi");
   if(tujuan==="ubah"){ pindahTab("campaign"); ubahCampaign(id); }
-  else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
+  else if(tujuan==="pencairan"){ pindahTab("pencairan"); const el=document.getElementById("pcCampaign"); if(el) el.value=id;
+    const c=daftarCampaign.find(x=>x.id===id);
+    if(c){ document.getElementById("cariPcCampaign").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); sesuaikanPosPencairan(c); }
+    window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="laporan"){ pindahTab("laporan"); const el=document.getElementById("lCampaign"); if(el) el.value=id; window.scrollTo({top:0,behavior:"smooth"}); }
   else if(tujuan==="donasi"){ pindahTab("donasi"); window.scrollTo({top:0,behavior:"smooth"}); }
 }
@@ -675,7 +675,26 @@ function pilihPcCampaign(){
   const kata=document.getElementById("cariPcCampaign").value.trim().toLowerCase();
   const c=daftarCampaign.find(x=>(((x.nama_penerima||"")+" — "+x.judul+" #"+(x.slug||x.id)).toLowerCase()===kata))
        || daftarCampaign.find(x=>((x.nama_penerima||"")+" "+x.judul+" #"+(x.slug||x.id)).toLowerCase().includes(kata));
-  if(c) document.getElementById("pcCampaign").value=c.id;
+  if(c){ document.getElementById("pcCampaign").value=c.id; sesuaikanPosPencairan(c); }
+}
+function posUntukCampaign(c){
+  const daftar=Array.isArray(c.rincian)?c.rincian:[];
+  const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
+  const baku=kesehatan
+    ? ["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]
+    : ["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
+  return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"));
+}
+function sesuaikanPosPencairan(c){
+  const sel=document.getElementById("pcPos"); if(!sel||!c) return;
+  const pos=posUntukCampaign(c);
+  const nominal={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  sel.innerHTML=pos.map(nama=>`<option value="${nama}" ${nominal[nama]?"":"disabled"}>${nama} — rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</option>`).join("");
+  const pertama=pos.find(nama=>nominal[nama]>0); if(pertama) sel.value=pertama;
+  const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
+  const sisa=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
+  document.getElementById("pcInfoPos").textContent=c.judul+" · terkumpul "+rupiah(c.terkumpul||0)+" · sudah dicairkan "+rupiah(c.dicairkan||0)+" · sisa dana bersih "+rupiah(sisa);
 }
 function isiPilihanCampaign(){
   const pc=document.getElementById("pcCampaign");
