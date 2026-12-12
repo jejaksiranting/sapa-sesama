@@ -262,7 +262,11 @@ async function muatMilikSaya(){
             const baku=kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
             const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
             return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
-              .map(nama=>`<div style="display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center"><span style="font-size:13.5px">${nama}<br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span><input type="number" min="0" value="0" data-pos="${nama}" ${nominal[nama]?"":"disabled"} style="padding:10px;border:1px solid #cfdde6;border-radius:9px"></div>`).join("");
+              .map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
+                <span style="font-size:13.5px"><b>${nama}</b><br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
+                <div data-sub-pos="${nama}" style="display:grid;gap:6px;margin-top:8px">${nominal[nama]?`<div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button></div>`:""}</div>
+                ${nominal[nama]?`<button type="button" class="tombol" style="margin-top:8px;padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tambahSubCairSaya(this)">+ Tambah Sub Rincian</button>`:""}
+              </div>`).join("");
           })()}
         </div>
         <label style="font-size:13px;font-weight:600">Keperluan</label>
@@ -274,11 +278,26 @@ async function muatMilikSaya(){
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Link campaign tidak dapat diganti. Nama campaign tidak dapat diganti setelah diiklankan.</p>
     </div></div>`).join("");
 }
+function tambahSubCairSaya(tombol){
+  const wadah=tombol.previousElementSibling; if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center";
+  baris.innerHTML=`<input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button>`;
+  wadah.appendChild(baris);
+  baris.querySelector("input").focus();
+}
 async function ajukanPencairanSaya(i){
   const c=campaignSaya[i]; if(!c) return;
   const pesan=document.getElementById("cairPesan"+i);
-  const rincianPos=[...document.querySelectorAll("#cairDaftarPos"+i+" input[data-pos]")]
-    .map(el=>[el.dataset.pos,Number(el.value||0)]).filter(r=>r[1]>0);
+  const rincianPos=[...document.querySelectorAll("#cairDaftarPos"+i+" [data-sub-pos]")].map(wadah=>{
+    const sub=[...wadah.children].map(baris=>{
+      const isi=baris.querySelectorAll("input");
+      return [isi[0].value.trim(),Number(isi[1].value||0)];
+    }).filter(r=>r[1]>0);
+    return [wadah.dataset.subPos,sub.reduce((a,r)=>a+r[1],0),sub];
+  }).filter(r=>r[1]>0);
   const nominal=rincianPos.reduce((a,r)=>a+r[1],0);
   const keperluan=document.getElementById("cairKeperluan"+i).value.trim();
   const pos=rincianPos.length===1?rincianPos[0][0]:rincianPos.map(r=>r[0]).join(", ");
