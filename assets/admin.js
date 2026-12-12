@@ -362,7 +362,8 @@ function isiPilihanCampaign(){
   if(dl) dl.innerHTML=daftarCampaign.map(c=>`<option value="${(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)}"></option>`).join("");
   const opsi = `<option value="">— tidak terkait —</option>` + daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
   document.getElementById("bCampaign").innerHTML = opsi;
-  document.getElementById("lCampaign").innerHTML = opsi;
+  const dlK=document.getElementById("daftarLCampaign");
+  if(dlK) dlK.innerHTML=daftarCampaign.map(c=>`<option value="${(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)}"></option>`).join("");
 }
 
 function formatCerita(depan,belakang){
@@ -1321,28 +1322,148 @@ function cetakDonasi(){
 }
 
 /* ---------- Laporan ---------- */
+let semuaKabar=[];
+function pilihCampaignKabar(){
+  const kata=document.getElementById("lCampaignCari").value.trim().toLowerCase();
+  const wadah=document.getElementById("ringkasCampaignKabar");
+  if(!kata){ document.getElementById("lCampaign").value=""; wadah.innerHTML="Kabar umum, tidak terkait campaign."; return; }
+  const c=daftarCampaign.find(x=>(((x.nama_penerima||"")+" — "+x.judul+" #"+(x.slug||x.id)).toLowerCase()===kata))
+       || daftarCampaign.find(x=>((x.nama_penerima||"")+" "+x.judul+" #"+(x.slug||x.id)).toLowerCase().includes(kata));
+  if(!c){ document.getElementById("lCampaign").value=""; wadah.innerHTML="Campaign belum ditemukan, lanjutkan mengetik."; return; }
+  document.getElementById("lCampaign").value=c.id;
+  wadah.innerHTML="<b>"+c.judul+"</b> · Penggalang: "+(c.penggalang||"-")+" · Terkumpul "+rupiah(c.terkumpul||0)+" · Dicairkan "+rupiah(c.dicairkan||0);
+}
+function formatKabar(jenis){
+  document.getElementById("lIsi").focus();
+  document.execCommand(jenis==="**"?"bold":"italic");
+}
+function sisipFotoKabar(){ document.getElementById("lFotoSisipFile").click(); }
+async function unggahFotoKabar(){
+  const status=document.getElementById("lFotoSisipStatus");
+  status.textContent="Mengunggah...";
+  try{
+    const url=await unggahFoto("lFotoSisipFile");
+    if(!url){ status.textContent="Pilih foto dulu."; return; }
+    const ed=document.getElementById("lIsi"); ed.focus();
+    document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+    status.textContent="Foto tersisip.";
+  }catch(e){ status.textContent=e.message; }
+  document.getElementById("lFotoSisipFile").value="";
+}
+function isiKabarKeTeks(){
+  const N=String.fromCharCode(10);
+  const klon=document.getElementById("lIsi").cloneNode(true);
+  klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));
+  klon.querySelectorAll("b,strong").forEach(el=>el.replaceWith(document.createTextNode("**"+el.textContent+"**")));
+  klon.querySelectorAll("i,em").forEach(el=>el.replaceWith(document.createTextNode("*"+el.textContent+"*")));
+  klon.querySelectorAll("br").forEach(br=>br.replaceWith(document.createTextNode(N)));
+  klon.querySelectorAll("p,div").forEach(el=>el.appendChild(document.createTextNode(N)));
+  return klon.textContent.replace(/\n{3,}/g,N+N).trim();
+}
+function teksKeIsiKabar(teks){
+  const ed=document.getElementById("lIsi");
+  ed.innerHTML=(teks||"").replace(/</g,"&lt;")
+    .replace(/\[\[foto:([^\]]+)\]\]/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
+    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*]+)\*/g,"<i>$1</i>")
+    .split(/\n{2,}/).map(p=>"<p>"+p.replace(/\n/g,"<br>")+"</p>").join("");
+}
+function resetFormKabar(){
+  ["lId","lCampaign","lCampaignCari","lJudul","lKategoriLainnya"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("lKategori").value="Penyaluran Bantuan";
+  document.getElementById("lKategoriLainnya").style.display="none";
+  document.getElementById("lTanggal").value=new Date().toISOString().slice(0,10);
+  document.getElementById("lIsi").innerHTML="";
+  document.getElementById("lFotoFile").value="";
+  document.getElementById("lFotoLama").innerHTML="";
+  document.getElementById("ringkasCampaignKabar").innerHTML="Kabar umum, tidak terkait campaign.";
+  document.getElementById("btnSimpanKabar").textContent="Terbitkan Kabar Terbaru";
+  document.getElementById("btnBatalKabar").style.display="none";
+  document.getElementById("lJudul").disabled=false;
+  document.getElementById("lIsi").contentEditable="true";
+}
 async function muatLaporan(){
   const { data, error } = await sb.from("reports").select("*").order("id", { ascending:false });
   if (error) return;
-  document.getElementById("listLaporan").innerHTML = (data&&data.length) ? `<table><tr><th>Foto</th><th>Judul</th><th>Tanggal</th><th></th></tr>${
-    data.map(r=>`<tr><td>${r.foto?`<img class="thumb" src="${r.foto}">`:"—"}</td><td><b>${r.judul}</b><br><small>${r.kategori||""}</small></td><td>${r.tanggal||""}</td><td><button class="btn btn-merah btn-kecil" onclick="hapusLaporan(${r.id})">Hapus</button></td></tr>`).join("")}</table>` : "Belum ada laporan.";
+  semuaKabar=data||[];
+  if(!document.getElementById("lTanggal").value) document.getElementById("lTanggal").value=new Date().toISOString().slice(0,10);
+  gambarDaftarKabar();
+}
+function gambarDaftarKabar(){
+  const kata=(document.getElementById("cariKabar").value||"").trim().toLowerCase();
+  const jenis=document.getElementById("saringJenisKabar").value;
+  let data=semuaKabar;
+  if(jenis) data=data.filter(r=>(r.kategori||"")===jenis);
+  if(kata) data=data.filter(r=>{
+    const c=daftarCampaign.find(x=>x.id===r.campaign_id);
+    return ((r.judul||"")+" "+(c?c.judul+" "+(c.nama_penerima||""):"")).toLowerCase().includes(kata);
+  });
+  document.getElementById("listLaporan").innerHTML=data.length?data.slice(0,30).map(r=>{
+    const c=daftarCampaign.find(x=>x.id===r.campaign_id);
+    const otomatis=r.kategori==="Laporan Penyaluran";
+    return `<div style="display:flex;gap:12px;border:1px solid ${otomatis?"#bfe6d2":"#dbe7ee"};background:${otomatis?"#eaf7f0":"#fff"};border-radius:12px;padding:12px;margin-bottom:10px">
+      ${r.foto?`<img class="thumb" src="${r.foto}" style="width:72px;height:54px;object-fit:cover;border-radius:8px">`:""}
+      <div style="flex:1"><b>${r.judul}</b> ${otomatis?'<span style="background:#1faa6b;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">SAPA Sesama</span>':""}<br>
+      <small style="color:#5a7182">${otomatis?"Pemberitahuan otomatis":(r.kategori||"")} · ${r.tanggal||""}${c?" · "+c.judul:" · Umum"}</small></div>
+      <div style="display:flex;gap:6px;align-items:flex-start">
+        <button class="btn btn-abu btn-kecil" onclick="editKabar(${r.id})">${otomatis?"Tambah Foto":"Edit"}</button>
+        <button class="btn btn-merah btn-kecil" onclick="hapusLaporan(${r.id})">Hapus</button>
+      </div></div>`;
+  }).join(""):"Belum ada kabar terbaru.";
+}
+function editKabar(id){
+  const r=semuaKabar.find(x=>x.id===id); if(!r) return;
+  const otomatis=r.kategori==="Laporan Penyaluran";
+  resetFormKabar();
+  document.getElementById("lId").value=r.id;
+  const c=daftarCampaign.find(x=>x.id===r.campaign_id);
+  if(c){ document.getElementById("lCampaignCari").value=(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id); pilihCampaignKabar(); }
+  const baku=["Penyaluran Bantuan","Perkembangan Penerima Manfaat","Kegiatan Program","Pengumuman"];
+  if(baku.includes(r.kategori)) document.getElementById("lKategori").value=r.kategori;
+  else if(!otomatis){ document.getElementById("lKategori").value="Lainnya"; const lain=document.getElementById("lKategoriLainnya"); lain.style.display=""; lain.value=r.kategori||""; }
+  document.getElementById("lJudul").value=r.judul||"";
+  teksKeIsiKabar(r.ringkasan||"");
+  if(r.foto) document.getElementById("lFotoLama").innerHTML="Foto dokumentasi saat ini: "+r.foto.split("\n").length+" foto. Unggah baru untuk menggantinya.";
+  document.getElementById("btnSimpanKabar").textContent=otomatis?"Simpan Foto":"Simpan Perubahan";
+  document.getElementById("btnBatalKabar").style.display="";
+  if(otomatis){ document.getElementById("lJudul").disabled=true; document.getElementById("lIsi").contentEditable="false"; }
+  document.getElementById("lCampaignCari").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function simpanLaporan(){
   try{
-    const foto = await fotoDariForm("lFotoFile","lFotoUrl");
-    const { error } = await sb.from("reports").insert({
-      judul: document.getElementById("lJudul").value.trim(),
-      kategori: document.getElementById("lKategori").value.trim(),
-      tanggal: document.getElementById("lTanggal").value.trim(),
-      ringkasan: document.getElementById("lRingkasan").value,
-      foto, campaign_id: document.getElementById("lCampaign").value || null,
-    });
-    if (error) throw new Error(error.message);
-    pesan("panelPesan", "Laporan tersimpan."); muatLaporan();
+    const id=document.getElementById("lId").value;
+    const lama=id?semuaKabar.find(x=>x.id===Number(id)):null;
+    const otomatis=lama&&lama.kategori==="Laporan Penyaluran";
+    const berkas=Array.from(document.getElementById("lFotoFile").files||[]);
+    let foto=lama?lama.foto:null;
+    if(berkas.length){
+      const urls=[];
+      for(const f of berkas){
+        const m=await mampatkanFoto(f);
+        const nama=Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+m.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+        const { error }=await sb.storage.from("media").upload(nama,m,{upsert:true});
+        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        urls.push(sb.storage.from("media").getPublicUrl(nama).data.publicUrl);
+      }
+      foto=urls.join("\n");
+    }
+    const tgl=document.getElementById("lTanggal").value;
+    const tanggal=tgl?new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+    const jenis=document.getElementById("lKategori").value;
+    const data=otomatis?{foto}:{
+      judul:document.getElementById("lJudul").value.trim(),
+      kategori:jenis==="Lainnya"?(document.getElementById("lKategoriLainnya").value.trim()||"Lainnya"):jenis,
+      tanggal, ringkasan:isiKabarKeTeks(), foto,
+      campaign_id:document.getElementById("lCampaign").value||null
+    };
+    if(!otomatis&&!data.judul){ pesan("panelPesan","Judul kabar terbaru belum diisi.",false); return; }
+    const { error }=id?await sb.from("reports").update(data).eq("id",id):await sb.from("reports").insert(data);
+    if(error) throw new Error(error.message);
+    pesan("panelPesan",id?"Kabar terbaru tersimpan.":"Kabar terbaru diterbitkan.");
+    resetFormKabar(); muatLaporan();
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
 async function hapusLaporan(id){
-  if (!confirm("Hapus laporan ini?")) return;
+  if (!confirm("Hapus kabar terbaru ini?")) return;
   await sb.from("reports").delete().eq("id", id); muatLaporan();
 }
 
