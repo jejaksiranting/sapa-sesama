@@ -148,6 +148,7 @@
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
+        <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">jejaksiranting.github.io/sapa-sesama/#</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"></div>
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -850,7 +851,7 @@ function ubahCampaign(id){
   const c = daftarCampaign.find(x=>x.id===id); if(!c) return;
   document.getElementById("judulFormCampaign").textContent = "Perubahan Program: " + c.judul;
   document.getElementById("cId").value = c.id;
-  document.getElementById("cJudul").value = c.judul;
+  document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
