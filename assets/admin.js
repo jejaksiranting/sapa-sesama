@@ -42,8 +42,8 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
-const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"],kabar:["laporan"]};
-const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru"};
+const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
+const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru",sapa:"Program SAPA Sesama"};
 function jobdeskSaya(){ return window.jobdeskAdmin||[window.peranAdmin]; }
 function punyaJobdesk(j){ const d=jobdeskSaya(); return d.includes("pusat")||d.includes(j); }
 function terapkanPeran(){
@@ -51,7 +51,7 @@ function terapkanPeran(){
   if(d.includes("pusat")) return;
   const boleh=[...new Set(d.flatMap(j=>TAB_JOBDESK[j]||[]))];
   document.querySelectorAll("button[data-tab]").forEach(b=>{ if(!boleh.includes(b.dataset.tab)) b.style.display="none"; });
-  const adaKerja=boleh.some(t=>["beranda","campaign","pengajuan","pengguna","laporan","pencairan","donasi"].includes(t));
+  const adaKerja=d.some(j=>["campaign","keuangan","kabar"].includes(j));
   const adaSapa=boleh.includes("program-sapa");
   const adaTampilan=boleh.some(t=>["banner-utama","video","statistik","atur","pemberitahuan"].includes(t));
   if(!adaKerja) document.getElementById("kelompokKerja").style.display="none";
@@ -71,7 +71,7 @@ async function muatPeran(){
       <div><b>${a.nama?a.nama+" · ":""}${a.email}</b><div style="color:#5a7182;font-size:13px">${a.jabatan||"-"} · ${String(a.jobdesk||a.peran||"").split(",").map(j=>NAMA_JOBDESK[j]||j).join(", ")}${a.id_pekerja?" · ID "+a.id_pekerja:""}${a.nip?" · NIP "+a.nip:""}</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <select onchange="ubahJabatan('${a.email}',this.value)" style="width:auto;padding:7px 10px">${jab.map(j=>`<option ${j===a.jabatan?"selected":""}>${j}</option>`).join("")}</select>
-        ${["pusat","campaign","keuangan","tampilan","kabar"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").includes(j)?"checked":""} onchange="ubahJobdesk('${a.email}','${j}',this.checked)"> ${NAMA_JOBDESK[j]}</label>`).join("")}
+        ${["pusat","campaign","keuangan","tampilan","kabar","sapa"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").includes(j)?"checked":""} onchange="ubahJobdesk('${a.email}','${j}',this.checked)"> ${NAMA_JOBDESK[j]}</label>`).join("")}
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin('${a.email}')">Edit Identitas</button>
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="ubahIdPekerja('${a.email}','${a.id_pekerja||""}')">ID Pekerja</button>
         <button class="btn btn-kecil" style="background:#fdecec;color:#b3261e" onclick="hapusPeran('${a.email}')">Hapus</button>
