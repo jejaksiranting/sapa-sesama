@@ -225,11 +225,12 @@ async function segarkanAkun(){
   document.getElementById("kotakProfilPublik").style.display=data.session?"grid":"none";
   document.getElementById("kotakDonasiSaya").style.display=data.session?"grid":"none";
   document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
+  document.getElementById("kotakSedekahRutin").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
     muatProfil(); muatMilikSaya();
     const emailSaya=data.session.user.email;
     const inisial=emailSaya.slice(0,2).toUpperCase();
-    const menu=(label,aksi,warna)=>"<a href='#' onclick='event.preventDefault();"+aksi+"' style='display:flex;justify-content:space-between;padding:14px 4px;border-bottom:1px solid #e3edf3;color:"+(warna||"var(--biru-gelap)")+";text-decoration:none;font-weight:600'>"+label+"<span>&rsaquo;</span></a>";
+    const menu=(label,aksi,warna)=>"<button type='button' onclick=\""+aksi+"\" style='display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:"+(warna||"var(--biru-gelap)")+";font-weight:600;font-size:15px;cursor:pointer'>"+label+"<span>&rsaquo;</span></button>";
     masuk.innerHTML=
       "<div style='display:flex;gap:12px;align-items:center'>"
       +"<div style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px'>"+inisial+"</div>"
@@ -239,23 +240,110 @@ async function segarkanAkun(){
       +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Donasi tersalurkan</span></div></div>"
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Akun Saya</h3>"
       +"<div style='display:grid'>"
-      +menu("Donasi Saya","gulirKe(\'#kotakDonasiSaya\')")
-      +menu("Galang Dana Saya","gulirKe(\'#kotakMilikSaya\')")
-      +menu("Buat Pengajuan Galang Dana","gulirKe(\'#kotakFormulirPengajuan\')")
-      +menu("Profil Publik Saya","gulirKe(\'#kotakProfilPublik\')")
-      +menu("Pengaturan","gulirKe(\'#kotakPengaturan\')")
+      +menu("Donasi Saya","bukaBagianAkun('kotakDonasiSaya')")
+      +menu("Sedekah Rutin","bukaBagianAkun('kotakSedekahRutin')")
+      +menu("Galang Dana Saya","bukaBagianAkun('kotakMilikSaya')")
+      +menu("Buat Pengajuan Galang Dana","bukaBagianAkun('kotakFormulirPengajuan')")
+      +menu("Profil Publik Saya","bukaBagianAkun('kotakProfilPublik')")
+      +menu("Pengaturan","bukaBagianAkun('kotakPengaturan')")
       +"</div>"
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Seputar SAPA Sesama</h3>"
       +"<div style='display:grid'>"
-      +menu("Tentang Kami","tampilHalaman(\'tentang\')")
-      +menu("Kontak Kami","bukaInfo(\'kontak\')")
-      +menu("Syarat &amp; Ketentuan","bukaInfo(\'syarat\')")
-      +menu("Kebijakan Privasi","bukaInfo(\'privasi\')")
-      +menu("Tanya Jawab","bukaInfo(\'faq\')")
+      +menu("Tentang Kami","tampilHalaman('tentang')")
+      +menu("Kontak Kami","bukaInfo('kontak')")
+      +menu("Syarat &amp; Ketentuan","bukaInfo('syarat')")
+      +menu("Kebijakan Privasi","bukaInfo('privasi')")
+      +menu("Tanya Jawab","bukaInfo('faq')")
       +menu("Keluar","keluarAkun()","#c0392b")
       +"</div>";
-    muatDonasiSaya();
+    muatDonasiSaya(); muatSedekahRutin();
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
+}
+
+function bukaBagianAkun(id){
+  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
+  bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display=(b===id)?"grid":"none"; });
+  const el=document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function jatuhTempoSedekah(p){
+  const kini=new Date(); kini.setHours(0,0,0,0);
+  const terakhir=p.terakhir_dibayar?new Date(p.terakhir_dibayar+"T00:00:00"):null;
+  if(p.jadwal==="mingguan"){
+    const jumat=new Date(kini); jumat.setDate(kini.getDate()+((5-kini.getDay()+7)%7));
+    if(terakhir&&terakhir>=jumat) jumat.setDate(jumat.getDate()+7);
+    return jumat;
+  }
+  const tgl=new Date(kini.getFullYear(),kini.getMonth(),1);
+  if(terakhir&&terakhir>=tgl) tgl.setMonth(tgl.getMonth()+1);
+  return tgl;
+}
+async function muatSedekahRutin(){
+  const el=document.getElementById("sedekahRutinSaya"); if(!el) return;
+  const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
+  const email=data.session.user.email;
+  const pilihan=document.getElementById("srCampaign");
+  const {data:campaigns}=await klienPublik().from("campaigns").select("id,judul,slug,status").eq("status","aktif").order("id",{ascending:true});
+  pilihan.innerHTML="<option value=''>Dana umum SAPA Sesama (kebutuhan paling mendesak)</option>"
+    +(campaigns||[]).map(c=>`<option value="${c.id}">${String(c.judul).replace(/</g,"&lt;")}</option>`).join("");
+  const {data:daftar,error}=await klienPublik().from("sedekah_rutin")
+    .select("id,campaign_id,nominal,jadwal,aktif,terakhir_dibayar,campaigns(judul,slug)")
+    .eq("email",email).order("id",{ascending:false});
+  if(error){ el.innerHTML="<p style='color:var(--abu)'>Sedekah rutin belum bisa dimuat.</p>"; return; }
+  if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada sedekah rutin. Atur jadwalmu di bawah ini.</p>"; return; }
+  const kini=new Date(); kini.setHours(0,0,0,0);
+  el.innerHTML=daftar.map(p=>{
+    const tempo=jatuhTempoSedekah(p);
+    const tiba=p.aktif&&tempo<=kini;
+    const tujuan=p.campaigns?p.campaigns.judul:"Dana umum SAPA Sesama";
+    return `<div style="border:1px solid ${tiba?"#f0d9b5":"#e3edf3"};background:${tiba?"#fdf3e7":"#fff"};border-radius:12px;padding:12px;margin-top:10px;font-size:14px">
+      <b>${rp(p.nominal)}</b> · ${p.jadwal==="mingguan"?"setiap Jumat":"setiap tanggal 1"} · ${p.aktif?"aktif":"berhenti"}<br>
+      <span style="color:var(--abu)">${String(tujuan).replace(/</g,"&lt;")}</span><br>
+      <span style="color:var(--abu)">${tiba?"Sudah waktunya bersedekah hari ini.":"Jadwal berikutnya: "+tempo.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${p.aktif&&p.campaigns?`<button type="button" class="tombol tombol-merah" style="padding:9px 14px" onclick="bayarSedekahRutin(${p.id},'${p.campaigns.slug||""}',${p.nominal})">Bayar Sekarang</button>`:""}
+        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiSedekahRutin(${p.id})">Sudah Kubayar</button>
+        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahAktifSedekahRutin(${p.id},${p.aktif?"false":"true"})">${p.aktif?"Berhenti Sementara":"Aktifkan Lagi"}</button>
+        <button type="button" class="tombol" style="padding:9px 14px;background:#fde8e8;color:#9c1f1f" onclick="hapusSedekahRutin(${p.id})">Hapus</button>
+      </div></div>`;}).join("");
+}
+async function simpanSedekahRutin(){
+  const pesan=document.getElementById("srPesan");
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur sedekah rutin."; return; }
+  const nominal=Number(document.getElementById("srNominal").value||0);
+  if(nominal<1000){ pesan.textContent="Nominal sedekah rutin minimal Rp1.000."; return; }
+  const campaignId=document.getElementById("srCampaign").value;
+  const {error}=await klienPublik().from("sedekah_rutin").insert({
+    email:data.session.user.email,
+    campaign_id:campaignId?Number(campaignId):null,
+    nominal:nominal,
+    jadwal:document.getElementById("srJadwal").value,
+    aktif:true
+  });
+  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Sedekah rutin tersimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.";
+  if(!error){ document.getElementById("srNominal").value=""; muatSedekahRutin(); }
+}
+async function tandaiSedekahRutin(id){
+  const hariIni=new Date().toISOString().slice(0,10);
+  const {error}=await klienPublik().from("sedekah_rutin").update({terakhir_dibayar:hariIni}).eq("id",id);
+  if(error){ alert("Gagal menandai: "+error.message); return; }
+  muatSedekahRutin();
+}
+async function ubahAktifSedekahRutin(id,aktif){
+  const {error}=await klienPublik().from("sedekah_rutin").update({aktif:aktif}).eq("id",id);
+  if(error){ alert("Gagal mengubah: "+error.message); return; }
+  muatSedekahRutin();
+}
+async function hapusSedekahRutin(id){
+  if(!confirm("Hapus jadwal sedekah rutin ini?")) return;
+  const {error}=await klienPublik().from("sedekah_rutin").delete().eq("id",id);
+  if(error){ alert("Gagal menghapus: "+error.message); return; }
+  muatSedekahRutin();
+}
+function bayarSedekahRutin(id,slug,nominal){
+  if(slug) location.hash=slug;
+  tandaiSedekahRutin(id);
 }
 async function muatDonasiSaya(){
   const el=document.getElementById("donasiSaya"); if(!el) return;
