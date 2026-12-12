@@ -205,7 +205,10 @@
     <div id="tab-pencairan" class="sembunyi">
       <div class="kartu">
         <h3>Catat Pencairan Manual (admin)</h3>
-        <label>Campaign</label><select id="pcCampaign"></select>
+        <label>Campaign — ketik nama penerima, judul, atau link untuk mencari</label>
+        <input id="cariPcCampaign" list="daftarPcCampaign" placeholder="mis. Wahyu" oninput="pilihPcCampaign()" style="width:100%;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <datalist id="daftarPcCampaign"></datalist>
+        <select id="pcCampaign" style="display:none"></select>
         <div class="grid2">
           <div><label>Pos tujuan</label><select id="pcPos">
             <option>Biaya Rumah Sakit</option><option>Operasional Pengobatan</option><option>Kebutuhan Penunjang Pengobatan</option>
@@ -668,9 +671,17 @@ async function fotoDariForm(fileId, urlId){
   const up = await unggahFoto(fileId);
   return up || document.getElementById(urlId).value.trim() || null;
 }
+function pilihPcCampaign(){
+  const kata=document.getElementById("cariPcCampaign").value.trim().toLowerCase();
+  const c=daftarCampaign.find(x=>(((x.nama_penerima||"")+" — "+x.judul+" #"+(x.slug||x.id)).toLowerCase()===kata))
+       || daftarCampaign.find(x=>((x.nama_penerima||"")+" "+x.judul+" #"+(x.slug||x.id)).toLowerCase().includes(kata));
+  if(c) document.getElementById("pcCampaign").value=c.id;
+}
 function isiPilihanCampaign(){
   const pc=document.getElementById("pcCampaign");
   if(pc) pc.innerHTML=daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
+  const dl=document.getElementById("daftarPcCampaign");
+  if(dl) dl.innerHTML=daftarCampaign.map(c=>`<option value="${(c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)}"></option>`).join("");
   const opsi = `<option value="">— tidak terkait —</option>` + daftarCampaign.map(c=>`<option value="${c.id}">${c.judul}</option>`).join("");
   document.getElementById("bCampaign").innerHTML = opsi;
   document.getElementById("lCampaign").innerHTML = opsi;
