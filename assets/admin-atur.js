@@ -20,6 +20,7 @@ async function muatPengaturan(){
   isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
   gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
+  isi("sBatasUnggulan",m.unggulan_batas);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
@@ -92,6 +93,12 @@ async function simpanGambarUnggulan(){
     pesan("panelPesan",error?error.message:(daftar.length?"Gambar Program Unggulan Segera Hadir tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar bawaan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
+}
+async function simpanBatasUnggulan(){
+  const nilai=document.getElementById("sBatasUnggulan").value.trim()||"0";
+  const {error}=await sb.from("settings").upsert([{kunci:"unggulan_batas",nilai}]);
+  pesan("panelPesan",error?error.message:"Batas Program Unggulan tersimpan: campaign dengan terkumpul minimal Rp"+Number(nilai).toLocaleString("id-ID")+" tampil di Program Unggulan.",!error);
+  muatPengaturan();
 }
 async function simpanKataKabar(){
   const ambil=id=>document.getElementById(id).value.trim();
