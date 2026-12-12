@@ -219,15 +219,81 @@ async function segarkanAkun(){
   document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
   document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
   document.getElementById("kotakProfilPublik").style.display=data.session?"grid":"none";
+  document.getElementById("kotakDonasiSaya").style.display=data.session?"grid":"none";
+  document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
-    muatProfil(); muatMilikSaya(); masuk.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>"
-      +"<div style='display:grid;gap:0;margin-top:12px'>"
-      +"<a href='#' onclick='event.preventDefault();gulirKe(\'#kotakMilikSaya\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Galang Dana Saya &rsaquo;</a>"
-      +"<a href='#' onclick='event.preventDefault();gulirKe(\'#kotakFormulirPengajuan\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Buat Pengajuan Galang Dana &rsaquo;</a>"
-      +"<a href='#' onclick='event.preventDefault();gulirKe(\'#kotakProfilPublik\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Profil Publik Saya &rsaquo;</a>"
-      +"<a href='#' onclick='event.preventDefault();tampilHalaman(\'tentang\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Tentang SAPA Sesama &rsaquo;</a>"+"<a href='#' onclick='event.preventDefault();bukaInfo(\'kontak\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Kontak Kami &rsaquo;</a>"+"<a href='#' onclick='event.preventDefault();bukaInfo(\'syarat\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Syarat & Ketentuan &rsaquo;</a>"+"<a href='#' onclick='event.preventDefault();bukaInfo(\'privasi\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Kebijakan Privasi &rsaquo;</a>"+"<a href='#' onclick='event.preventDefault();bukaInfo(\'faq\')' style='padding:14px 4px;border-bottom:1px solid #e3edf3;color:var(--biru-gelap);text-decoration:none;font-weight:600'>Tanya Jawab &rsaquo;</a>"
-      +"<a href='#' onclick='event.preventDefault();keluarAkun()' style='padding:14px 4px;color:#c0392b;text-decoration:none;font-weight:600'>Keluar &rsaquo;</a></div>";
+    muatProfil(); muatMilikSaya();
+    const emailSaya=data.session.user.email;
+    const inisial=emailSaya.slice(0,2).toUpperCase();
+    const menu=(label,aksi,warna)=>"<a href='#' onclick='event.preventDefault();"+aksi+"' style='display:flex;justify-content:space-between;padding:14px 4px;border-bottom:1px solid #e3edf3;color:"+(warna||"var(--biru-gelap)")+";text-decoration:none;font-weight:600'>"+label+"<span>&rsaquo;</span></a>";
+    masuk.innerHTML=
+      "<div style='display:flex;gap:12px;align-items:center'>"
+      +"<div style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px'>"+inisial+"</div>"
+      +"<div><b id='akunNamaSaya' style='font-size:17px'>"+emailSaya+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+emailSaya+"</span></div></div>"
+      +"<div style='display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3edf3;border-radius:12px;margin-top:16px;overflow:hidden'>"
+      +"<div style='padding:14px;border-right:1px solid #e3edf3'><b id='akunKaliDonasi' style='font-size:18px'>0x</b><br><span style='color:var(--abu);font-size:13px'>Berdonasi</span></div>"
+      +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Donasi tersalurkan</span></div></div>"
+      +"<h3 style='margin:20px 0 4px;font-size:16px'>Akun Saya</h3>"
+      +"<div style='display:grid'>"
+      +menu("Donasi Saya","gulirKe('#kotakDonasiSaya')")
+      +menu("Galang Dana Saya","gulirKe('#kotakMilikSaya')")
+      +menu("Buat Pengajuan Galang Dana","gulirKe('#kotakFormulirPengajuan')")
+      +menu("Profil Publik Saya","gulirKe('#kotakProfilPublik')")
+      +menu("Pengaturan","gulirKe('#kotakPengaturan')")
+      +"</div>"
+      +"<h3 style='margin:20px 0 4px;font-size:16px'>Seputar SAPA Sesama</h3>"
+      +"<div style='display:grid'>"
+      +menu("Tentang Kami","tampilHalaman('tentang')")
+      +menu("Kontak Kami","bukaInfo('kontak')")
+      +menu("Syarat &amp; Ketentuan","bukaInfo('syarat')")
+      +menu("Kebijakan Privasi","bukaInfo('privasi')")
+      +menu("Tanya Jawab","bukaInfo('faq')")
+      +menu("Keluar","keluarAkun()","#c0392b")
+      +"</div>";
+    muatDonasiSaya();
   } else { masuk.style.display="none"; formulir.style.display="grid"; }
+}
+async function muatDonasiSaya(){
+  const el=document.getElementById("donasiSaya"); if(!el) return;
+  const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
+  const email=data.session.user.email;
+  const {data:profil}=await klienPublik().from("profil_penggalang").select("nama,whatsapp,wilayah,bio").eq("email",email).maybeSingle();
+  if(profil){
+    if(profil.nama) document.getElementById("akunNamaSaya").textContent=profil.nama;
+    document.getElementById("pgNama").value=profil.nama||"";
+    document.getElementById("pgWa").value=profil.whatsapp||"";
+    document.getElementById("ppWilayah").value=profil.wilayah||"";
+    document.getElementById("ppBio").value=profil.bio||"";
+  }
+  const {data:daftar,error}=await klienPublik().from("donations")
+    .select("id,jumlah,status,metode,dibuat_pada,campaigns(judul,slug)")
+    .eq("email",email).order("id",{ascending:false}).limit(100);
+  if(error){ el.innerHTML="<p style='color:var(--abu)'>Riwayat donasi belum bisa dimuat.</p>"; return; }
+  const sukses=(daftar||[]).filter(d=>d.status==="sukses");
+  document.getElementById("akunKaliDonasi").textContent=sukses.length+"x";
+  document.getElementById("akunTotalDonasi").textContent=rp(sukses.reduce((a,d)=>a+(d.jumlah||0),0));
+  el.innerHTML=(daftar&&daftar.length)?daftar.map(d=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
+      <span><b>${d.campaigns?d.campaigns.judul:"Donasi SAPA Sesama"}</b><br><small style="color:var(--abu)">${d.dibuat_pada?new Date(d.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):""} · ${d.metode||"-"} · ${d.status}</small></span>
+      <b style="white-space:nowrap">${rp(d.jumlah)}</b></div>`).join("")
+    :"<p style='color:var(--abu)'>Belum ada donasi dari akun ini. Donasi yang dilakukan saat masuk akun akan tercatat di sini.</p>";
+}
+async function simpanPengaturan(){
+  const pesan=document.getElementById("pgPesan");
+  const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
+  const nama=document.getElementById("pgNama").value.trim();
+  const whatsapp=document.getElementById("pgWa").value.trim();
+  if(!nama||!whatsapp){ pesan.textContent="Nama lengkap dan nomor WhatsApp wajib diisi."; return; }
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp});
+  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Pengaturan tersimpan.";
+  if(!error) document.getElementById("akunNamaSaya").textContent=nama;
+}
+async function gantiSandiSaya(){
+  const pesan=document.getElementById("pgPesan");
+  const sandi=document.getElementById("pgSandi").value;
+  if(sandi.length<6){ pesan.textContent="Kata sandi baru minimal 6 karakter."; return; }
+  const {error}=await klienPublik().auth.updateUser({password:sandi});
+  pesan.textContent=error?("Gagal mengganti kata sandi: "+error.message):"Kata sandi berhasil diganti.";
+  if(!error) document.getElementById("pgSandi").value="";
 }
 let campaignSaya=[];
 async function muatMilikSaya(){
