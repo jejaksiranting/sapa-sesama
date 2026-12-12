@@ -252,15 +252,16 @@ async function muatTahapPencairan(campaignId){
     if(k.includes("subsidi")) return "Subsidi Silang Program";
     return "Biaya Rumah Sakit"; };
   const blok=data.map((p,i)=>{
-    const posTahap=tebakPos(p);
+    const cair={};
+    (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[tebakPos(p),p.nominal]]).forEach(r=>{ cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0); });
     const sisaAwal=sisa;
     sisa-=p.nominal+(p.admin_bank_transfer||0);
     const barisPos=rencana.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px">
       <span>${r[0]}<br><small style="color:var(--abu)">rencana ${rp(r[1])}</small></span>
-      <b style="white-space:nowrap">${rp(r[0]===posTahap?p.nominal:0)}</b></div>`).join("");
+      <b style="white-space:nowrap">${rp(cair[r[0]]||0)}</b></div>`).join("");
     return `<div class="blok-tahap" style="display:${i===data.length-1?"block":"none"}">
       <h4 style="color:var(--biru-gelap);margin:12px 0 2px;font-size:15px">Realisasi Tahap ${i+1}</h4>
-      <div style="color:var(--abu);font-size:12.5px;margin-bottom:4px">${p.keperluan} · ${new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
+      <div style="color:var(--abu);font-size:12.5px;margin-bottom:4px">${p.keperluan} · ${new Date(p.tanggal_cair?p.tanggal_cair+"T00:00:00":p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
       <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13.5px"><span>Sisa dana bersih${i===0?" (dari Total Capaian Program)":" tahap "+i}</span><b style="white-space:nowrap">${rp(Math.max(0,sisaAwal))}</b></div>
       ${barisPos}
       <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px"><span>Biaya Admin Bank untuk Transfer</span><b style="white-space:nowrap">${rp(p.admin_bank_transfer||0)}</b></div>
