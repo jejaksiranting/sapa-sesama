@@ -626,7 +626,6 @@ function bukaCampaign(id){
       :'<p style="color:var(--abu);font-size:14px;margin:6px 0 0">Belum ada kabar terbaru. Setiap pencairan dan perkembangan campaign akan dilaporkan di sini secara terbuka.</p>');
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
-  document.getElementById("dPenggalang").textContent=c.penggalang;
   document.getElementById("infoPenggalang").textContent=c.penggalang;
   document.getElementById("labelTerverifikasiInfo").textContent =
     c.tingkatVerifikasi==="optimasi" ? "✓ Terverifikasi & Dioptimasi" :
