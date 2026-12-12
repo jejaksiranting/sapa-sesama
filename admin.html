@@ -148,7 +148,7 @@
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
-        <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">jejaksiranting.github.io/sapa-sesama/#</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"></div>
+        <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">jejaksiranting.github.io/sapa-sesama/#</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"><small id="cSlugKunci" style="color:#5a7182">Link ditetapkan saat pendaftaran dan tidak dapat diganti.</small></div>
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -859,6 +859,7 @@ function ubahCampaign(id){
   document.getElementById("judulFormCampaign").textContent = "Perubahan Program: " + c.judul;
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
+  document.getElementById("cSlug").disabled = !!c.slug;
   document.getElementById("cKategori").value = c.kategori;
   document.getElementById("cPenggalang").value = c.penggalang;
   document.getElementById("cTarget").value = c.target;
@@ -906,6 +907,7 @@ function resetFormCampaign(){
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
+  const slugEl=document.getElementById("cSlug"); slugEl.value=""; slugEl.disabled=false;
   rincianAdmin=[]; gambarEditorRincian();
 }
 
@@ -1047,13 +1049,13 @@ async function tolakPencairan(id){
 
 let DONASI_SEMUA = [];
 async function muatDonasi(){
-  const { data, error } = await sb.from("donations").select("*, campaigns(judul)").order("id", { ascending:false }).limit(1000);
+  const { data, error } = await sb.from("donations").select("*, campaigns(judul,slug)").order("id", { ascending:false }).limit(1000);
   if (error) return;
   DONASI_SEMUA = data || [];
   const sel = document.getElementById("saringDonasiCampaign");
   const terpilih = sel.value;
   const perCampaign = {};
-  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id) perCampaign[d.campaign_id] = d.campaigns?.judul || ("Campaign "+d.campaign_id); });
+  DONASI_SEMUA.forEach(d=>{ if(d.campaign_id) perCampaign[d.campaign_id] = (d.campaigns?.judul || ("Campaign "+d.campaign_id)) + (d.campaigns?.slug ? "  ·  #"+d.campaigns.slug : ""); });
   sel.innerHTML = '<option value="">Semua campaign</option>' + Object.entries(perCampaign)
     .sort((a,b)=>a[1].localeCompare(b[1]))
     .map(([id,judul])=>`<option value="${id}">${judul}</option>`).join("");
