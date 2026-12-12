@@ -356,7 +356,9 @@ function pindahKelompok(kelompok){
   if(kelompok==="sapa") gambarProgramSapa();
 }
 function gambarProgramSapa(){
-  const daftar=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
+  const kata=(document.getElementById("cariProgramSapa")?.value||"").trim().toLowerCase();
+  let daftar=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" #"+(c.slug||"")).toLowerCase().includes(kata));
   document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
@@ -367,7 +369,7 @@ function gambarProgramSapa(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
         <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://jejaksiranting.github.io/sapa-sesama/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
       </div>
-    </div>`).join(""):"Belum ada campaign SAPA Sesama.";
+    </div>`).join(""):(kata?"Tidak ada campaign SAPA Sesama yang cocok dengan pencarian.":"Belum ada campaign SAPA Sesama.");
 }
 
 function pindahTab(tab){
