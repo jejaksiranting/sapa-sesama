@@ -618,6 +618,11 @@ async function simpanCampaign(){
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
     if (hasil.error) throw new Error(hasil.error.message);
+    if(id&&lamaC){
+      if(data.tingkat_verifikasi==="optimasi"&&lamaC.tingkat_verifikasi!=="optimasi") await kabarOtomatisSapa(Number(id),"optimasi");
+      else if(data.tingkat_verifikasi!=="optimasi"&&lamaC.tingkat_verifikasi==="optimasi"&&data.status!=="selesai") await kabarOtomatisSapa(Number(id),"iklanBerakhir");
+      if(data.status==="selesai"&&lamaC.status!=="selesai") await kabarOtomatisSapa(Number(id),"berakhir");
+    }
     pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(true); muatCampaign();
     if(asalReview){ asalReview=false; muatPengajuan(); pindahTab("pengajuan"); }
   }catch(e){ pesan("panelPesan", e.message, false); }
@@ -888,12 +893,26 @@ function gambarPengajuan(){
       ${p.catatan_admin?`<div style="margin-top:10px;background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info kekurangan untuk pengaju:</b><br>${p.catatan_admin.replace(/</g,"&lt;")}</div>`:''}`:''}
   </div>`).join("");
 }
+async function kabarOtomatisSapa(campaignId,peristiwa){
+  const isi={
+    optimasi:["Campaign Ini Sedang Dioptimasi 😊","Halo Sahabat SAPA 😊 Campaign ini sudah terverifikasi dan sedang dioptimasi penggalangannya oleh SAPA Sesama agar semakin banyak orang baik yang tergerak membantu. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
+    iklanBerakhir:["Masa Optimasi Berakhir 😊","Halo Sahabat SAPA 😊 Masa optimasi campaign ini sudah berakhir, tetapi penggalangan dananya masih berjalan dan bantuanmu tetap bisa disalurkan. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"],
+    berakhir:["Penggalangan Dana Berakhir 😊","Halo Sahabat SAPA 😊 Penggalangan dana campaign ini sudah berakhir. Dana yang terkumpul akan disalurkan dan dilaporkan secara terbuka di halaman ini. Terima kasih sudah menjadi bagian dari kebaikan ini. Semoga kebaikannya berlipat ganda Aamiin. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!"]
+  }[peristiwa];
+  if(!isi||!campaignId) return;
+  await sb.from("reports").insert({judul:isi[0],kategori:"Laporan Penyaluran",
+    tanggal:new Date().toLocaleDateString("id-ID",{month:"short",year:"numeric"}),
+    ringkasan:isi[1],campaign_id:campaignId});
+}
 async function reviewPengajuan(id,tingkat){
   const {data:p}=await sb.from("pengajuan").select("*").eq("id",id).single();
   if(!p) return;
   if(p.campaign_id){
+    const lama=daftarCampaign.find(x=>x.id===p.campaign_id);
     const {error}=await sb.from("campaigns").update({tingkat_verifikasi:tingkat,terverifikasi:tingkat==="optimasi",status:"aktif"}).eq("id",p.campaign_id);
     if(error){ alert("Gagal: "+error.message); return; }
+    if(tingkat==="optimasi"&&(!lama||lama.tingkat_verifikasi!=="optimasi")) await kabarOtomatisSapa(p.campaign_id,"optimasi");
+    if(tingkat!=="optimasi"&&lama&&lama.tingkat_verifikasi==="optimasi") await kabarOtomatisSapa(p.campaign_id,"iklanBerakhir");
   } else {
     const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
     if(error){ alert("Gagal menerbitkan: "+error.message); return; }
