@@ -131,6 +131,7 @@
           <div><label>Alamat lengkap penerima / lokasi program (hanya admin)</label><input id="cAlamatPenerima" oninput="salinPenggalang()"></div>
           <div><label>No telepon/WhatsApp penerima</label><input id="cTeleponPenerima" inputmode="tel" oninput="salinPenggalang()"></div>
           <div><label>Wilayah yang ditampilkan</label><input id="cWilayah" placeholder="mis. Tasikmalaya, Jawa Barat"></div>
+          <div><label>Hasil diagnosis (program kesehatan individu, tampil publik)</label><input id="cDiagnosis" placeholder="mis. Glaucoma pada kedua mata"></div>
         </div>
         <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="cSamaPenggalang" onchange="salinPenggalang()" style="width:auto"> Data penggalang sama dengan penerima manfaat</label>
@@ -809,6 +810,7 @@ async function simpanCampaign(){
       nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
       alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
+      diagnosis: document.getElementById("cDiagnosis").value.trim()||null,
       hubungan_penggalang: (document.getElementById("cHubunganPilih").value==="Lainnya"?document.getElementById("cHubungan").value.trim():document.getElementById("cHubunganPilih").value)||null,
       jenis_pengaju: document.getElementById("cJenisPengaju").value,
       telepon_penerima: document.getElementById("cTeleponPenerima").value.trim()||null,
@@ -879,6 +881,7 @@ function ubahCampaign(id){
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
   document.getElementById("cWilayah").value = c.wilayah_tampil || "";
+  document.getElementById("cDiagnosis").value = c.diagnosis || "";
   const hub=c.hubungan_penggalang||""; const opsiHub=["Diri sendiri","Keluarga","Tetangga","Relawan","Lembaga/Yayasan","Komunitas"];
   document.getElementById("cHubunganPilih").value=opsiHub.includes(hub)?hub:"Lainnya";
   document.getElementById("cHubungan").value=opsiHub.includes(hub)?"":hub;
@@ -902,7 +905,7 @@ async function hapusCampaign(id){
 function resetFormCampaign(){
   if(document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90;
