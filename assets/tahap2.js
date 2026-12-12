@@ -34,7 +34,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: c.foto || "", slug: c.slug || "", galeri: c.galeri || [], cerita: c.cerita || "",
       donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: c.status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
-      namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
+      namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
     }));
 
     if (lap.data && lap.data.length) {
