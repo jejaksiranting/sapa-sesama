@@ -229,11 +229,12 @@ function gambarKelola(){
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <label style="display:flex;align-items:center"><input type="checkbox" class="pilihUnduh" value="${c.id}"></label>
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
-      <div style="display:flex;gap:6px;flex-wrap:nowrap;flex:none">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:none;justify-content:flex-end">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Pencairan</button>
-        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar &amp; Laporan</button>
-        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar Terbaru</button>
+        <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
+        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://jejaksiranting.github.io/sapa-sesama/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
       </div>
     </div>`).join("");
 }
