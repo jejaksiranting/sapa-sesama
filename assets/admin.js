@@ -579,7 +579,7 @@ async function simpanCampaign(){
     const sudahIklan = lamaAwal && (lamaAwal.tingkat_verifikasi==="optimasi" || (lamaAwal.iklan_terpakai||0)>0);
     const data = {
       judul: sudahIklan ? lamaAwal.judul : judul,
-      slug: (lamaAwal && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
+      slug: (sudahIklan && window.peranAdmin!=="pusat" && lamaAwal.slug) ? lamaAwal.slug : (document.getElementById("cSlug").value.trim() || slugify(judul) + "-" + (id || Date.now())),
       kategori: document.getElementById("cKategori").value,
       penggalang: document.getElementById("cPenggalang").value.trim() || "SAPA Tasikmalaya",
       target: Number(document.getElementById("cTarget").value||0),
@@ -660,8 +660,13 @@ function ubahCampaign(id){
   document.getElementById("judulFormCampaign").textContent = "Perubahan Program: " + c.judul;
   document.getElementById("cId").value = c.id;
   document.getElementById("cJudul").value = c.judul; document.getElementById("cSlug").value = c.slug || "";
-  document.getElementById("cSlug").disabled = !!c.slug;
   const sudahIklan = c.tingkat_verifikasi==="optimasi" || (c.iklan_terpakai||0)>0;
+  const kontrolPenuh = window.peranAdmin==="pusat";
+  document.getElementById("cSlug").disabled = sudahIklan && !kontrolPenuh;
+  document.getElementById("cSlugKunci").textContent = !sudahIklan
+    ? "Link masih dapat diganti sebelum diiklankan."
+    : kontrolPenuh ? "Sudah diiklankan: hanya admin kontrol penuh yang dapat mengganti link."
+    : "Link terkunci: sudah diiklankan.";
   document.getElementById("cJudul").disabled = sudahIklan;
   document.getElementById("hitungJudul").textContent = sudahIklan ? "Nama campaign terkunci: sudah diiklankan, tidak dapat diganti." : "";
   document.getElementById("cKategori").value = c.kategori;
@@ -716,6 +721,7 @@ function resetFormCampaign(tanpaTanya){
   document.getElementById("cPenggalang").value="SAPA Tasikmalaya";
   const slugEl=document.getElementById("cSlug"); slugEl.value=""; slugEl.disabled=false;
   document.getElementById("cJudul").disabled=false; document.getElementById("hitungJudul").textContent="";
+  document.getElementById("cSlugKunci").textContent="Link ditetapkan saat pendaftaran dan tidak dapat diganti.";
   rincianAdmin=rincianBaku([]); gambarEditorRincian();
 }
 
