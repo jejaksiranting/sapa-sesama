@@ -386,7 +386,7 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-darurat" class="sembunyi">
     <div class="bungkus">
-      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Prioritas</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Prioritas</h2><button onclick="tampilHalaman('mendesak')" style="background:none;border:none;color:var(--biru);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit">Lihat Semua &rsaquo;</button></div>
       <p class="subjudul">Campaign pilihan yang saat ini menjadi prioritas SAPA Sesama.</p>
       <div class="darurat-bingkai" id="bingkaiDarurat">
         <div class="darurat-jalur" id="daruratJalur"></div>
@@ -412,7 +412,7 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-unggulan" class="sembunyi">
     <div class="bungkus">
-      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Unggulan</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Unggulan</h2><button onclick="tampilHalaman('unggulan')" style="background:none;border:none;color:var(--biru);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit">Lihat Semua &rsaquo;</button></div>
       <p class="subjudul">Campaign dengan dukungan donasi terbesar yang masih berjalan saat ini.</p>
       <div class="darurat-bingkai" id="bingkaiUnggulan">
         <div class="darurat-jalur" id="unggulanJalur"></div>
@@ -425,7 +425,7 @@ footer li{margin-bottom:6px}
 
   <section id="seksi-panjang" class="sembunyi">
     <div class="bungkus">
-      <h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Jangka Panjang</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 class="judul-bagian" style="color:var(--biru-gelap)">Program Jangka Panjang</h2><button onclick="tampilHalaman('panjang')" style="background:none;border:none;color:var(--biru);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit">Lihat Semua &rsaquo;</button></div>
       <p class="subjudul">Campaign berkelanjutan dengan masa penggalangan yang masih panjang.</p>
       <div class="darurat-bingkai" id="bingkaiPanjang">
         <div class="darurat-jalur" id="panjangJalur"></div>
@@ -516,6 +516,26 @@ footer li{margin-bottom:6px}
     <h2 class="judul-bagian">Program Mendesak</h2>
     <p class="subjudul">Campaign pilihan yang saat ini menjadi prioritas SAPA Sesama dan paling membutuhkan bantuan segera.</p>
     <div class="grid" id="gridMendesak"></div>
+  </div>
+</main>
+
+
+<main id="hal-unggulan" class="halaman">
+  <div class="bungkus" style="padding-top:26px;padding-bottom:42px">
+    <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
+    <h2 class="judul-bagian">Program Unggulan</h2>
+    <p class="subjudul">Campaign dengan dukungan donasi terbesar yang masih berjalan saat ini.</p>
+    <div class="grid" id="gridUnggulan"></div>
+  </div>
+</main>
+
+
+<main id="hal-panjang" class="halaman">
+  <div class="bungkus" style="padding-top:26px;padding-bottom:42px">
+    <a class="kembali" onclick="tampilHalaman('beranda')">&larr; Kembali ke beranda</a>
+    <h2 class="judul-bagian">Program Jangka Panjang</h2>
+    <p class="subjudul">Campaign berkelanjutan dengan masa penggalangan yang masih panjang.</p>
+    <div class="grid" id="gridPanjang"></div>
   </div>
 </main>
 
@@ -919,7 +939,7 @@ footer li{margin-bottom:6px}
   </div>
 </footer>
 
-<script src="assets/utama.js?v=288"></script>
+<script src="assets/utama.js?v=289"></script>
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-campaign'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
@@ -932,7 +952,7 @@ footer li{margin-bottom:6px}
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
 <script src="assets/info.js"></script>
-<script src="assets/tahap2.js?v=288"></script>
+<script src="assets/tahap2.js?v=289"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
   if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
   else if(h==="tentang-kami") tampilHalaman("tentang");
