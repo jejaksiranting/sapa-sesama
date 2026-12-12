@@ -312,21 +312,46 @@ function sesuaikanPosPencairan(c){
   const wadah=document.getElementById("pcDaftarPos"); if(!wadah||!c) return;
   const pos=posUntukCampaign(c);
   const nominal={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
-  wadah.innerHTML=pos.map(nama=>`<div style="display:grid;grid-template-columns:1fr 180px;gap:10px;align-items:center">
-    <span style="font-size:14px">${nama}<br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
-    <input type="number" min="0" value="0" data-pos="${nama}" ${nominal[nama]?"":"disabled"} oninput="hitungTotalPos()" style="padding:10px;border:1px solid #cfdde6;border-radius:9px">
+  wadah.innerHTML=pos.map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+      <span style="font-size:14px"><b>${nama}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
+      <b data-total-pos="${nama}" style="white-space:nowrap">Rp0</b>
+    </div>
+    <div data-sub-pos="${nama}" style="display:grid;gap:6px;margin-top:8px"></div>
+    ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubCair(this)">+ Tambah Sub Rincian</button>`:""}
   </div>`).join("");
+  wadah.querySelectorAll("[data-sub-pos]").forEach(w=>{ if(w.nextElementSibling) tambahSubCair(w.nextElementSibling,true); });
   hitungTotalPos();
   const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
   const sisa=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
   document.getElementById("pcInfoPos").textContent=c.judul+" · terkumpul "+rupiah(c.terkumpul||0)+" · sudah dicairkan "+rupiah(c.dicairkan||0)+" · sisa dana bersih "+rupiah(sisa);
 }
+function tambahSubCair(tombol,awal){
+  const wadah=tombol.previousElementSibling; if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center";
+  baris.innerHTML=`<input placeholder="Nama sub rincian, mis. Pembayaran tindakan operasi" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input type="number" min="0" value="0" oninput="hitungTotalPos()" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalPos()">Hapus</button>`;
+  wadah.appendChild(baris);
+  if(!awal) baris.querySelector("input").focus();
+}
 function bacaPosPencairan(){
-  return [...document.querySelectorAll("#pcDaftarPos input[data-pos]")]
-    .map(el=>[el.dataset.pos,Number(el.value||0)]).filter(r=>r[1]>0);
+  return [...document.querySelectorAll("#pcDaftarPos [data-sub-pos]")].map(wadah=>{
+    const sub=[...wadah.children].map(baris=>{
+      const isi=baris.querySelectorAll("input");
+      return [isi[0].value.trim(),Number(isi[1].value||0)];
+    }).filter(r=>r[1]>0);
+    return [wadah.dataset.subPos,sub.reduce((a,r)=>a+r[1],0),sub];
+  }).filter(r=>r[1]>0);
 }
 function hitungTotalPos(){
-  const total=bacaPosPencairan().reduce((a,r)=>a+r[1],0);
+  const daftar=bacaPosPencairan();
+  document.querySelectorAll("#pcDaftarPos [data-total-pos]").forEach(el=>{
+    const r=daftar.find(x=>x[0]===el.dataset.totalPos);
+    el.textContent=rupiah(r?r[1]:0);
+  });
+  const total=daftar.reduce((a,r)=>a+r[1],0);
   const el=document.getElementById("pcTotalPos"); if(el) el.textContent=rupiah(total);
   return total;
 }
@@ -811,7 +836,11 @@ function unduhSlipPencairan(id){
   tahap.slice(0,nomor-1).forEach(x=>{ sisaAwal-=(x.nominal||0)+(x.admin_bank_transfer||0); });
   const sisaAkhir=sisaAwal-(p.nominal||0)-(p.admin_bank_transfer||0);
   const rencana={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ rencana[r[0]]=Number(r[1])||0; });
-  const cair={}; (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[p.pos,p.nominal]]).forEach(r=>{ cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0); });
+  const cair={}, subCair={};
+  (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[p.pos,p.nominal]]).forEach(r=>{
+    cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0);
+    if(Array.isArray(r[2])&&r[2].length) subCair[r[0]]=(subCair[r[0]]||[]).concat(r[2]);
+  });
   const pos=posUntukCampaign(c);
   const tanggal=p.tanggal_cair?new Date(p.tanggal_cair+"T00:00:00"):new Date(p.dibuat||Date.now());
   const w=window.open("","_blank");
@@ -823,7 +852,7 @@ function unduhSlipPencairan(id){
   Tanggal pencairan: ${tanggal.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}<br>
   Keperluan: ${(p.keperluan||"").replace(/</g,"&lt;")}</p>
   <table><tr><th>Pos kebutuhan</th><th class="kanan">Rencana</th><th class="kanan">Dicairkan tahap ini</th></tr>
-  ${pos.map(nama=>`<tr><td>${nama}</td><td class="kanan">${rupiah(rencana[nama]||0)}</td><td class="kanan">${rupiah(cair[nama]||0)}</td></tr>`).join("")}
+  ${pos.map(nama=>`<tr><td><b>${nama}</b>${(subCair[nama]||[]).map((x,j)=>`<br><span style="padding-left:14px">${String.fromCharCode(97+j)}. ${String(x[0]).replace(/</g,"&lt;")} — ${rupiah(x[1])}</span>`).join("")}</td><td class="kanan">${rupiah(rencana[nama]||0)}</td><td class="kanan">${rupiah(cair[nama]||0)}</td></tr>`).join("")}
   <tr><td><b>Total dicairkan tahap ini</b></td><td></td><td class="kanan"><b>${rupiah(p.nominal)}</b></td></tr>
   <tr><td>Biaya admin bank untuk transfer</td><td></td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td></tr>
   <tr><td>Sisa dana bersih sebelum tahap ini</td><td></td><td class="kanan">${rupiah(Math.max(0,sisaAwal))}</td></tr>
