@@ -1021,10 +1021,8 @@ async function muatProfil(){
     m.innerHTML="Masuk sebagai <b>"+data.session.user.email+"</b>. Lengkapi nama dan nomor telepon/WhatsApp aktif. NIK dan alamat lengkap baru wajib diisi saat menggalang dana:"
       +"<div style='display:grid;gap:10px;margin-top:10px'>"
       +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
-      +"<input id='lpNik' inputmode='numeric' maxlength='16' placeholder='NIK (hanya terlihat admin)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
-      +"<input id='lpAlamat' placeholder='Alamat lengkap (hanya terlihat admin)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
-      +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
-      +"<button class='tombol tombol-merah' style='padding:12px' onclick='simpanProfilLengkap()'>Simpan & Lanjut Menggalang Dana</button></div>";
+                  +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px'>"
+      +"<button class='tombol tombol-merah' style='padding:12px' onclick='simpanProfilLengkap()'>Simpan</button></div>";
   }
   if(profil){
     if(profil.nama) document.getElementById("pjNama").value=profil.nama;
@@ -1051,11 +1049,10 @@ async function masukAkun(){
   segarkanAkun();
 }
 async function simpanProfilLengkap(){
-  const nama=document.getElementById("lpNama").value.trim(),nik=document.getElementById("lpNik").value.trim(),
-        alamat=document.getElementById("lpAlamat").value.trim(),wa=document.getElementById("lpWa").value.trim();
+  const nama=document.getElementById("lpNama").value.trim(),wa=document.getElementById("lpWa").value.trim();
   if(!nama||!wa){ alert("Lengkapi nama dan nomor telepon/WhatsApp aktif."); return; }
   const {data}=await klienPublik().auth.getSession();
-  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,nik,alamat,whatsapp:wa});
+  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,whatsapp:wa});
   segarkanAkun();
 }
 
