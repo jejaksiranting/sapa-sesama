@@ -1132,6 +1132,7 @@ function cetakDonasi(){
     </style></head><body>
     <h1>Data Donasi SAPA Sesama</h1>
     <p><b>Campaign:</b> ${judulCampaign}</p>
+    ${data.length && data[0].campaigns?.slug ? `<p><b>Link campaign:</b> jejaksiranting.github.io/sapa-sesama/#${data[0].campaigns.slug}</p>` : ""}
     <p>Dicetak ${new Date().toLocaleString("id-ID")} · ${sukses.length} donasi sukses</p>
     <table><tr><th>No</th><th>Waktu</th><th>Nama Tampil</th><th class="angka">Jumlah</th><th class="angka">Potongan</th><th class="angka">Bersih</th><th>Status</th><th>Metode</th></tr>
     ${data.map((d,i)=>{ const p=potonganMidtrans(d); return `<tr><td>${i+1}</td><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${d.nama_tampil}</td><td class="angka">${rupiah(d.jumlah)}</td><td class="angka">${p?rupiah(p):"—"}</td><td class="angka">${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${d.status}</td><td>${d.metode||"—"}</td></tr>`; }).join("")}
