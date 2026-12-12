@@ -927,6 +927,7 @@ function salinPenggalang(){
   const pasangan=[["cNamaPenerima","cNamaPenggalang"],["cNikPenerima","cNikPenggalang"],["cAlamatPenerima","cAlamatPenggalang"],["cTeleponPenerima","cTeleponPenggalang"]];
   pasangan.forEach(([a,b])=>{ const el=document.getElementById(b); if(sama) el.value=document.getElementById(a).value; el.disabled=sama; });
   if(sama) document.getElementById("cHubunganPilih").value="Diri sendiri";
+  ikutiNamaPenggalang();
 }
 function ikutiNamaPenggalang(){
   const lembaga=document.getElementById("cNamaLembaga").value.trim();
@@ -943,6 +944,7 @@ function sesuaikanPengaju(){
   document.getElementById("labelNamaPenggalang").textContent=(lembaga||komunitas)?"Nama penanggung jawab (sesuai KTP)":"Nama penggalang (sesuai KTP)";
   document.getElementById("labelNikPenggalang").textContent=(lembaga||komunitas)?"NIK penanggung jawab (hanya admin)":"NIK penggalang (hanya admin)";
   document.getElementById("labelAlamatPenggalang").textContent=lembaga?"Alamat lembaga (hanya admin)":komunitas?"Alamat komunitas (hanya admin)":"Alamat lengkap penggalang (hanya admin)";
+  ikutiNamaPenggalang();
   if(lembaga) document.getElementById("cHubunganPilih").value="Lembaga/Yayasan";
   if(komunitas) document.getElementById("cHubunganPilih").value="Komunitas";
 }
@@ -990,6 +992,7 @@ function ubahCampaign(id){
   document.getElementById("cNamaLembaga").value=c.nama_lembaga||"";
   document.getElementById("cSamaPenggalang").checked=false; salinPenggalang();
   document.getElementById("cNamaPenggalang").value = c.nama_penggalang || "";
+  ikutiNamaPenggalang();
   document.getElementById("cNikPenggalang").value = c.nik_penggalang || "";
   document.getElementById("cAlamatPenggalang").value = c.alamat_penggalang || "";
   window.scrollTo({ top: 0, behavior: "smooth" });
