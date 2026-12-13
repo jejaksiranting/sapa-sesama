@@ -276,8 +276,16 @@ async function segarkanAkun(){
 function bukaBagianAkun(id){
   const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display=(b===id)?"grid":"none"; });
-  const el=document.getElementById(id);
-  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  const akun=document.getElementById("kotakAkun");
+  if(akun) akun.style.display="none";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function kembaliKeAkun(){
+  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
+  bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display="none"; });
+  const akun=document.getElementById("kotakAkun");
+  if(akun) akun.style.display="";
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function jatuhTempoSedekah(p){
   const kini=new Date(); kini.setHours(0,0,0,0);
