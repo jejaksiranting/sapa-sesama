@@ -254,7 +254,8 @@ function saringPengguna(f){
   if(f==="calon") daftar=daftar.filter(u=>!u.pernahDonasi&&!u.pernahGalang);
   if(f==="pribadi") daftar=daftar.filter(u=>u.pernahGalang&&((u.jenis||"pribadi")==="pribadi"));
   if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
-  if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
+  if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
+  if(f==="relawan-bergabung") daftar=daftar.filter(u=>!u.pernahGalang&&(u.jenis||"").includes("relawan"));
   el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span><br><span style='display:inline-flex;gap:8px;margin-top:8px'><button class='tombol tombol-abu' style='padding:7px 14px' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button class='tombol tombol-abu' style='padding:7px 14px;color:#9c1f1f' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button></span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
