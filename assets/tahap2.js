@@ -119,6 +119,10 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       window.batasUnggulan=Number(setMap.unggulan_batas)||0;
       if(typeof renderSlider==="function") renderSlider();
     }
+    if(setMap.media_informasi_gambar){
+      const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      if(daftarMedia.length) pasangMediaInformasi(daftarMedia);
+    }
     if(setMap.unggulan_segera_gambar){
       const daftar=setMap.unggulan_segera_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       if(daftar.length){
@@ -307,4 +311,30 @@ function renderCerita(teks){
     .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
     .replace(/^- (.+)$/gm,'<span style="display:block;padding-left:18px;text-indent:-12px">• $1</span>')
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
+}
+
+function pasangMediaInformasi(daftar){
+  const wadah=document.getElementById("mediaInformasi");
+  const gambar=document.getElementById("gambarMediaInformasi");
+  if(!wadah||!gambar||!daftar.length) return;
+  let urut=0, jeda=false;
+  function tampil(i){
+    urut=(i+daftar.length)%daftar.length;
+    gambar.style.opacity="0";
+    setTimeout(()=>{ gambar.src=daftar[urut]; gambar.style.opacity="1"; },250);
+  }
+  gambar.src=daftar[0];
+  if(daftar.length>1){
+    setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
+    let awalX=null;
+    wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
+    wadah.addEventListener("pointerup",e=>{
+      if(awalX===null) return;
+      const geser=e.clientX-awalX; awalX=null;
+      if(Math.abs(geser)>40) tampil(urut+(geser<0?1:-1));
+      setTimeout(()=>{ jeda=false; },4000);
+    });
+    wadah.addEventListener("pointerleave",()=>{ awalX=null; setTimeout(()=>{ jeda=false; },4000); });
+    gambar.addEventListener("click",()=>{ jeda=true; tampil(urut+1); setTimeout(()=>{ jeda=false; },4000); });
+  }
 }
