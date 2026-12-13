@@ -30,6 +30,8 @@ function indukKategori(k){
   return k;
 }
 function cocokKategori(c, aktif){
+  if(aktif==="Lansia & Difabel")
+    return ["Peduli Lansia","Difabel"].includes(c.kategori) || ["Peduli Lansia","Difabel"].includes(indukKategori(c.kategori));
   return aktif==="Semua" || c.kategori===aktif || indukKategori(c.kategori)===aktif;
 }
 const KATEGORI = ["Semua", ...Object.keys(POHON_KATEGORI)];
