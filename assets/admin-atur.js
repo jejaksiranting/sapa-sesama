@@ -204,8 +204,8 @@ async function editPengguna(email){
   if(!u) return;
   penggunaDiedit=email;
   const el=document.getElementById("daftarPengguna");
-  const kolom=(label,id,nilai)=>"<label style='display:grid;gap:4px;font-size:13px;font-weight:600'>"+label+"<input id='"+id+"' value='"+String(nilai||"").replace(/'/g,"&#39;")+"' style='padding:10px;border:1px solid #cfdde6;border-radius:8px'></label>";
-  el.innerHTML="<div style='display:grid;gap:10px'>"
+  const kolom=(label,id,nilai)=>"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>"+label+"<input id='"+id+"' value='"+String(nilai||"").replace(/'/g,"&#39;")+"' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'></label>";
+  el.innerHTML="<div style='display:grid;gap:7px'>"
     +"<b>Ubah Data Pengguna</b>"
     +kolom("Nama lengkap","epNama",u.nama)
     +kolom("Nama tampil publik","epNamaTampil",u.nama_tampil)
@@ -215,7 +215,7 @@ async function editPengguna(email){
     +kolom("Alamat lengkap","epAlamat",u.alamat||u.alamat_lengkap)
     +kolom("Wilayah","epWilayah",u.wilayah)
     +kolom("Bio singkat","epBio",u.bio)
-    +"<label style='display:grid;gap:4px;font-size:13px;font-weight:600'>Jenis pengaju<select id='epJenis' style='padding:10px;border:1px solid #cfdde6;border-radius:8px'>"
+    +"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>Jenis pengaju<select id='epJenis' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'>"
     +["pribadi","lembaga","komunitas","relawan individu"].map(j=>"<option value='"+j+"'"+((u.jenis||"pribadi")===j?" selected":"")+">"+j+"</option>").join("")
     +"</select></label>"
     +"<p id='epPesan' style='margin:0;font-size:14px'></p>"
