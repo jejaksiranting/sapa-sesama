@@ -42,7 +42,7 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
   tampilPanel();
 }
-const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
+const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","relawan","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
 const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru",sapa:"Program SAPA Sesama"};
 function jobdeskSaya(){ return window.jobdeskAdmin||[window.peranAdmin]; }
 function punyaJobdesk(j){ const d=jobdeskSaya(); return d.includes("pusat")||d.includes(j); }
@@ -53,7 +53,7 @@ function terapkanPeran(){
   document.querySelectorAll("button[data-tab]").forEach(b=>{ if(!boleh.includes(b.dataset.tab)) b.style.display="none"; });
   const adaKerja=d.some(j=>["campaign","keuangan","kabar"].includes(j));
   const adaSapa=boleh.includes("program-sapa");
-  const adaTampilan=boleh.some(t=>["banner-utama","video","statistik","atur","pemberitahuan"].includes(t));
+  const adaTampilan=boleh.some(t=>["banner-utama","video","statistik","relawan","atur","pemberitahuan"].includes(t));
   if(!adaKerja) document.getElementById("kelompokKerja").style.display="none";
   if(!adaSapa) document.getElementById("kelompokSapa").style.display="none";
   if(!adaTampilan) document.getElementById("kelompokTampilan").style.display="none";
