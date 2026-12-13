@@ -406,3 +406,43 @@ function pasangMediaInformasi(daftar){
     gambar.addEventListener("click",()=>{ jeda=true; tampil(urut+1); setTimeout(()=>{ jeda=false; },4000); });
   }
 }
+
+/* Foto, kabar, dan ucapan terima kasih halaman Relawan dimuat tersendiri,
+   supaya tetap tampil walau pemuatan data galang dana gagal. */
+(async function muatHalamanRelawan(){
+  try{
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const { data } = await sb.from("settings").select("*")
+      .in("kunci",["kegiatan_relawan_gambar","kegiatan_relawan_bergerak","kabar_relawan","kabar_relawan_bergerak","terima_kasih_judul","terima_kasih_isi"]);
+    const m={}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
+    if(m.kegiatan_relawan_gambar){
+      const daftar=m.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      if(daftar.length) pasangKegiatanRelawan(daftar,m.kegiatan_relawan_bergerak!=="tidak");
+    }
+    if(m.kabar_relawan){
+      let daftarKabar=[]; try{ daftarKabar=JSON.parse(m.kabar_relawan)||[]; }catch(e){}
+      if(daftarKabar.length){
+        const seksi=document.getElementById("seksiKabarRelawan");
+        const jalur=document.getElementById("jalurRelawan");
+        const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+        if(jalur) jalur.innerHTML=daftarKabar.map(k=>`
+   <article class="laporan-kartu" style="cursor:default">
+     ${k.foto?`<div class="lap-foto" style="background-image:url('${aman(k.foto)}')">${k.tanggal?`<span class="lap-tgl">${aman(k.tanggal)}</span>`:""}</div>`:""}
+     <div class="lap-isi">
+       <span class="lap-kat">Kabar Relawan</span>
+       <h3>${aman(k.judul)}</h3>
+       <p>${aman(k.isi)}</p>
+     </div>
+   </article>`).join("");
+        if(seksi) seksi.classList.remove("sembunyi");
+        if(jalur&&m.kabar_relawan_bergerak!=="tidak"&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
+      }
+    }
+    if(m.terima_kasih_judul){ const el=document.getElementById("terimaKasihJudul"); if(el) el.textContent=m.terima_kasih_judul; }
+    if(m.terima_kasih_isi){
+      const wadah=document.getElementById("terimaKasihIsi");
+      if(wadah) wadah.innerHTML=String(m.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
+        '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
+    }
+  }catch(e){}
+})();
