@@ -83,6 +83,8 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     koreksi("stat-terkumpul","stat_terkumpul_manual",v=>rp(Number(v||0)));
     koreksi("stat-galang dana","stat_campaign_manual",v=>v);
     koreksi("stat-donatur","stat_donatur_manual",v=>v+"+");
+    koreksi("stat-terbantu","stat_terbantu",v=>v);
+    koreksi("stat-program","stat_program",v=>v);
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
@@ -118,6 +120,10 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
       window.batasUnggulan=Number(setMap.unggulan_batas)||0;
       if(typeof renderSlider==="function") renderSlider();
+    }
+    if(setMap.kegiatan_relawan_gambar){
+      const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan);
     }
     if(setMap.media_informasi_gambar){
       const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -313,6 +319,33 @@ function renderCerita(teks){
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
 }
 
+function pasangKegiatanRelawan(daftar){
+  const seksi=document.getElementById("seksiKegiatanRelawan");
+  const wadah=document.getElementById("kegiatanRelawan");
+  const gambar=document.getElementById("gambarKegiatanRelawan");
+  if(!seksi||!wadah||!gambar||!daftar.length) return;
+  seksi.classList.remove("sembunyi");
+  let urut=0, jeda=false;
+  function tampil(i){
+    urut=(i+daftar.length)%daftar.length;
+    gambar.style.opacity="0";
+    setTimeout(()=>{ gambar.src=daftar[urut]; gambar.style.opacity="1"; },250);
+  }
+  gambar.src=daftar[0];
+  if(daftar.length>1){
+    setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
+    let awalX=null;
+    wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
+    wadah.addEventListener("pointerup",e=>{
+      if(awalX===null) return;
+      const geser=e.clientX-awalX; awalX=null;
+      if(Math.abs(geser)>40) tampil(urut+(geser<0?1:-1));
+      setTimeout(()=>{ jeda=false; },4000);
+    });
+    wadah.addEventListener("pointerleave",()=>{ awalX=null; setTimeout(()=>{ jeda=false; },4000); });
+    gambar.addEventListener("click",()=>{ jeda=true; tampil(urut+1); setTimeout(()=>{ jeda=false; },4000); });
+  }
+}
 function pasangMediaInformasi(daftar){
   const wadah=document.getElementById("mediaInformasi");
   const gambar=document.getElementById("gambarMediaInformasi");
