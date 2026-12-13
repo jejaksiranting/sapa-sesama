@@ -428,7 +428,7 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
@@ -451,21 +451,28 @@ function gambarCampaignSaya(){
   const kata=(document.getElementById("cariCampaignSaya").value||"").trim().toLowerCase();
   const status=document.getElementById("saringStatusSaya").value;
   const catatanPer=window.catatanSaya||{};
+  const hariIni=new Date(); hariIni.setHours(0,0,0,0);
+  const statusTampil=c=>{
+    if(c.status==="arsip") return "arsip";
+    if(c.status==="selesai") return "selesai";
+    if(c.tanggal_berakhir&&new Date(c.tanggal_berakhir+"T00:00:00")<hariIni) return "selesai";
+    return "aktif";
+  };
   const daftar=campaignSaya.map((c,i)=>({c,i})).filter(({c})=>
-    (!kata||(c.judul+" #"+(c.slug||c.id)).toLowerCase().includes(kata))&&(!status||c.status===status));
+    (!kata||(c.judul+" #"+(c.slug||c.id)).toLowerCase().includes(kata))&&(!status||statusTampil(c)===status));
   if(!daftar.length){ wadah.innerHTML="<p style='color:var(--abu)'>Tidak ditemukan.</p>"; return; }
   wadah.innerHTML=daftar.map(({c,i})=>{
     const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
     const saldo=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
     const persen=c.target?Math.min(100,Math.round((c.terkumpul||0)/c.target*100)):0;
-    const labelStatus=c.status==="selesai"?"Berakhir":c.status==="arsip"?"Arsip":"Aktif";
+    const tampil=statusTampil(c); const labelStatus=tampil==="selesai"?"Berakhir":tampil==="arsip"?"Arsip":"Aktif";
     return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
     <div style="display:flex;gap:12px;align-items:flex-start">
       ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
       <div style="flex:1;min-width:0">
         <b>${c.judul}</b><br>
         <span style="font-size:13px;color:#5a7182">#${c.slug||c.id} · ${c.tingkat_verifikasi==="optimasi"?"Terverifikasi & Dioptimasi":c.tingkat_verifikasi==="terverifikasi"?"Terverifikasi":"Belum terverifikasi"}</span><br>
-        <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · Sisa hari: ${c.sisa_hari??"-"}</span><br>
+        <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · ${c.tanggal_berakhir?(()=>{const sisa=Math.round((new Date(c.tanggal_berakhir+"T00:00:00")-hariIni)/86400000); return sisa>0?sisa+" hari lagi":sisa===0?"Hari terakhir":"Berakhir";})():"Sisa hari: "+(c.sisa_hari??"-")}</span><br>
         <span style="font-size:13.5px">Saldo bisa dicairkan <b>${rp(saldo)}</b>${c.dibuat_pada?" · Dibuat "+new Date(c.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
       </div>
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
