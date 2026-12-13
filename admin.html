@@ -449,12 +449,16 @@
         <h3>Foto Kegiatan Relawan</h3>
         <p style="font-size:13px;color:#5a7182">Foto kegiatan relawan pada halaman Relawan, misalnya kunjungan, pendampingan, dan penyaluran bantuan. Foto berganti meredup perlahan setiap 4 detik seperti banner utama, dan pengunjung dapat menggeser atau menekan foto untuk menggantinya sendiri. Kosongkan semua untuk menyembunyikan bagian Kegiatan Relawan.</p>
         <div id="daftarGambarKegiatan"></div>
+        <label>Gerakan foto</label>
+        <select id="sKegiatanBergerak"><option value="ya">Bergerak otomatis</option><option value="tidak">Tidak bergerak</option></select>
         <button class="btn" style="margin-top:12px" onclick="tambahBarisGambarKegiatan('')">Tambahkan Foto</button>
         <button class="btn" style="margin-top:12px" onclick="simpanGambarKegiatan()">Simpan Foto</button>
         <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
         <h3>Kabar Relawan</h3>
         <p style="font-size:13px;color:#5a7182">Tulisan kegiatan relawan pada halaman Relawan, terpisah dari kabar penyaluran. Tambahkan satu per satu: judul, tanggal, isi, dan foto. Kosongkan semua untuk menyembunyikan bagian Kabar Relawan.</p>
         <div id="daftarKabarRelawan"></div>
+        <label>Gerakan kartu kabar</label>
+        <select id="sKabarBergerak"><option value="ya">Bergerak otomatis</option><option value="tidak">Tidak bergerak</option></select>
         <button class="btn" style="margin-top:12px" onclick="tambahBarisKabarRelawan()">Tambah Kabar</button>
         <button class="btn" style="margin-top:12px" onclick="simpanKabarRelawan()">Simpan Kabar Relawan</button>
         <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
@@ -520,8 +524,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=324"></script>
-<script src="assets/admin-dana.js?v=324"></script>
-<script src="assets/admin-atur.js?v=324"></script>
+<script src="assets/admin.js?v=325"></script>
+<script src="assets/admin-dana.js?v=325"></script>
+<script src="assets/admin-atur.js?v=325"></script>
 </body>
 </html>
