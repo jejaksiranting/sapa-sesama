@@ -22,6 +22,9 @@ async function muatPengaturan(){
   gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarMedia(String(m.media_informasi_gambar || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarKegiatan(String(m.kegiatan_relawan_gambar || "").split(/\n+/).filter(Boolean));
+  let kabarRelawan=[]; try{ kabarRelawan=JSON.parse(m.kabar_relawan||"[]")||[]; }catch(e){}
+  gambarDaftarKabarRelawan(kabarRelawan);
+  isi("sTerimaKasihJudul",m.terima_kasih_judul); isi("sTerimaKasihIsi",m.terima_kasih_isi);
   isi("sBatasUnggulan",m.unggulan_batas);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -84,6 +87,7 @@ async function simpanGambarUnggulan(){
       let url=b.querySelector(".tautan-gambar-unggulan").value.trim();
       if(berkas.files[0]){
         const f=await mampatkanFoto(berkas.files[0]);
+        if(f.size>1024*1024) throw new Error("Foto "+berkas.files[0].name+" masih lebih dari 1 MB sesudah dimampatkan. Perkecil dulu fotonya, lalu coba lagi.");
         const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
         if(error) throw new Error("Unggah gambar gagal: "+error.message);
@@ -263,6 +267,68 @@ async function simpanGambarKegiatan(){
     }
     const {error}=await sb.from("settings").upsert([{kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")}]);
     pesan("panelPesan",error?error.message:(daftar.length?"Foto Kegiatan Relawan tersimpan ("+daftar.length+" foto).":"Foto dikosongkan, bagian Kegiatan Relawan disembunyikan."),!error);
+    muatPengaturan();
+  }catch(e){ pesan("panelPesan",e.message,false); }
+}
+
+function gambarDaftarKabarRelawan(daftar){
+  const wadah=document.getElementById("daftarKabarRelawan"); if(!wadah) return;
+  wadah.innerHTML="";
+  (daftar.length?daftar:[{}]).forEach(k=>tambahBarisKabarRelawan(k));
+}
+function tambahBarisKabarRelawan(k){
+  const wadah=document.getElementById("daftarKabarRelawan"); if(!wadah) return;
+  k=k||{};
+  const baris=document.createElement("div");
+  baris.style.cssText="border:1px solid #e0edf1;border-radius:12px;padding:14px;margin-top:12px";
+  baris.innerHTML='<label>Judul kabar</label><input class="kr-judul" placeholder="mis. Kunjungan ke Rumah Penerima Manfaat">'
+    +'<label>Tanggal</label><input class="kr-tanggal" placeholder="mis. 13 Des 2026">'
+    +'<label>Isi kabar</label><textarea class="kr-isi" style="min-height:90px"></textarea>'
+    +'<label>Foto (maksimal 1 MB, dimampatkan otomatis)</label>'
+    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="kr-foto-url" type="url" placeholder="Alamat foto (URL), atau unggah di sebelah kanan" style="flex:1;min-width:220px"><input class="kr-foto-file" type="file" accept="image/*" style="max-width:220px"></div>'
+    +'<button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px;margin-top:12px" title="Hapus kabar ini">Hapus Kabar</button>';
+  baris.querySelector(".kr-judul").value=k.judul||"";
+  baris.querySelector(".kr-tanggal").value=k.tanggal||"";
+  baris.querySelector(".kr-isi").value=k.isi||"";
+  baris.querySelector(".kr-foto-url").value=k.foto||"";
+  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove();
+    else baris.querySelectorAll("input,textarea").forEach(el=>el.value=""); };
+  wadah.appendChild(baris);
+}
+async function simpanKabarRelawan(){
+  try{
+    const baris=Array.from(document.querySelectorAll("#daftarKabarRelawan > div"));
+    const daftar=[];
+    for(const b of baris){
+      const judul=b.querySelector(".kr-judul").value.trim();
+      const tanggal=b.querySelector(".kr-tanggal").value.trim();
+      const isi=b.querySelector(".kr-isi").value.trim();
+      let foto=b.querySelector(".kr-foto-url").value.trim();
+      const berkas=b.querySelector(".kr-foto-file");
+      if(berkas.files[0]){
+        const f=await mampatkanFoto(berkas.files[0]);
+        if(f.size>1024*1024) throw new Error("Foto "+berkas.files[0].name+" masih lebih dari 1 MB sesudah dimampatkan. Perkecil dulu fotonya, lalu coba lagi.");
+        const nama="kabar-relawan-"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+        const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
+        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        foto=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+      if(judul||isi||foto) daftar.push({judul,tanggal,isi,foto});
+    }
+    const {error}=await sb.from("settings").upsert([{kunci:"kabar_relawan",nilai:JSON.stringify(daftar)}]);
+    pesan("panelPesan",error?error.message:(daftar.length?"Kabar Relawan tersimpan ("+daftar.length+" kabar).":"Kabar Relawan dikosongkan, bagian Kabar Relawan disembunyikan."),!error);
+    muatPengaturan();
+  }catch(e){ pesan("panelPesan",e.message,false); }
+}
+async function simpanTerimaKasih(){
+  try{
+    const judul=document.getElementById("sTerimaKasihJudul").value.trim();
+    const isi=document.getElementById("sTerimaKasihIsi").value.trim();
+    const {error}=await sb.from("settings").upsert([
+      {kunci:"terima_kasih_judul",nilai:judul},
+      {kunci:"terima_kasih_isi",nilai:isi}
+    ]);
+    pesan("panelPesan",error?error.message:"Ucapan terima kasih tersimpan.",!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
