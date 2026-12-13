@@ -381,6 +381,11 @@ async function muatDonasiSaya(){
     document.getElementById("pgWa").value=profil.whatsapp||"";
     document.getElementById("ppWilayah").value=profil.wilayah||"";
     document.getElementById("ppBio").value=profil.bio||"";
+    document.getElementById("pgNama").value=profil.nama||"";
+    document.getElementById("pgEmail").value=data.session.user.email;
+    document.getElementById("pgWa").value=profil.whatsapp||"";
+    document.getElementById("pgNik").value=profil.nik||"";
+    document.getElementById("pgAlamat").value=profil.alamat||"";
   }
   const {data:daftar,error}=await klienPublik().from("donations")
     .select("id,jumlah,status,metode,dibuat_pada,campaigns(judul,slug)")
@@ -399,8 +404,11 @@ async function simpanPengaturan(){
   const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
   const nama=document.getElementById("pgNama").value.trim();
   const whatsapp=document.getElementById("pgWa").value.trim();
+  const nik=document.getElementById("pgNik").value.trim();
+  const alamat=document.getElementById("pgAlamat").value.trim();
   if(!nama||!whatsapp){ pesan.textContent="Nama lengkap dan nomor WhatsApp wajib diisi."; return; }
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp});
+  if(nik&&!/^\d{16}$/.test(nik)){ pesan.textContent="NIK harus 16 digit angka sesuai KTP."; return; }
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null});
   pesan.textContent=error?("Gagal menyimpan: "+error.message):"Pengaturan tersimpan.";
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
 }
@@ -662,7 +670,7 @@ async function simpanProfilPublik(){
   if(!data.session) return;
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null});
-  document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil publik tersimpan.";
+  document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil Saya tersimpan.";
 }
 async function daftarAkun(){
   const pesan=document.getElementById("akPesan");
