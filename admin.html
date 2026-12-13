@@ -78,6 +78,7 @@
       <button data-tab="banner-utama" onclick="pindahTab('banner-utama')">Banner Utama</button>
       <button data-tab="video" onclick="pindahTab('video')">Video Beranda (sebelum Jembatan Kebaikan)</button>
       <button data-tab="statistik" onclick="pindahTab('statistik')">Laporan &amp; Kabar Penyaluran</button>
+      <button data-tab="relawan" onclick="pindahTab('relawan')">Giat Relawan</button>
       <button data-tab="atur" onclick="pindahTab('atur')">Informasi Publik</button>
       <button data-tab="pemberitahuan" onclick="pindahTab('pemberitahuan')">Pemberitahuan Campaign</button>
     </nav>
@@ -380,12 +381,6 @@
           <div id="daftarGambarMedia"></div>
           <button class="btn" style="margin-top:12px" onclick="tambahBarisGambarMedia('')">Tambahkan Gambar</button>
           <button class="btn" style="margin-top:12px" onclick="simpanGambarMedia()">Simpan Gambar</button>
-          <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
-          <h3>Foto Kegiatan Relawan</h3>
-          <p style="font-size:13px;color:#5a7182">Foto kegiatan relawan pada halaman Laporan, misalnya kunjungan, pendampingan, dan penyaluran bantuan. Foto berganti meredup perlahan setiap 4 detik seperti banner utama, dan pengunjung dapat menggeser atau menekan foto untuk menggantinya sendiri. Kosongkan semua untuk menyembunyikan bagian Kegiatan Relawan.</p>
-          <div id="daftarGambarKegiatan"></div>
-          <button class="btn" style="margin-top:12px" onclick="tambahBarisGambarKegiatan('')">Tambahkan Foto</button>
-          <button class="btn" style="margin-top:12px" onclick="simpanGambarKegiatan()">Simpan Foto</button>
         </div>
     </div>
     <div id="tab-atur" class="sembunyi">
@@ -446,6 +441,30 @@
       </div>
     </div>
   </section>
+    <div id="tab-relawan" class="sembunyi">
+      <div class="kartu">
+        <h3>Giat Relawan</h3>
+        <p style="font-size:13px;color:#5a7182">Mengelola halaman Relawan SAPA Sesama: foto kegiatan, kabar relawan, dan ucapan terima kasih. Setiap foto yang diunggah dimampatkan otomatis maksimal 1 MB.</p>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Foto Kegiatan Relawan</h3>
+        <p style="font-size:13px;color:#5a7182">Foto kegiatan relawan pada halaman Relawan, misalnya kunjungan, pendampingan, dan penyaluran bantuan. Foto berganti meredup perlahan setiap 4 detik seperti banner utama, dan pengunjung dapat menggeser atau menekan foto untuk menggantinya sendiri. Kosongkan semua untuk menyembunyikan bagian Kegiatan Relawan.</p>
+        <div id="daftarGambarKegiatan"></div>
+        <button class="btn" style="margin-top:12px" onclick="tambahBarisGambarKegiatan('')">Tambahkan Foto</button>
+        <button class="btn" style="margin-top:12px" onclick="simpanGambarKegiatan()">Simpan Foto</button>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Kabar Relawan</h3>
+        <p style="font-size:13px;color:#5a7182">Tulisan kegiatan relawan pada halaman Relawan, terpisah dari kabar penyaluran. Tambahkan satu per satu: judul, tanggal, isi, dan foto. Kosongkan semua untuk menyembunyikan bagian Kabar Relawan.</p>
+        <div id="daftarKabarRelawan"></div>
+        <button class="btn" style="margin-top:12px" onclick="tambahBarisKabarRelawan()">Tambah Kabar</button>
+        <button class="btn" style="margin-top:12px" onclick="simpanKabarRelawan()">Simpan Kabar Relawan</button>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
+        <h3>Terima Kasih, Relawan SAPA Sesama</h3>
+        <p style="font-size:13px;color:#5a7182">Ucapan terima kasih dan doa pada halaman Relawan. Pisahkan antarparagraf dengan satu baris kosong. Kosongkan untuk memakai kata-kata bawaan.</p>
+        <label>Judul</label><input id="sTerimaKasihJudul" placeholder="Terima Kasih, Relawan SAPA Sesama">
+        <label>Isi</label><textarea id="sTerimaKasihIsi" style="min-height:180px"></textarea>
+        <button class="btn" style="margin-top:16px" onclick="simpanTerimaKasih()">Simpan Ucapan Terima Kasih</button>
+      </div>
+    </div>
     <div id="tab-pemberitahuan" class="sembunyi">
       <div class="kartu">
         <h3>Pemberitahuan Campaign</h3>
@@ -501,8 +520,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=323"></script>
-<script src="assets/admin-dana.js?v=323"></script>
-<script src="assets/admin-atur.js?v=323"></script>
+<script src="assets/admin.js?v=324"></script>
+<script src="assets/admin-dana.js?v=324"></script>
+<script src="assets/admin-atur.js?v=324"></script>
 </body>
 </html>
