@@ -233,12 +233,10 @@ function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("htt
 async function segarkanAkun(){
   const {data}=await klienPublik().auth.getSession();
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
-  document.getElementById("kotakFormulirPengajuan").style.display=data.session?"grid":"none";
-  document.getElementById("kotakMilikSaya").style.display=data.session?"grid":"none";
-  document.getElementById("kotakProfilPublik").style.display=data.session?"grid":"none";
-  document.getElementById("kotakDonasiSaya").style.display=data.session?"grid":"none";
-  document.getElementById("kotakPengaturan").style.display=data.session?"grid":"none";
-  document.getElementById("kotakSedekahRutin").style.display=data.session?"grid":"none";
+  ["kotakFormulirPengajuan","kotakMilikSaya","kotakProfilPublik","kotakDonasiSaya","kotakPengaturan","kotakSedekahRutin"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.dataset.bagianTerbuka!=="1") el.style.display="none";
+  });
   const menuMasuk=document.getElementById("menuMasuk");
   const tombolDaftar=document.getElementById("tombolDaftar");
   if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
@@ -279,7 +277,7 @@ async function segarkanAkun(){
 
 function bukaBagianAkun(id){
   const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
-  bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display=(b===id)?"grid":"none"; });
+  bagian.forEach(b=>{ const el=document.getElementById(b); if(el){ el.style.display=(b===id)?"grid":"none"; el.dataset.bagianTerbuka=(b===id)?"1":"0"; } });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="none";
   const kepala=document.getElementById("kepalaAkun");
@@ -288,7 +286,7 @@ function bukaBagianAkun(id){
 }
 function kembaliKeAkun(){
   const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
-  bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display="none"; });
+  bagian.forEach(b=>{ const el=document.getElementById(b); if(el){ el.style.display="none"; el.dataset.bagianTerbuka="0"; } });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="";
   const kepala=document.getElementById("kepalaAkun");
@@ -1121,7 +1119,7 @@ function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dat
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
-  if(!data.session){ pesan.textContent="Silakan daftar/masuk akun dulu — menggalang dana wajib memiliki akun."; return; }
+  if(!data.session){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: daftar atau masuk akun dulu, menggalang dana wajib memiliki akun."); return; }
   const isi={email:data.session.user.email,
     nama_pengaju:document.getElementById("pjNama").value.trim(),
     whatsapp:document.getElementById("pjWa").value.trim(),
@@ -1134,7 +1132,7 @@ async function kirimPengajuan(){
     foto:(document.getElementById("pjCerita").querySelector("img")||{}).src||null,
     dokumen:null};
   const hitung=hitungRincianPengajuan();
-  if(hitung.pendamping>hitung.kebutuhan){ pesan.textContent="Operasional Lembaga/Relawan Pendamping tidak boleh lebih besar dari total kebutuhan penerima manfaat."; return; }
+  if(hitung.pendamping>hitung.kebutuhan){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: Operasional Lembaga/Relawan Pendamping tidak boleh lebih besar dari total kebutuhan penerima manfaat."); return; }
   isi.rincian=[...hitung.rincian,
     ["Operasional Yayasan SAPA Tasikmalaya (maks 10%)",hitung.yayasan],
     ["Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)",hitung.platform],
@@ -1176,10 +1174,10 @@ async function kirimPengajuan(){
     }
   }
   isi.berkas_admin=Object.keys(berkas).length?berkas:null;
-  if(isi.jenis_campaign==="orang-lain" && (!isi.nama_penerima||!isi.nik_penerima||!isi.alamat_penerima||!isi.hubungan_penggalang)){ pesan.textContent="Menggalang untuk orang lain wajib mengisi nama, NIK, alamat penerima manfaat, dan hubungan penggalang."; return; }
-  if(isi.kategori==="Kesehatan" && !isi.diagnosa){ pesan.textContent="Kategori Kesehatan wajib mengisi diagnosa."; return; }
-  if(!isi.nik_penggalang||!isi.alamat_penggalang){ pesan.textContent="NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi (hanya terlihat admin)."; return; }
-  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ pesan.textContent="Lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."; return; }
+  if(isi.jenis_campaign==="orang-lain" && (!isi.nama_penerima||!isi.nik_penerima||!isi.alamat_penerima||!isi.hubungan_penggalang)){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: menggalang untuk orang lain wajib mengisi nama, NIK, alamat penerima manfaat, dan hubungan penggalang."); return; }
+  if(isi.kategori==="Kesehatan" && !isi.diagnosa){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: kategori Kesehatan wajib mengisi diagnosa."); return; }
+  if(!isi.nik_penggalang||!isi.alamat_penggalang){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi, hanya terlihat admin."); return; }
+  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."); return; }
   const sb=klienPublik();
   const {data:sesi}=await sb.auth.getSession();
   if(sesi.session){
@@ -1199,11 +1197,11 @@ async function kirimPengajuan(){
   const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
   if(cekSlug) slug=slug+"-"+Date.now().toString(36);
   const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
-  if(errC){ pesan.textContent="Gagal menerbitkan: "+errC.message; return; }
+  if(errC){ keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
   isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
-  const link=location.origin+location.pathname+"#"+baru.slug;
-  pesan.innerHTML="Galang Dana kamu sudah aktif dan bisa menerima donasi. Link galang dana: <a href='"+link+"'>"+link+"</a><br>Admin SAPA akan mereview pengajuanmu; setelah terverifikasi, label Terverifikasi SAPA Sesama akan tampil di galang dana.";
+  keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi. Kamu dibawa ke halaman galang dana kamu.");
+  setTimeout(()=>{ location.hash=baru.slug; location.reload(); },1200);
   ["pjNama","pjWa","pjJudul","pjAjakan"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("pjCerita").innerHTML="";
 }
