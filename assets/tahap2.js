@@ -123,11 +123,6 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       sm.textContent = sm.textContent.replace(" (contoh)", "");
     });
 
-    pasangVideo(setMap);
-    if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
-      window.batasUnggulan=Number(setMap.unggulan_batas)||0;
-      if(typeof renderSlider==="function") renderSlider();
-    }
     if(setMap.kegiatan_relawan_gambar){
       const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan,setMap.kegiatan_relawan_bergerak!=="tidak");
@@ -156,6 +151,11 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       const wadah=document.getElementById("terimaKasihIsi");
       if(wadah) wadah.innerHTML=String(setMap.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
         '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
+    }
+    try{ pasangVideo(setMap); }catch(e){}
+    if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
+      window.batasUnggulan=Number(setMap.unggulan_batas)||0;
+      if(typeof renderSlider==="function") renderSlider();
     }
     if(setMap.media_informasi_gambar){
       const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
