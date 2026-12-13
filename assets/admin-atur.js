@@ -172,9 +172,11 @@ async function muatPengguna(){
   const {data:pengajuan}=await sb.from("pengajuan").select("email");
   const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
   const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
+  const {data:donasi}=await sb.from("donations").select("email").eq("status","berhasil");
+  const donatur=new Set((donasi||[]).map(x=>x.email).filter(Boolean));
   const {data:admins}=await sb.from("admin_peran").select("email,jabatan");
   const petaAdmin=Object.fromEntries((admins||[]).map(a=>[a.email,a.jabatan]));
-  semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,status:penggalang.has(u.email)?"Penggalang Dana":"Donatur"}));
+  semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,pernahDonasi:donatur.has(u.email),pernahGalang:penggalang.has(u.email),status:penggalang.has(u.email)?"Penggalang Dana":(donatur.has(u.email)?"Donatur":"Calon Donatur")}));
   saringPengguna("semua");
 }
 async function ubahJenisPengguna(email,jenis){
@@ -248,9 +250,10 @@ async function hapusPengguna(email){
 function saringPengguna(f){
   const el=document.getElementById("daftarPengguna");
   let daftar=semuaPengguna;
-  if(f==="donatur") daftar=daftar.filter(u=>u.status==="Donatur");
-  if(f==="penggalang") daftar=daftar.filter(u=>u.status==="Penggalang Dana");
-  if(f==="lembaga") daftar=daftar.filter(u=>u.jenis==="lembaga");
+  if(f==="donatur") daftar=daftar.filter(u=>u.pernahDonasi);
+  if(f==="calon") daftar=daftar.filter(u=>!u.pernahDonasi&&!u.pernahGalang);
+  if(f==="pribadi") daftar=daftar.filter(u=>u.pernahGalang&&((u.jenis||"pribadi")==="pribadi"));
+  if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
   if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
   el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span><br><span style='display:inline-flex;gap:8px;margin-top:8px'><button class='tombol tombol-abu' style='padding:7px 14px' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button class='tombol tombol-abu' style='padding:7px 14px;color:#9c1f1f' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button></span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
