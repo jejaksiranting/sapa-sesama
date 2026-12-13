@@ -85,6 +85,8 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     koreksi("stat-donatur","stat_donatur_manual",v=>v+"+");
     koreksi("stat-terbantu","stat_terbantu",v=>v);
     koreksi("stat-program","stat_program",v=>v);
+    koreksi("stat-terbantu-relawan","stat_terbantu",v=>v);
+    koreksi("stat-program-relawan","stat_program",v=>v);
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
@@ -320,9 +322,13 @@ function renderCerita(teks){
 }
 
 function pasangKegiatanRelawan(daftar){
-  const seksi=document.getElementById("seksiKegiatanRelawan");
-  const wadah=document.getElementById("kegiatanRelawan");
-  const gambar=document.getElementById("gambarKegiatanRelawan");
+  pasangFotoKegiatan("seksiKegiatanRelawan","kegiatanRelawan","gambarKegiatanRelawan",daftar);
+  pasangFotoKegiatan("seksiKegiatanRelawanHalaman","kegiatanRelawanHalaman","gambarKegiatanRelawanHalaman",daftar);
+}
+function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar){
+  const seksi=document.getElementById(idSeksi);
+  const wadah=document.getElementById(idWadah);
+  const gambar=document.getElementById(idGambar);
   if(!seksi||!wadah||!gambar||!daftar.length) return;
   seksi.classList.remove("sembunyi");
   let urut=0, jeda=false;
