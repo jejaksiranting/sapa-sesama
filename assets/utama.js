@@ -596,7 +596,29 @@ async function ajukanPencairanSaya(i){
   if(!keperluan){ pesan.textContent="Isi keperluan pencairan dulu."; return; }
   const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
   const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
-  if(nominal>sisa){ pesan.textContent="Nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(Math.max(0,sisa))+")."; return; }
+  if(sisa<=0){ pesan.textContent="Pengajuan ditolak: belum ada dana terkumpul yang bisa dicairkan."; return; }
+  if(nominal<100000){ pesan.textContent="Pengajuan ditolak: minimal penarikan Rp100.000."; return; }
+  if(nominal>sisa){ pesan.textContent="Pengajuan ditolak: nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(Math.max(0,sisa))+")."; return; }
+  const perPos={}; rincianPos.forEach(r=>{ perPos[r[0]]=r[1]; });
+  const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||rincianPos.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const pendamping=perPos["Operasional Lembaga/Relawan Pendamping"]||0;
+  const jenis=String(c.jenis_pengaju||"").toLowerCase();
+  if(kesehatan){
+    const operasional=perPos["Operasional Pengobatan"]||0;
+    if(operasional>3000000){ pesan.textContent="Pengajuan ditolak: Operasional Pengobatan maksimal Rp3.000.000 sekali penarikan selama 1 bulan."; return; }
+    const sebulanLalu=new Date(); sebulanLalu.setMonth(sebulanLalu.getMonth()-1);
+    const riwayat=(window.pencairanSayaPer||{})[c.id]||[];
+    const operasionalBulanIni=riwayat.filter(p=>p.status==="disetujui"&&new Date(p.tanggal_cair||p.dibuat)>=sebulanLalu)
+      .reduce((jumlah,p)=>jumlah+((Array.isArray(p.rincian_pos)?p.rincian_pos.filter(r=>r[0]==="Operasional Pengobatan").reduce((a,r)=>a+(Number(r[1])||0),0):0)),0);
+    if(operasional&&operasionalBulanIni){ pesan.textContent="Pengajuan ditolak: Operasional Pengobatan hanya boleh diajukan sekali dalam 1 bulan. Penarikan terakhir "+rp(operasionalBulanIni)+"."; return; }
+    if(jenis==="lembaga"||jenis==="komunitas"){
+      if(pendamping>2000000){ pesan.textContent="Pengajuan ditolak: operasional yayasan/lembaga maksimal Rp2.000.000."; return; }
+      if(pendamping>operasional){ pesan.textContent="Pengajuan ditolak: operasional yayasan/lembaga tidak boleh lebih besar daripada Operasional Pengobatan ("+rp(operasional)+")."; return; }
+    } else if(pendamping>1000000){ pesan.textContent="Pengajuan ditolak: operasional relawan maksimal Rp1.000.000."; return; }
+  } else {
+    const program=nominal-pendamping;
+    if(pendamping>Math.round(program*0.10)){ pesan.textContent="Pengajuan ditolak: operasional kegiatan maksimal 10% dari pengajuan pencairan programnya ("+rp(Math.round(program*0.10))+")."; return; }
+  }
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengajukan pencairan."; return; }
   const {error}=await klienPublik().from("pencairan").insert({campaign_id:c.id,email:data.session.user.email,nominal:nominal,keperluan:keperluan,pos:pos,rincian_pos:rincianPos,status:"menunggu"});
