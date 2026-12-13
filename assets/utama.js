@@ -341,7 +341,7 @@ async function simpanSedekahRutin(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur donasi rutin."; return; }
   const nominal=Number(document.getElementById("srNominal").value||0);
-  if(nominal<1000){ pesan.textContent="Nominal donasi rutin minimal Rp1.000."; return; }
+  if(nominal<1000){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nominal donasi rutin minimal Rp1.000."); return; }
   const campaignId=document.getElementById("srCampaign").value;
   const {error}=await klienPublik().from("sedekah_rutin").insert({
     email:data.session.user.email,
@@ -350,7 +350,8 @@ async function simpanSedekahRutin(){
     jadwal:document.getElementById("srJadwal").value,
     aktif:true
   });
-  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Donasi rutin tersimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.";
+  if(error) keteranganHasil(pesan,"gagal","Donasi rutin gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+  else keteranganHasil(pesan,"berhasil","Donasi rutin berhasil disimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.");
   if(!error){ document.getElementById("srNominal").value=""; muatSedekahRutin(); }
 }
 async function tandaiSedekahRutin(id){
@@ -412,18 +413,20 @@ async function simpanPengaturan(){
   const whatsapp=document.getElementById("pgWa").value.trim();
   const nik=document.getElementById("pgNik").value.trim();
   const alamat=document.getElementById("pgAlamat").value.trim();
-  if(!nama||!whatsapp){ pesan.textContent="Nama lengkap dan nomor WhatsApp wajib diisi."; return; }
-  if(nik&&!/^\d{16}$/.test(nik)){ pesan.textContent="NIK harus 16 digit angka sesuai KTP."; return; }
+  if(!nama||!whatsapp){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nama lengkap dan nomor WhatsApp wajib diisi."); return; }
+  if(nik&&!/^\d{16}$/.test(nik)){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."); return; }
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null});
-  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Pengaturan tersimpan.";
+  if(error) keteranganHasil(pesan,"gagal","Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+  else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
 }
 async function gantiSandiSaya(){
   const pesan=document.getElementById("pgPesan");
   const sandi=document.getElementById("pgSandi").value;
-  if(sandi.length<6){ pesan.textContent="Kata sandi baru minimal 6 karakter."; return; }
+  if(sandi.length<6){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi baru minimal 6 karakter."); return; }
   const {error}=await klienPublik().auth.updateUser({password:sandi});
-  pesan.textContent=error?("Gagal mengganti kata sandi: "+error.message):"Kata sandi berhasil diganti.";
+  if(error) keteranganHasil(pesan,"gagal","Kata sandi gagal diganti. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+  else keteranganHasil(pesan,"berhasil","Kata sandi berhasil diganti.");
   if(!error) document.getElementById("pgSandi").value="";
 }
 let campaignSaya=[];
@@ -628,7 +631,7 @@ async function kirimKwitansiSaya(i,pos,pi){
   const pesan=document.getElementById("kwitansiPesan"+i+"-"+pi);
   const panel=[...document.querySelectorAll("#kwitansiPanel"+i+"-"+pi+" > div")];
   const kiriman=panel.map(p=>{ const isi=p.querySelectorAll("input"); return {berkas:isi[0].files[0],deskripsi:isi[1].value.trim()}; }).filter(k=>k.berkas);
-  if(!kiriman.length){ pesan.textContent="Pilih foto kwitansi dulu."; return; }
+  if(!kiriman.length){ keteranganHasil(pesan,"perbaiki","Belum bisa dikirim: pilih foto kwitansi dulu."); return; }
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengirim laporan kwitansi."; return; }
   pesan.textContent="Mengirim "+kiriman.length+" kwitansi…";
@@ -653,7 +656,7 @@ async function kirimKwitansiSaya(i,pos,pi){
       if(salahSimpan){ pesan.textContent="Kwitansi terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
     }catch(e){ pesan.textContent="Foto kwitansi tidak bisa diproses. Coba foto lain."; return; }
   }
-  pesan.textContent="Laporan kwitansi terkirim. Admin akan memeriksa dan menyetujui atau menolaknya beserta alasannya.";
+  keteranganHasil(pesan,"berhasil","Laporan kwitansi berhasil terkirim. Admin akan memeriksa dan menyetujui atau menolaknya beserta alasannya.");
   muatMilikSaya();
 }
 async function ajukanPencairanSaya(i){
@@ -804,7 +807,8 @@ async function simpanProfilPublik(){
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
   const namaTampil=document.getElementById("ppNamaTampil").value.trim();
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
-  document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil Saya tersimpan.";
+  if(error) keteranganHasil(document.getElementById("ppPesan"),"gagal","Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+  else keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan.");
 }
 async function unggahFotoProfilSaya(){
   const pesan=document.getElementById("ppPesan");
