@@ -278,6 +278,8 @@ function bukaBagianAkun(id){
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display=(b===id)?"grid":"none"; });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="none";
+  const kepala=document.getElementById("kepalaAkun");
+  if(kepala) kepala.style.display="none";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function kembaliKeAkun(){
@@ -285,6 +287,8 @@ function kembaliKeAkun(){
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el) el.style.display="none"; });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="";
+  const kepala=document.getElementById("kepalaAkun");
+  if(kepala) kepala.style.display="";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function jatuhTempoSedekah(p){
