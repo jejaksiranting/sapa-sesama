@@ -130,7 +130,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }
     if(setMap.kegiatan_relawan_gambar){
       const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-      if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan);
+      if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan,setMap.kegiatan_relawan_bergerak!=="tidak");
     }
     if(setMap.kabar_relawan){
       let daftarKabar=[]; try{ daftarKabar=JSON.parse(setMap.kabar_relawan)||[]; }catch(e){}
@@ -148,7 +148,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
      </div>
    </article>`).join("");
         if(seksi) seksi.classList.remove("sembunyi");
-        if(jalur&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
+        if(jalur&&setMap.kabar_relawan_bergerak!=="tidak"&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
       }
     }
     if(setMap.terima_kasih_judul) teks("terimaKasihJudul",setMap.terima_kasih_judul);
@@ -351,10 +351,10 @@ function renderCerita(teks){
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
 }
 
-function pasangKegiatanRelawan(daftar){
-  pasangFotoKegiatan("seksiKegiatanRelawanHalaman","kegiatanRelawanHalaman","gambarKegiatanRelawanHalaman",daftar);
+function pasangKegiatanRelawan(daftar,bergerak){
+  pasangFotoKegiatan("seksiKegiatanRelawanHalaman","kegiatanRelawanHalaman","gambarKegiatanRelawanHalaman",daftar,bergerak);
 }
-function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar){
+function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar,bergerak){
   const seksi=document.getElementById(idSeksi);
   const wadah=document.getElementById(idWadah);
   const gambar=document.getElementById(idGambar);
@@ -368,7 +368,7 @@ function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar){
   }
   gambar.src=daftar[0];
   if(daftar.length>1){
-    setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
+    if(bergerak!==false) setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
     let awalX=null;
     wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
     wadah.addEventListener("pointerup",e=>{
