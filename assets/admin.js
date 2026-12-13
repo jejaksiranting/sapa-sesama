@@ -4,17 +4,21 @@ const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
 // ==============================================================
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const POHON_KATEGORI = {
-  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis"],
-  "Peduli Lansia": ["Lansia Sebatang Kara","Lansia Pejuang Nafkah","Perawatan & Pengobatan Lansia"],
-  "Anak & Yatim": ["Santunan Yatim Piatu","Beasiswa Anak Yatim","Gizi & Perlengkapan Sekolah"],
-  "Pendidikan": ["Beasiswa Pendidikan","Sarana Belajar","Guru Honorer"],
-  "Bencana & Kemanusiaan": ["Tanggap Darurat","Pemulihan Pasca Bencana","Rumah Layak Huni"],
-  "Ekonomi & UMKM": ["Modal Usaha","Pelatihan & Pendampingan","Petani & Nelayan"],
-  "Fasilitas Umum": ["Air Bersih","Masjid & Mushola","Jembatan & Jalan"],
-  "Keagamaan": ["Wakaf","Zakat","Sarana Dakwah"],
-  "Lingkungan": ["Penghijauan","Pengelolaan Sampah"],
-  "Difabel": ["Alat Bantu & Aksesibilitas","Pendampingan & Pelatihan Difabel"],
-  "Inovasi Anak Bangsa": ["Robotik","Energi Terbarukan","Alat Tepat Guna"]
+  "Kesehatan": ["Pengobatan Bayi & Anak","Pengobatan Remaja & Dewasa","Pengobatan Lansia","Ibu & Persalinan","Alat Bantu Medis","Operasi","Rawat Inap","Pengobatan Kanker","Cuci Darah","Kesehatan Jiwa"],
+  "Peduli Lansia": ["Lansia Sebatang Kara","Lansia Pejuang Nafkah","Perawatan & Pengobatan Lansia","Rumah Layak Lansia"],
+  "Anak & Yatim": ["Santunan Yatim Piatu","Beasiswa Anak Yatim","Gizi & Perlengkapan Sekolah","Anak Terlantar","Anak Sebatang Kara","Anak Pejuang","Yatim","Piatu","Yatim Piatu"],
+  "Pendidikan": ["Beasiswa Pendidikan","Sarana Belajar","Guru Honorer","Bangunan Sekolah","Pesantren & Madrasah"],
+  "Bencana & Kemanusiaan": ["Tanggap Darurat","Pemulihan Pasca Bencana","Rumah Layak Huni","Kebakaran","Banjir","Kekeringan & Air Bersih Darurat"],
+  "Ekonomi & UMKM": ["Modal Usaha","Pelatihan & Pendampingan","Petani & Nelayan","Gerobak & Alat Usaha"],
+  "Fasilitas Umum": ["Air Bersih","Masjid & Mushola","Jembatan & Jalan","Sumur & MCK","Penerangan Jalan"],
+  "Keagamaan": ["Wakaf","Zakat","Sarana Dakwah","Pembangunan Masjid","Al-Qur'an & Kitab"],
+  "Lingkungan": ["Penghijauan","Pengelolaan Sampah","Konservasi Air"],
+  "Difabel": ["Alat Bantu & Aksesibilitas","Pendampingan & Pelatihan Difabel","Kursi Roda & Kaki Palsu","Difabel Produktif","Difabel Pejuang Nafkah"],
+  "Inovasi Anak Bangsa": ["Robotik","Energi Terbarukan","Alat Tepat Guna","Karya Rumahan"],
+  "Kelestarian Budaya": ["Seni Tradisional","Musik & Tari Daerah","Kerajinan Tradisional","Bahasa Daerah","Situs & Bangunan Bersejarah","Festival Budaya"],
+  "Hewan & Satwa": ["Penyelamatan Satwa","Pakan & Perawatan Hewan Terlantar","Konservasi Satwa Langka"],
+  "Olahraga & Kepemudaan": ["Atlet Berprestasi","Sarana Olahraga Kampung","Pembinaan Pemuda"],
+  "Teknologi & Digital": ["Akses Internet Desa","Perangkat Belajar Digital","Literasi Digital"]
 };
 function indukKategori(k){
   if(POHON_KATEGORI[k]) return k;
@@ -1063,11 +1067,19 @@ function gambarPengajuan(){
     <div style="font-size:13.5px;margin-top:8px;line-height:1.6">
     <b>Data Pengajuan</b><br>
     Jenis pengaju: ${p.jenis_pengaju||"-"} · Jenis campaign: ${p.jenis_campaign||"-"}<br>
-    Penerima manfaat: ${p.nama_penerima||"-"} · NIK: ${p.nik_penerima||"-"}<br>
+    Penerima manfaat: ${p.nama_penerima||"-"} · NIK: ${p.nik_penerima||"-"} · Nomor KK: ${p.nomor_kk_penerima||"-"}<br>
     Alamat penerima: ${p.alamat_penerima||"-"} · Wilayah tampil: ${p.wilayah_tampil||"-"}<br>
-    Penggalang: ${p.nama_pengaju} · NIK: ${p.nik_penggalang||"-"} · Alamat: ${p.alamat_penggalang||"-"}<br>
+    Penggalang: ${p.nama_pengaju} · NIK: ${p.nik_penggalang||"-"} · Nomor KK: ${p.nomor_kk_penggalang||"-"} · Alamat: ${p.alamat_penggalang||"-"}<br>
+    ${p.nama_penanggung_jawab?"Penanggung jawab: "+p.nama_penanggung_jawab+" · ":""}${p.nomor_sk_akta?"Nomor SK/Akta: "+p.nomor_sk_akta+" · ":""}${p.tempat_lahir_penggalang||p.tanggal_lahir_penggalang?"Tempat, tanggal lahir: "+(p.tempat_lahir_penggalang||"-")+", "+(p.tanggal_lahir_penggalang?new Date(p.tanggal_lahir_penggalang).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"-")+"<br>":""}
     Hubungan: ${p.hubungan_penggalang||"-"} · Email: ${p.email} · WA: ${p.whatsapp}<br>
-    Kategori: ${p.kategori}${p.kategori_lainnya?" ("+p.kategori_lainnya+")":""} · Target: Rp${Number(p.target).toLocaleString("id-ID")}<br>
+    Kategori: ${p.kategori}${p.subkategori?" — "+p.subkategori:""} · Target: Rp${Number(p.target).toLocaleString("id-ID")}<br>
+    ${p.diagnosa?"Diagnosa: "+String(p.diagnosa).replace(/</g,"&lt;")+"<br>":""}
+    ${p.ajakan_singkat?"Ajakan singkat: "+String(p.ajakan_singkat).replace(/</g,"&lt;")+"<br>":""}
+    ${p.berkas_admin?(()=>{ const b=p.berkas_admin, nama={ktp_penggalang:"KTP penggalang/penanggung jawab",kk_penggalang:"KK penggalang/penanggung jawab",ktp_penerima:"KTP penerima manfaat",kk_penerima:"KK penerima manfaat",diagnosa:"File diagnosa"};
+      const tautan=Object.keys(nama).filter(k=>b[k]).map(k=>`<a href="${b[k]}" download target="_blank" rel="noopener">Unduh ${nama[k]}</a>`);
+      const pelengkap=(b.pelengkap_data||[]).map((x,i)=>`<a href="${x.url}" download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x.keterangan?" ("+String(x.keterangan).replace(/</g,"&lt;")+")":""}</a>`);
+      const semua=[...tautan,...pelengkap];
+      return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
     <b>Rincian:</b><br>${(p.rincian||[]).map(pos=>pos[0]+": Rp"+Number(pos[1]).toLocaleString("id-ID")+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+sub[0]+": Rp"+Number(sub[1]).toLocaleString("id-ID")).join("<br>"):"")).join("<br>")||"-"}<br>
     <b>Cerita &amp; Latar Belakang Program:</b>
     <p style="white-space:pre-line;margin:6px 0">${(p.cerita||"").replace(/</g,"&lt;")}</p>
