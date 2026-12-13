@@ -1349,7 +1349,7 @@ function renderLaporan(){
        <span class="lap-link">Lihat Galang Dana &rarr;</span>
      </div>
    </article>`).join("");
-  ["jalurLaporan","jalurLaporanHalaman","jalurRelawan"].forEach(id=>{
+  ["jalurLaporan","jalurLaporanHalaman"].forEach(id=>{
     const el=document.getElementById(id);
     if(el){ el.innerHTML=isi; geserOtomatisLaporan(el); }
   });
