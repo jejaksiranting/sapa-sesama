@@ -435,6 +435,8 @@ async function muatMilikSaya(){
   const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
   const {data:pencairanSaya}=await klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,status,dibuat,tanggal_cair").eq("email",email).order("id",{ascending:false});
   window.pencairanSayaPer={}; (pencairanSaya||[]).forEach(p=>{ (window.pencairanSayaPer[p.campaign_id]=window.pencairanSayaPer[p.campaign_id]||[]).push(p); });
+  const {data:kwitansiSaya}=await klienPublik().from("kwitansi_pencairan").select("id,campaign_id,pencairan_id,pos,foto,deskripsi,status,catatan_admin,dibuat").eq("email",email).order("id",{ascending:false});
+  window.kwitansiSayaPer={}; (kwitansiSaya||[]).forEach(k=>{ (window.kwitansiSayaPer[k.campaign_id]=window.kwitansiSayaPer[k.campaign_id]||[]).push(k); });
   if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada galang dana milikmu. Buat pengajuan galang dana di bawah.</p>"; return; }
   window.catatanSaya=catatanPer;
   el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -530,6 +532,36 @@ function gambarCampaignSaya(){
             </div>`;}).join("");
         })()}
       </div>
+      <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
+        <b>Laporan Kwitansi</b>
+        <span style="font-size:13px;color:#5a7182">Perbarui dulu Kabar Terbaru galang dana ini sendiri, lalu unggah foto kwitansi beserta deskripsinya di sini. Foto kwitansi hanya terlihat admin dan dapat diunduh admin sebagai data pelengkap pengeluaran pencairan.</span>
+        ${["Biaya Rumah Sakit","Kebutuhan Penunjang Pengobatan"].map((pos,pi)=>`
+        <div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px">
+          <b style="font-size:13.5px">${pos}</b>
+          ${(()=>{ const daftar=((window.kwitansiSayaPer||{})[c.id]||[]).filter(k=>k.pos===pos);
+            if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada kwitansi dilaporkan untuk pos ini.</span>";
+            return daftar.map(k=>{
+              const label=k.status==="disetujui"?"Disetujui admin":k.status==="ditolak"?"Ditolak admin":"Menunggu pemeriksaan admin";
+              return `<div style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px">
+                <img src="${k.foto}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">
+                <div><b>${label}</b>${k.dibuat?" · "+new Date(k.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}<br>
+                <span style="color:#5a7182">${String(k.deskripsi||"").replace(/</g,"&lt;")}</span>
+                ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${String(k.catatan_admin).replace(/</g,"&lt;")}</span>`:""}</div>
+              </div>`;}).join("");
+          })()}
+          <div id="kwitansiPanel${i}-${pi}" style="display:grid;gap:8px">
+            <div style="display:grid;gap:6px">
+              <input type="file" accept="image/*" style="font-size:13px">
+              <input placeholder="Deskripsi kwitansi, mis. pembayaran operasi 12 Desember 2026" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tambahPanelKwitansi(${i},${pi})">+ Tambah Kwitansi</button>
+            <button type="button" class="tombol tombol-merah" style="padding:7px 14px" onclick="kirimKwitansiSaya(${i},'${pos}',${pi})">Kirim Laporan Kwitansi</button>
+          </div>
+          <p id="kwitansiPesan${i}-${pi}" style="color:var(--abu);font-size:13px;margin:0"></p>
+        </div>`).join("")}
+      </div>
       ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar galang dana-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link galang dana tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
@@ -579,6 +611,47 @@ async function batalkanPencairanSaya(id){
   alert("Pengajuan pencairan sudah dibatalkan.");
   muatMilikSaya();
 }
+function tambahPanelKwitansi(i,pi){
+  const wadah=document.getElementById("kwitansiPanel"+i+"-"+pi); if(!wadah) return;
+  const panel=document.createElement("div");
+  panel.style.cssText="display:grid;gap:6px";
+  panel.innerHTML=`<input type="file" accept="image/*" style="font-size:13px">
+    <input placeholder="Deskripsi kwitansi" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">`;
+  wadah.appendChild(panel);
+}
+async function kirimKwitansiSaya(i,pos,pi){
+  const c=campaignSaya[i]; if(!c) return;
+  const pesan=document.getElementById("kwitansiPesan"+i+"-"+pi);
+  const panel=[...document.querySelectorAll("#kwitansiPanel"+i+"-"+pi+" > div")];
+  const kiriman=panel.map(p=>{ const isi=p.querySelectorAll("input"); return {berkas:isi[0].files[0],deskripsi:isi[1].value.trim()}; }).filter(k=>k.berkas);
+  if(!kiriman.length){ pesan.textContent="Pilih foto kwitansi dulu."; return; }
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ pesan.textContent="Masuk dulu untuk mengirim laporan kwitansi."; return; }
+  pesan.textContent="Mengirim "+kiriman.length+" kwitansi…";
+  for(const k of kiriman){
+    try{
+      const gambar=await createImageBitmap(k.berkas);
+      const skala=Math.min(1,1600/Math.max(gambar.width,gambar.height));
+      const kanvas=document.createElement("canvas");
+      kanvas.width=Math.round(gambar.width*skala); kanvas.height=Math.round(gambar.height*skala);
+      kanvas.getContext("2d").drawImage(gambar,0,0,kanvas.width,kanvas.height);
+      let blob=null;
+      for(const mutu of [0.9,0.8,0.7,0.6,0.5]){
+        blob=await new Promise(selesai=>kanvas.toBlob(selesai,"image/jpeg",mutu));
+        if(blob&&blob.size<=1024*1024) break;
+      }
+      if(!blob||blob.size>1024*1024){ pesan.textContent="Foto kwitansi masih lebih dari 1 MB sesudah dikecilkan. Kecilkan dulu fotonya, lalu kirim lagi."; return; }
+      const nama="kwitansi/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+      const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
+      if(error){ pesan.textContent="Gagal mengunggah kwitansi: "+error.message; return; }
+      const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
+      const {error:salahSimpan}=await klienPublik().from("kwitansi_pencairan").insert({campaign_id:c.id,email:data.session.user.email,pos:pos,foto:url,deskripsi:k.deskripsi||null,status:"menunggu"});
+      if(salahSimpan){ pesan.textContent="Kwitansi terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
+    }catch(e){ pesan.textContent="Foto kwitansi tidak bisa diproses. Coba foto lain."; return; }
+  }
+  pesan.textContent="Laporan kwitansi terkirim. Admin akan memeriksa dan menyetujui atau menolaknya beserta alasannya.";
+  muatMilikSaya();
+}
 async function ajukanPencairanSaya(i){
   const c=campaignSaya[i]; if(!c) return;
   const pesan=document.getElementById("cairPesan"+i);
@@ -615,7 +688,20 @@ async function ajukanPencairanSaya(i){
       if(pendamping>2000000){ pesan.textContent="Pengajuan ditolak: operasional yayasan/lembaga maksimal Rp2.000.000."; return; }
       if(pendamping>operasional){ pesan.textContent="Pengajuan ditolak: operasional yayasan/lembaga tidak boleh lebih besar daripada Operasional Pengobatan ("+rp(operasional)+")."; return; }
     } else if(pendamping>1000000){ pesan.textContent="Pengajuan ditolak: operasional relawan maksimal Rp1.000.000."; return; }
-  } else {
+  }
+  for(const posWajib of ["Biaya Rumah Sakit","Kebutuhan Penunjang Pengobatan"]){
+    if(!perPos[posWajib]) continue;
+    const riwayat=(window.pencairanSayaPer||{})[c.id]||[];
+    const pernahCair=riwayat.some(p=>p.status==="disetujui"&&Array.isArray(p.rincian_pos)&&p.rincian_pos.some(r=>r[0]===posWajib&&(Number(r[1])||0)>0));
+    if(!pernahCair) continue;
+    const kwitansi=((window.kwitansiSayaPer||{})[c.id]||[]).filter(k=>k.pos===posWajib);
+    if(!kwitansi.some(k=>k.status==="disetujui")){
+      const ditolak=kwitansi.find(k=>k.status==="ditolak");
+      pesan.textContent="Pengajuan ditolak: kwitansi "+posWajib+" pengajuan sebelumnya "+(ditolak?"ditolak admin"+(ditolak.catatan_admin?" — "+ditolak.catatan_admin:"")+". Perbaiki dan kirim ulang laporan kwitansinya.":"belum dilaporkan atau belum disetujui admin. Laporkan dulu kwitansinya di Laporan Kwitansi di bawah, sesudah memperbarui Kabar Terbaru.");
+      return;
+    }
+  }
+  if(!kesehatan){
     const program=nominal-pendamping;
     if(pendamping>Math.round(program*0.10)){ pesan.textContent="Pengajuan ditolak: operasional kegiatan maksimal 10% dari pengajuan pencairan programnya ("+rp(Math.round(program*0.10))+")."; return; }
   }
