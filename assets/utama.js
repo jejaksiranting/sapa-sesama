@@ -1528,8 +1528,17 @@ function renderProgram(){
 
 /* ===== PWA: daftarkan service worker & tombol pasang aplikasi ===== */
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+  window.addEventListener("load", async () => {
+    try{
+      const pendaftaran=await navigator.serviceWorker.register("sw.js");
+      pendaftaran.update();
+      let sudahMuatUlang=false;
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{
+        if(sudahMuatUlang) return;
+        sudahMuatUlang=true;
+        location.reload();
+      });
+    }catch(e){}
   });
 }
 let acaraPasang = null;
