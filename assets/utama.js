@@ -240,7 +240,19 @@ function keteranganHasil(el,jenis,teks){
   el.textContent=teks;
 }
 let sbPublik=null;
-function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
+function klienPublik(){
+  if(!sbPublik){
+    sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC");
+    sbPublik.auth.onAuthStateChange((peristiwa,sesi)=>{
+      if(sesi && (peristiwa==="SIGNED_IN"||peristiwa==="INITIAL_SESSION")){
+        sessionStorage.setItem("sambutanAkun","1");
+        if(location.hash.includes("access_token")) history.replaceState(null,"",location.pathname+"#akun");
+        segarkanAkun();
+      }
+    });
+  }
+  return sbPublik;
+}
 async function segarkanAkun(){
   let {data}=await klienPublik().auth.getSession();
   if(!data.session && location.hash.includes("access_token")){
