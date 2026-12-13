@@ -381,6 +381,8 @@ async function muatDonasiSaya(){
     document.getElementById("pgWa").value=profil.whatsapp||"";
     document.getElementById("ppWilayah").value=profil.wilayah||"";
     document.getElementById("ppBio").value=profil.bio||"";
+    document.getElementById("ppNamaTampil").value=profil.nama_tampil||"";
+    document.getElementById("ppFoto").src=profil.foto_profil||FOTO_PROFIL_BAKU;
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgEmail").value=data.session.user.email;
     document.getElementById("pgWa").value=profil.whatsapp||"";
@@ -665,12 +667,52 @@ async function muatProfil(){
     document.getElementById("ppBio").value=profil.bio||"";
   }
 }
+const FOTO_PROFIL_BAKU="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/foto-profil-baku.jpg";
 async function simpanProfilPublik(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null});
+  const namaTampil=document.getElementById("ppNamaTampil").value.trim();
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   document.getElementById("ppPesan").textContent=error?("Gagal menyimpan: "+error.message):"Profil Saya tersimpan.";
+}
+async function unggahFotoProfilSaya(){
+  const pesan=document.getElementById("ppPesan");
+  const berkas=document.getElementById("ppFotoBerkas").files[0];
+  if(!berkas) return;
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ pesan.textContent="Masuk akun dulu untuk mengunggah foto profil."; return; }
+  pesan.textContent="Memproses foto profil…";
+  try{
+    const gambar=await createImageBitmap(berkas);
+    const sisi=Math.min(gambar.width,gambar.height);
+    const ukuran=Math.min(512,sisi);
+    const kanvas=document.createElement("canvas"); kanvas.width=ukuran; kanvas.height=ukuran;
+    kanvas.getContext("2d").drawImage(gambar,(gambar.width-sisi)/2,(gambar.height-sisi)/2,sisi,sisi,0,0,ukuran,ukuran);
+    let blob=null;
+    for(const mutu of [0.9,0.8,0.7,0.6,0.5]){
+      blob=await new Promise(selesai=>kanvas.toBlob(selesai,"image/jpeg",mutu));
+      if(blob&&blob.size<=1024*1024) break;
+    }
+    if(!blob||blob.size>1024*1024){ pesan.textContent="Foto masih lebih dari 1 MB sesudah dikecilkan. Kecilkan dulu fotonya, lalu unggah lagi."; return; }
+    const nama="profil/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+    const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
+    if(error){ pesan.textContent="Gagal mengunggah foto: "+error.message; return; }
+    const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
+    const {error:salahSimpan}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:url});
+    if(salahSimpan){ pesan.textContent="Foto terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
+    document.getElementById("ppFoto").src=url;
+    pesan.textContent="Foto profil tersimpan ("+Math.round(blob.size/1024)+" KB).";
+  }catch(e){ pesan.textContent="Foto tidak bisa diproses. Coba foto lain."; }
+}
+async function hapusFotoProfilSaya(){
+  const pesan=document.getElementById("ppPesan");
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session) return;
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:null});
+  if(error){ pesan.textContent="Gagal menghapus foto: "+error.message; return; }
+  document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
+  pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
 }
 async function daftarAkun(){
   const pesan=document.getElementById("akPesan");
