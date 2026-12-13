@@ -1230,7 +1230,7 @@ function buatKarosel(jalurId, titikId, daftar){
   titik.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>K.ke(i));
   if(K.n>1){
     if(jalur._karTimer) clearInterval(jalur._karTimer); /* render ulang: matikan timer lama */
-    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),2000); jalur._karTimer=K.timer; };
+    const mulai=()=>{ clearInterval(K.timer); K.timer=setInterval(()=>K.geser(1),3000); jalur._karTimer=K.timer; };
     const berhenti=()=>clearInterval(K.timer);
     mulai();
     const bk=jalur.parentElement;
