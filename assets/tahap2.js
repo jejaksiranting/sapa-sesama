@@ -132,6 +132,31 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan);
     }
+    if(setMap.kabar_relawan){
+      let daftarKabar=[]; try{ daftarKabar=JSON.parse(setMap.kabar_relawan)||[]; }catch(e){}
+      if(daftarKabar.length){
+        const seksi=document.getElementById("seksiKabarRelawan");
+        const jalur=document.getElementById("jalurRelawan");
+        const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+        if(jalur) jalur.innerHTML=daftarKabar.map(k=>`
+   <article class="laporan-kartu" style="cursor:default">
+     ${k.foto?`<div class="lap-foto" style="background-image:url('${aman(k.foto)}')">${k.tanggal?`<span class="lap-tgl">${aman(k.tanggal)}</span>`:""}</div>`:""}
+     <div class="lap-isi">
+       <span class="lap-kat">Kabar Relawan</span>
+       <h3>${aman(k.judul)}</h3>
+       <p>${aman(k.isi)}</p>
+     </div>
+   </article>`).join("");
+        if(seksi) seksi.classList.remove("sembunyi");
+        if(jalur&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
+      }
+    }
+    if(setMap.terima_kasih_judul) teks("terimaKasihJudul",setMap.terima_kasih_judul);
+    if(setMap.terima_kasih_isi){
+      const wadah=document.getElementById("terimaKasihIsi");
+      if(wadah) wadah.innerHTML=String(setMap.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
+        '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
+    }
     if(setMap.media_informasi_gambar){
       const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
       if(daftarMedia.length) pasangMediaInformasi(daftarMedia);
