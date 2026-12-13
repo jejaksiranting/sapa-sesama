@@ -744,7 +744,8 @@ async function bukaDaftar(){
 async function bukaAjukan(){
   const sel=document.getElementById("pjKategori");
   if(!sel.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
-  sesuaikanFormulirPengajuan();
+  tampilHalaman("ajukan"); segarkanAkun();
+  try{ sesuaikanFormulirPengajuan(); }catch(e){}
   const {data:sesi}=await klienPublik().auth.getSession();
   if(sesi.session){
     const emailEl=document.getElementById("pjEmail"); if(emailEl&&!emailEl.value) emailEl.value=sesi.session.user.email;
@@ -754,7 +755,7 @@ async function bukaAjukan(){
       isi("pjNama",profil.nama); isi("pjWa",profil.whatsapp); isi("pjNikPenggalang",profil.nik); isi("pjAlamatPenggalang",profil.alamat_lengkap);
     }
   }
-  tampilHalaman("ajukan"); segarkanAkun(); if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
+  if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
 async function simpanProfil(){
   const nama=document.getElementById("akNama").value.trim(),wa=document.getElementById("akWa").value.trim();
@@ -1045,7 +1046,7 @@ function sesuaikanFormulirPengajuan(){
   document.getElementById("pjLabelTanggalLahir").textContent=lembaga?"Tanggal lahir penanggung jawab":"Tanggal lahir";
   const kategori=document.getElementById("pjKategori").value;
   const sub=document.getElementById("pjSubkategori"), terpilih=sub.value;
-  sub.innerHTML=(POHON_KATEGORI[kategori]||[]).map(s=>`<option value="${s}">${s}</option>`).join("");
+  sub.innerHTML=(POHON_KATEGORI[kategori]||[]).map(s=>`<option value="${s.replace(/"/g,"&quot;")}">${s}</option>`).join("");
   if([...sub.options].some(o=>o.value===terpilih)) sub.value=terpilih;
   const untuk=document.getElementById("pjJenisCampaign").value;
   document.getElementById("pjBlokOrangLain").style.display=untuk==="orang-lain"?"grid":"none";
