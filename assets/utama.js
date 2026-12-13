@@ -243,6 +243,14 @@ let sbPublik=null;
 function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
 async function segarkanAkun(){
   let {data}=await klienPublik().auth.getSession();
+  if(!data.session && location.hash.includes("access_token")){
+    const p=new URLSearchParams(location.hash.slice(1));
+    const at=p.get("access_token"), rt=p.get("refresh_token");
+    if(at&&rt){
+      const hasil=await klienPublik().auth.setSession({access_token:at,refresh_token:rt});
+      if(hasil.data&&hasil.data.session) data=hasil.data;
+    }
+  }
   if(location.hash.includes("access_token")){
     const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
     if(formulir) formulir.style.display="none";
