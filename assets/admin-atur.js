@@ -189,6 +189,62 @@ async function naikkanRelawan(email){
   if(error) alert("Gagal: "+error.message);
   muatPengguna();
 }
+let penggunaDiedit=null;
+async function bolehKelolaPengguna(){
+  const {data:sesi}=await sb.auth.getSession();
+  if(!sesi.session) return false;
+  const {data}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle();
+  return !!data && data.tingkat<=2;
+}
+async function editPengguna(email){
+  if(!await bolehKelolaPengguna()){ alert("Hanya admin kontrol penuh yang dapat mengubah data pengguna."); return; }
+  const u=semuaPengguna.find(x=>x.email===email);
+  if(!u) return;
+  penggunaDiedit=email;
+  const el=document.getElementById("daftarPengguna");
+  const kolom=(label,id,nilai)=>"<label style='display:grid;gap:4px;font-size:13px;font-weight:600'>"+label+"<input id='"+id+"' value='"+String(nilai||"").replace(/'/g,"&#39;")+"' style='padding:10px;border:1px solid #cfdde6;border-radius:8px'></label>";
+  el.innerHTML="<div style='display:grid;gap:10px'>"
+    +"<b>Ubah Data Pengguna</b>"
+    +kolom("Nama lengkap","epNama",u.nama)
+    +kolom("Nama tampil publik","epNamaTampil",u.nama_tampil)
+    +kolom("Email","epEmail",u.email)
+    +kolom("Nomor telepon / WhatsApp","epWa",u.whatsapp)
+    +kolom("NIK","epNik",u.nik)
+    +kolom("Alamat lengkap","epAlamat",u.alamat||u.alamat_lengkap)
+    +kolom("Wilayah","epWilayah",u.wilayah)
+    +kolom("Bio singkat","epBio",u.bio)
+    +"<label style='display:grid;gap:4px;font-size:13px;font-weight:600'>Jenis pengaju<select id='epJenis' style='padding:10px;border:1px solid #cfdde6;border-radius:8px'>"
+    +["pribadi","lembaga","komunitas","relawan individu"].map(j=>"<option value='"+j+"'"+((u.jenis||"pribadi")===j?" selected":"")+">"+j+"</option>").join("")
+    +"</select></label>"
+    +"<p id='epPesan' style='margin:0;font-size:14px'></p>"
+    +"<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='tombol' onclick='simpanPengguna()'>Simpan Perubahan</button>"
+    +"<button class='tombol tombol-abu' onclick='muatPengguna()'>Batal</button></div></div>";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function simpanPengguna(){
+  const pesanEl=document.getElementById("epPesan");
+  const ambil=id=>document.getElementById(id).value.trim();
+  const nama=ambil("epNama"), emailBaru=ambil("epEmail").toLowerCase();
+  if(!nama||!emailBaru){ pesanEl.style.color="#8a5a12"; pesanEl.textContent="Belum bisa disimpan: nama lengkap dan email wajib diisi."; return; }
+  const nik=ambil("epNik");
+  if(nik&&!/^\d{16}$/.test(nik)){ pesanEl.style.color="#8a5a12"; pesanEl.textContent="Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."; return; }
+  const jenis=document.getElementById("epJenis").value;
+  const isi={nama,nama_tampil:ambil("epNamaTampil")||null,whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,jenis,kuota:jenis==="pribadi"?1:999};
+  if(emailBaru!==penggunaDiedit) isi.email=emailBaru;
+  const {error}=await sb.from("profil_penggalang").update(isi).eq("email",penggunaDiedit);
+  if(error){ pesanEl.style.color="#9c1f1f"; pesanEl.textContent="Data pengguna gagal disimpan. Coba lagi, atau periksa apakah email baru sudah dipakai pengguna lain."; return; }
+  penggunaDiedit=null;
+  await muatPengguna();
+  alert("Data pengguna berhasil disimpan.");
+}
+async function hapusPengguna(email){
+  if(!await bolehKelolaPengguna()){ alert("Hanya admin kontrol penuh yang dapat menghapus pengguna."); return; }
+  if(!confirm("Hapus pengguna "+email+"? Data profilnya hilang dari Pengguna Terdaftar. Galang dana dan donasi yang sudah ada tidak ikut terhapus.")) return;
+  const {error}=await sb.from("profil_penggalang").delete().eq("email",email);
+  if(error){ alert("Pengguna gagal dihapus. Coba lagi."); return; }
+  await muatPengguna();
+  alert("Pengguna berhasil dihapus.");
+}
 function saringPengguna(f){
   const el=document.getElementById("daftarPengguna");
   let daftar=semuaPengguna;
@@ -196,7 +252,7 @@ function saringPengguna(f){
   if(f==="penggalang") daftar=daftar.filter(u=>u.status==="Penggalang Dana");
   if(f==="lembaga") daftar=daftar.filter(u=>u.jenis==="lembaga");
   if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span><br><span style='display:inline-flex;gap:8px;margin-top:8px'><button class='tombol tombol-abu' style='padding:7px 14px' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button class='tombol tombol-abu' style='padding:7px 14px;color:#9c1f1f' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button></span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
 
