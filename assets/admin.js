@@ -1298,6 +1298,46 @@ async function muatPencairan(){
   if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
   semuaPencairan=data||[];
   gambarPencairan();
+  muatKwitansi();
+}
+async function muatKwitansi(){
+  const el=document.getElementById("listKwitansi"); if(!el) return;
+  const {data,error}=await sb.from("kwitansi_pencairan").select("*").order("id",{ascending:false});
+  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(!data||!data.length){ el.innerHTML="Belum ada laporan kwitansi."; return; }
+  el.innerHTML=data.slice(0,30).map(k=>{ const c=daftarCampaign.find(x=>x.id===k.campaign_id);
+    const label=k.status==="disetujui"?"Disetujui":k.status==="ditolak"?"Ditolak":"Menunggu pemeriksaan";
+    return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-bottom:10px">
+    <b>${c?c.judul:"Campaign #"+k.campaign_id}</b> <span style="color:#5a7182">(${label})</span><br>
+    <span style="font-size:13px;color:#5a7182">${k.pos} · ${k.email}${k.dibuat?" · "+new Date(k.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
+    <div style="display:flex;gap:12px;align-items:flex-start;margin-top:10px;flex-wrap:wrap">
+      <a href="${k.foto}" target="_blank" rel="noopener"><img src="${k.foto}" alt="Foto kwitansi" style="width:140px;height:140px;object-fit:cover;border-radius:10px"></a>
+      <div style="flex:1;min-width:220px;font-size:13.5px">
+        <span>${String(k.deskripsi||"Tanpa deskripsi.").replace(/</g,"&lt;")}</span><br>
+        <span style="color:#5a7182">Link campaign: jejaksiranting.github.io/sapa-sesama/#${c?(c.slug||c.id):k.campaign_id}</span>
+        ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan:</b> ${String(k.catatan_admin).replace(/</g,"&lt;")}</span>`:""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <a class="btn btn-abu" href="${k.foto}" download target="_blank" rel="noopener">Unduh Kwitansi</a>
+          ${k.status==="menunggu"?`<button class="btn" onclick="setujuiKwitansi(${k.id})">Setujui Kwitansi</button>
+          <button class="btn btn-abu" onclick="tolakKwitansi(${k.id})">Tolak Kwitansi</button>`:""}
+        </div>
+      </div>
+    </div>
+  </div>`;}).join("");
+}
+async function setujuiKwitansi(id){
+  if(!confirm("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.")) return;
+  const {error}=await sb.from("kwitansi_pencairan").update({status:"disetujui",catatan_admin:null}).eq("id",id);
+  if(error){ alert("Gagal menyetujui kwitansi: "+error.message); return; }
+  muatKwitansi();
+}
+async function tolakKwitansi(id){
+  const alasan=prompt("Tulis alasan penolakan kwitansi untuk dikirimkan ke penggalang dana:");
+  if(alasan===null) return;
+  if(!alasan.trim()){ alert("Alasan penolakan wajib ditulis."); return; }
+  const {error}=await sb.from("kwitansi_pencairan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id);
+  if(error){ alert("Gagal menolak kwitansi: "+error.message); return; }
+  muatKwitansi();
 }
 function gambarPencairan(){
   const el=document.getElementById("listPencairan"); if(!el) return;
