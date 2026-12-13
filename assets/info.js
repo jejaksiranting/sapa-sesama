@@ -20,8 +20,13 @@ kontak:{judul:"Kontak Kami",isi:`<p>Hubungi Admin SAPA untuk pertanyaan donasi, 
 <p><b>WhatsApp:</b> 0821-1120-2220<br><b>Email:</b> cs.sahabatamal@gmail.com</p>
 <p>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya, Kabupaten Tasikmalaya, Jawa Barat.</p>`}
 };
-function bukaInfo(k){ const h=HALAMAN_INFO[k]; if(!h)return;
+let infoAktif=null;
+function bukaInfo(k,lewatKembali){ const h=HALAMAN_INFO[k]; if(!h)return;
+ const aktif=document.querySelector(".halaman.tampil");
+ const sebelum=aktif?aktif.id.replace("hal-",""):null;
+ if(!lewatKembali && sebelum==="info" && infoAktif && infoAktif!==k) riwayatHalaman.push("info:"+infoAktif);
+ infoAktif=k;
  document.getElementById("infoJudul").textContent=h.judul;
  document.getElementById("infoIsi").innerHTML=h.isi;
- tampilHalaman("info"); history.replaceState(null,"","#"+k); window.scrollTo(0,0);
+ tampilHalaman("info",sebelum==="info"); history.replaceState(null,"","#"+k); window.scrollTo(0,0);
 }
