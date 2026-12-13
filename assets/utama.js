@@ -302,7 +302,7 @@ async function muatSedekahRutin(){
   const {data:daftar,error}=await klienPublik().from("sedekah_rutin")
     .select("id,campaign_id,nominal,jadwal,aktif,terakhir_dibayar,campaigns(judul,slug)")
     .eq("email",email).order("id",{ascending:false});
-  if(error){ el.innerHTML="<p style='color:var(--abu)'>Sedekah rutin belum bisa dimuat.</p>"; return; }
+  if(error){ el.innerHTML="<p style='color:var(--abu)'>Donasi rutin belum bisa dimuat.</p>"; return; }
   if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada donasi rutin. Atur jadwalmu di bawah ini.</p>"; return; }
   const kini=new Date(); kini.setHours(0,0,0,0);
   el.innerHTML=daftar.map(p=>{
@@ -334,7 +334,7 @@ async function simpanSedekahRutin(){
     jadwal:document.getElementById("srJadwal").value,
     aktif:true
   });
-  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Sedekah rutin tersimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.";
+  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Donasi rutin tersimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.";
   if(!error){ document.getElementById("srNominal").value=""; muatSedekahRutin(); }
 }
 async function tandaiSedekahRutin(id){
