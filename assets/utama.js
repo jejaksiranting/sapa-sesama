@@ -600,10 +600,13 @@ async function bukaAjukan(){
 }
 async function simpanProfil(){
   const nama=document.getElementById("akNama").value.trim(),wa=document.getElementById("akWa").value.trim();
-  localStorage.setItem("profilTertunda",JSON.stringify({nama,whatsapp:wa}));
+  const relawan=document.getElementById("akRelawan")&&document.getElementById("akRelawan").checked;
+  localStorage.setItem("profilTertunda",JSON.stringify({nama,whatsapp:wa,relawan:!!relawan}));
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
-  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama||null,whatsapp:wa||null});
+  const isiProfil={email:data.session.user.email,nama:nama||null,whatsapp:wa||null};
+  if(relawan){ isiProfil.jenis="relawan individu"; isiProfil.kuota=999; }
+  await klienPublik().from("profil_penggalang").upsert(isiProfil);
   localStorage.removeItem("profilTertunda");
 }
 async function muatProfil(){
@@ -655,7 +658,8 @@ async function daftarAkun(){
   pesan.style.color="var(--abu)"; pesan.textContent="Sedang mendaftarkan akunmu, tunggu sebentar…";
   const nama=document.getElementById("akNama").value.trim();
   const whatsapp=document.getElementById("akWa").value.trim();
-  const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp}}});
+  const relawan=document.getElementById("akRelawan").checked;
+  const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp,relawan:relawan?"ya":""}}});
   if(error){
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
     pesan.style.color="#c0392b";
