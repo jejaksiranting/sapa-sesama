@@ -231,7 +231,17 @@ function rincianCampaign(c){
 let sbPublik=null;
 function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
 async function segarkanAkun(){
-  const {data}=await klienPublik().auth.getSession();
+  let {data}=await klienPublik().auth.getSession();
+  if(!data.session && location.hash.includes("access_token")){
+    for(let i=0;i<10 && !data.session;i++){
+      await new Promise(r=>setTimeout(r,500));
+      data=(await klienPublik().auth.getSession()).data;
+    }
+    if(data.session){
+      history.replaceState(null,"",location.pathname+"#akun");
+      sessionStorage.setItem("sambutanAkun","1");
+    }
+  }
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
   ["kotakFormulirPengajuan","kotakMilikSaya","kotakProfilPublik","kotakDonasiSaya","kotakPengaturan","kotakSedekahRutin"].forEach(id=>{
     const el=document.getElementById(id);
@@ -242,12 +252,15 @@ async function segarkanAkun(){
   if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
   if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
+    const sambutan=sessionStorage.getItem("sambutanAkun")==="1";
+    if(sambutan) sessionStorage.removeItem("sambutanAkun");
     muatProfil(); muatMilikSaya();
     const emailSaya=data.session.user.email;
     const inisial=emailSaya.slice(0,2).toUpperCase();
     const menu=(label,aksi,warna)=>"<button type='button' onclick=\""+aksi+"\" style='display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:"+(warna||"var(--biru-gelap)")+";font-weight:600;font-size:15px;cursor:pointer'>"+label+"<span>&rsaquo;</span></button>";
     masuk.innerHTML=
-      "<div style='display:flex;gap:12px;align-items:center'>"
+      (sambutan?"<div style='background:#e7f6ec;border:1px solid #a9dcbc;color:#146c2e;border-radius:10px;padding:11px 13px;font-size:14px;margin-bottom:14px'><b>Pendaftaran berhasil.</b> Selamat datang di SAPA Sesama. Akunmu sudah aktif dan kamu sudah masuk.</div>":"")
+      +"<div style='display:flex;gap:12px;align-items:center'>"
       +"<div style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px'>"+inisial+"</div>"
       +"<div><b id='akunNamaSaya' style='font-size:17px'>"+emailSaya+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+emailSaya+"</span></div></div>"
       +"<div style='display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3edf3;border-radius:12px;margin-top:16px;overflow:hidden'>"
