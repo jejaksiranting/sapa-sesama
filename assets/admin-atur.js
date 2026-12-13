@@ -10,7 +10,7 @@ async function muatPengaturan(){
   isi("sLogoUrl",m.logo_url); isi("sSlogan",m.slogan_yayasan); isi("sAlamat",m.alamat_yayasan);
   isi("sSejarah",m.tentang_sejarah); isi("sVisi",m.tentang_visi);
   isi("sMisi",m.tentang_misi); isi("sLegalitas",m.tentang_legalitas);
-  isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual);
+  isi("sStatTerkumpul",m.stat_terkumpul_manual); isi("sStatCampaign",m.stat_campaign_manual); isi("sStatDonatur",m.stat_donatur_manual); isi("sStatTerbantu",m.stat_terbantu); isi("sStatProgram",m.stat_program);
   isi("sTampilVideo",m.tampil_video); isi("sTampilCara",m.tampil_cara);
   isi("sTampilLaporan",m.tampil_laporan); isi("sTampilProfil",m.tampil_profil);
   window.kataKabar=m;
@@ -21,6 +21,7 @@ async function muatPengaturan(){
   gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarMedia(String(m.media_informasi_gambar || "").split(/\n+/).filter(Boolean));
+  gambarDaftarGambarKegiatan(String(m.kegiatan_relawan_gambar || "").split(/\n+/).filter(Boolean));
   isi("sBatasUnggulan",m.unggulan_batas);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -139,6 +140,8 @@ async function simpanPengaturan(){
     { kunci:"stat_terkumpul_manual", nilai: ambil("sStatTerkumpul") },
     { kunci:"stat_campaign_manual", nilai: ambil("sStatCampaign") },
     { kunci:"stat_donatur_manual", nilai: ambil("sStatDonatur") },
+    { kunci:"stat_terbantu", nilai: ambil("sStatTerbantu") },
+    { kunci:"stat_program", nilai: ambil("sStatProgram") },
     { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
     { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
     { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
@@ -224,6 +227,42 @@ async function simpanGambarMedia(){
     }
     const {error}=await sb.from("settings").upsert([{kunci:"media_informasi_gambar",nilai:daftar.join("\n")}]);
     pesan("panelPesan",error?error.message:(daftar.length?"Gambar Media Informasi Beranda tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar Cara Berdonasi bawaan."),!error);
+    muatPengaturan();
+  }catch(e){ pesan("panelPesan",e.message,false); }
+}
+
+function gambarDaftarGambarKegiatan(daftar){
+  const wadah=document.getElementById("daftarGambarKegiatan"); if(!wadah) return;
+  wadah.innerHTML="";
+  (daftar.length?daftar:[""]).forEach(u=>tambahBarisGambarKegiatan(u));
+}
+function tambahBarisGambarKegiatan(nilai){
+  const wadah=document.getElementById("daftarGambarKegiatan"); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap";
+  baris.innerHTML='<input class="tautan-gambar-kegiatan" type="url" placeholder="Alamat foto (URL), atau unggah di sebelah kanan" style="flex:1;min-width:220px"><input class="file-gambar-kegiatan" type="file" accept="image/*" style="max-width:220px"><button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px" title="Hapus foto ini">Hapus</button>';
+  baris.querySelector(".tautan-gambar-kegiatan").value=nilai||"";
+  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector(".tautan-gambar-kegiatan").value=""; };
+  wadah.appendChild(baris);
+}
+async function simpanGambarKegiatan(){
+  try{
+    const baris=Array.from(document.querySelectorAll("#daftarGambarKegiatan > div"));
+    const daftar=[];
+    for(const b of baris){
+      const berkas=b.querySelector(".file-gambar-kegiatan");
+      let url=b.querySelector(".tautan-gambar-kegiatan").value.trim();
+      if(berkas.files[0]){
+        const f=await mampatkanFoto(berkas.files[0]);
+        const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+        const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
+        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+      if(url) daftar.push(url);
+    }
+    const {error}=await sb.from("settings").upsert([{kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")}]);
+    pesan("panelPesan",error?error.message:(daftar.length?"Foto Kegiatan Relawan tersimpan ("+daftar.length+" foto).":"Foto dikosongkan, bagian Kegiatan Relawan disembunyikan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
