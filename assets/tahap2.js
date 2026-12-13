@@ -84,10 +84,17 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     koreksi("stat-terkumpul","stat_terkumpul_manual",v=>rp(Number(v||0)));
     koreksi("stat-galang dana","stat_campaign_manual",v=>v);
     koreksi("stat-donatur","stat_donatur_manual",v=>v+"+");
-    koreksi("stat-terbantu","stat_terbantu",v=>v);
-    koreksi("stat-program","stat_program",v=>v);
-    koreksi("stat-terbantu-relawan","stat_terbantu",v=>v);
-    koreksi("stat-program-relawan","stat_program",v=>v);
+    // Otomatis dari data SAPA Sesama; isian manual admin mengoreksinya bila diisi
+    const terbantuOtomatis = CAMPAIGNS.filter(c=>(c.dicairkan||0)>0).length;
+    const programOtomatis = CAMPAIGNS.length;
+    ["stat-terbantu","stat-terbantu-relawan"].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.textContent = setMap.stat_terbantu ? setMap.stat_terbantu : terbantuOtomatis;
+    });
+    ["stat-program","stat-program-relawan"].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.textContent = setMap.stat_program ? setMap.stat_program : programOtomatis;
+    });
     ["stat-relawan","stat-relawan-laporan"].forEach(id=>{
       const el=document.getElementById(id);
       if(el) el.textContent=(rel&&rel.data?rel.data.length:0);
