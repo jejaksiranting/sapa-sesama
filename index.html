@@ -372,9 +372,9 @@ footer li{margin-bottom:6px}
       <button onclick="menuKategori('Pendidikan')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-pendidikan.png" alt=""></span>Pendidikan</button>
       <button onclick="menuKategori('Bencana & Kemanusiaan')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-bencana.png" alt=""></span>Bencana</button>
       <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-yatim.png" alt=""></span>Yatim Piatu</button>
-      <button onclick="menuKategori('Peduli Lansia')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-lansia.png" alt=""></span>Peduli Lansia</button>
-      <button onclick="menuKategori('Difabel')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-difabel.png" alt=""></span>Difabel</button>
+      <button onclick="menuKategori('Lansia &amp; Difabel')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-lansia.png" alt=""></span>Lansia &amp; Difabel</button>
       <button onclick="menuKategori('Infrastruktur')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-fasilitas.png" alt=""></span>Fasilitas Umum</button>
+      <button onclick="tampilHalaman('laporan');setTimeout(()=>gulirKe('#jadiRelawan'),60)"><span class="ikon-bulat" style="background:linear-gradient(135deg,#0aa6bd,#1faa6b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Relawan</button>
       
     </div>
 
@@ -475,6 +475,16 @@ footer li{margin-bottom:6px}
     </div>
   </section>
 
+  <section id="seksi-relawan">
+    <div class="bungkus">
+    <div class="kotak-putih" style="text-align:center;padding:26px 22px">
+      <h3 class="judul-bagian" style="color:var(--biru-gelap)">Jadi Relawan SAPA Sesama</h3>
+      <p style="color:#3c4f5e;max-width:640px;margin:8px auto 16px">Tidak harus menunggu mampu untuk membantu. Temani kunjungan, dampingi pengobatan, bantu penyaluran, atau sebarkan galang dana yang sedang berjalan. Setiap kepedulian, sekecil apa pun, dapat menghadirkan harapan bagi sesama.</p>
+      <a href="https://wa.me/6282111202220?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
+    </div>
+    </div>
+  </section>
+
   <section id="seksi-profil">
     <div class="bungkus">
       <div class="kartu-profil">
@@ -515,6 +525,13 @@ footer li{margin-bottom:6px}
       <div id="kegiatanRelawan" style="position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,100,.14);background:#eaf6fb">
         <img id="gambarKegiatanRelawan" alt="Kegiatan relawan SAPA Sesama" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;transition:opacity .6s ease;cursor:pointer">
       </div>
+    </div>
+    <div id="jadiRelawan" style="margin-bottom:22px">
+    <div class="kotak-putih" style="text-align:center;padding:26px 22px">
+      <h3 class="judul-bagian" style="color:var(--biru-gelap)">Jadi Relawan SAPA Sesama</h3>
+      <p style="color:#3c4f5e;max-width:640px;margin:8px auto 16px">Tidak harus menunggu mampu untuk membantu. Temani kunjungan, dampingi pengobatan, bantu penyaluran, atau sebarkan galang dana yang sedang berjalan. Setiap kepedulian, sekecil apa pun, dapat menghadirkan harapan bagi sesama.</p>
+      <a href="https://wa.me/6282111202220?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
+    </div>
     </div>
     <div class="laporan-jalur" id="jalurLaporanHalaman"></div>
   </div>
@@ -958,7 +975,7 @@ footer li{margin-bottom:6px}
   </div>
 </footer>
 
-<script src="assets/utama.js?v=316"></script>
+<script src="assets/utama.js?v=317"></script>
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-galang dana'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
@@ -971,7 +988,7 @@ footer li{margin-bottom:6px}
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
 <script src="assets/info.js"></script>
-<script src="assets/tahap2.js?v=316"></script>
+<script src="assets/tahap2.js?v=317"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
   if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
   else if(h==="tentang-kami") tampilHalaman("tentang");
