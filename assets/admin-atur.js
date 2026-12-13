@@ -25,6 +25,7 @@ async function muatPengaturan(){
   let kabarRelawan=[]; try{ kabarRelawan=JSON.parse(m.kabar_relawan||"[]")||[]; }catch(e){}
   gambarDaftarKabarRelawan(kabarRelawan);
   isi("sTerimaKasihJudul",m.terima_kasih_judul); isi("sTerimaKasihIsi",m.terima_kasih_isi);
+  isi("sKegiatanBergerak",m.kegiatan_relawan_bergerak); isi("sKabarBergerak",m.kabar_relawan_bergerak);
   isi("sBatasUnggulan",m.unggulan_batas);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -265,7 +266,11 @@ async function simpanGambarKegiatan(){
       }
       if(url) daftar.push(url);
     }
-    const {error}=await sb.from("settings").upsert([{kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")}]);
+    const bergerak=document.getElementById("sKegiatanBergerak").value;
+    const {error}=await sb.from("settings").upsert([
+      {kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")},
+      {kunci:"kegiatan_relawan_bergerak",nilai:bergerak}
+    ]);
     pesan("panelPesan",error?error.message:(daftar.length?"Foto Kegiatan Relawan tersimpan ("+daftar.length+" foto).":"Foto dikosongkan, bagian Kegiatan Relawan disembunyikan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
@@ -315,7 +320,11 @@ async function simpanKabarRelawan(){
       }
       if(judul||isi||foto) daftar.push({judul,tanggal,isi,foto});
     }
-    const {error}=await sb.from("settings").upsert([{kunci:"kabar_relawan",nilai:JSON.stringify(daftar)}]);
+    const bergerak=document.getElementById("sKabarBergerak").value;
+    const {error}=await sb.from("settings").upsert([
+      {kunci:"kabar_relawan",nilai:JSON.stringify(daftar)},
+      {kunci:"kabar_relawan_bergerak",nilai:bergerak}
+    ]);
     pesan("panelPesan",error?error.message:(daftar.length?"Kabar Relawan tersimpan ("+daftar.length+" kabar).":"Kabar Relawan dikosongkan, bagian Kabar Relawan disembunyikan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
