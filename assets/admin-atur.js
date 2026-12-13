@@ -20,6 +20,7 @@ async function muatPengaturan(){
   isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
   gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
   gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
+  gambarDaftarGambarMedia(String(m.media_informasi_gambar || "").split(/\n+/).filter(Boolean));
   isi("sBatasUnggulan",m.unggulan_batas);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
@@ -190,3 +191,39 @@ function saringPengguna(f){
   el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||"belum diisi")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
+
+function gambarDaftarGambarMedia(daftar){
+  const wadah=document.getElementById("daftarGambarMedia"); if(!wadah) return;
+  wadah.innerHTML="";
+  (daftar.length?daftar:[""]).forEach(u=>tambahBarisGambarMedia(u));
+}
+function tambahBarisGambarMedia(nilai){
+  const wadah=document.getElementById("daftarGambarMedia"); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap";
+  baris.innerHTML='<input class="tautan-gambar-media" type="url" placeholder="Alamat gambar (URL), atau unggah di sebelah kanan" style="flex:1;min-width:220px"><input class="file-gambar-media" type="file" accept="image/*" style="max-width:220px"><button class="btn" style="background:#fdecec;color:#b3261e;padding:10px 14px" title="Hapus gambar ini">Hapus</button>';
+  baris.querySelector(".tautan-gambar-media").value=nilai||"";
+  baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector(".tautan-gambar-media").value=""; };
+  wadah.appendChild(baris);
+}
+async function simpanGambarMedia(){
+  try{
+    const baris=Array.from(document.querySelectorAll("#daftarGambarMedia > div"));
+    const daftar=[];
+    for(const b of baris){
+      const berkas=b.querySelector(".file-gambar-media");
+      let url=b.querySelector(".tautan-gambar-media").value.trim();
+      if(berkas.files[0]){
+        const f=await mampatkanFoto(berkas.files[0]);
+        const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+        const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
+        if(error) throw new Error("Unggah gambar gagal: "+error.message);
+        url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
+      }
+      if(url) daftar.push(url);
+    }
+    const {error}=await sb.from("settings").upsert([{kunci:"media_informasi_gambar",nilai:daftar.join("\n")}]);
+    pesan("panelPesan",error?error.message:(daftar.length?"Gambar Media Informasi Beranda tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar Cara Berdonasi bawaan."),!error);
+    muatPengaturan();
+  }catch(e){ pesan("panelPesan",e.message,false); }
+}
