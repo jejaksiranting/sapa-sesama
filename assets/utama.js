@@ -133,7 +133,13 @@ function renderKategori(){
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
   w.value = kategoriAktif;
 }
-function pilihKategori(k){ kategoriAktif=k; renderKategori(); renderCampaign(); }
+function pilihKategori(k){
+  kategoriAktif=k; renderKategori(); renderCampaign();
+  const judul=document.getElementById("judulJembatan");
+  if(judul) judul.textContent = k==="Semua" ? "Jembatan Kebaikan" : "Jembatan Kebaikan — "+k;
+  const bagian=document.getElementById("daftar-galang dana");
+  if(bagian) bagian.scrollIntoView({behavior:"smooth",block:"start"});
+}
 
 function renderCampaign(filterTeks=""){
   const grid=document.getElementById("gridCampaign");
