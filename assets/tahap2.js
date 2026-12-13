@@ -19,6 +19,9 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300),
       sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%"),
     ]);
+    // Banner dari database dipasang lebih dulu agar tetap bergerak
+    // walaupun bagian lain gagal.
+    try{ if (bnr.data && bnr.data.length) pasangBannerDB(bnr.data); }catch(e){}
     if (cmp.error || !cmp.data || !cmp.data.length) return; // pakai data bawaan
 
     const donaturPer = {};
@@ -177,8 +180,6 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       }
     }
 
-    // Banner dari database: gambar desain utuh, tanpa tombol di atas foto
-    if (bnr.data && bnr.data.length) pasangBannerDB(bnr.data);
     window.__sb = sb;
   } catch(e) { /* diam: situs tetap pada data bawaan */ }
 })();
