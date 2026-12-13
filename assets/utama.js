@@ -1339,7 +1339,8 @@ const LAPORAN=[
   ringkas:"Dukungan para donatur diserahkan dan didokumentasikan bersama keluarga Wahyu sebagai bentuk pertanggungjawaban SAPA kepada para donatur."}
 ];
 function renderLaporan(){
-  const isi=LAPORAN.map(l=>`
+  const daftar=LAPORAN.length>1?LAPORAN.concat(LAPORAN):LAPORAN;
+  const isi=daftar.map(l=>`
    <article class="laporan-kartu" onclick="bukaCampaign(${l.campaign})">
      <div class="lap-foto" style="background-image:url('${l.foto}')"><span class="lap-tgl">${l.tanggal}</span></div>
      <div class="lap-isi">
