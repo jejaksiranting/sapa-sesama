@@ -1789,6 +1789,7 @@ function geserOtomatisLaporan(el){
 renderKategori();
 renderCampaign();
 renderDaftar();
+try{ klienPublik(); }catch(e){}
 renderSlider();
 renderLaporan();
 renderProgram();
