@@ -788,9 +788,11 @@ footer li{margin-bottom:6px}
 
 <main id="hal-ajukan" class="halaman">
   <div class="bungkus" style="padding-top:26px;padding-bottom:42px;max-width:760px">
+    <div id="kepalaAkun">
     <a class="kembali" onclick="kembaliSelangkah()">&larr; Kembali</a>
     <h2 class="judul-bagian">Akun Saya</h2>
     <p class="subjudul">Akun untuk berdonasi dan menggalang dana. Galang Dana yang didaftarkan langsung aktif dan bisa menerima donasi, dengan label Belum terverifikasi sampai direview Admin SAPA Sesama.</p>
+    </div>
     <div class="kotak-putih" id="kotakAkun">
       <h3 style="margin-bottom:8px">Akun Saya</h3>
       <div id="akunMasuk" style="display:none"></div>
@@ -1034,7 +1036,7 @@ footer li{margin-bottom:6px}
   window.__fotoRelawanBawaan=true;
 })();
 </script>
-<script src="assets/utama.js?v=345"></script>
+<script src="assets/utama.js?v=346"></script>
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-galang dana'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
@@ -1046,8 +1048,8 @@ footer li{margin-bottom:6px}
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=345"></script>
-<script src="assets/tahap2.js?v=345"></script>
+<script src="assets/info.js?v=346"></script>
+<script src="assets/tahap2.js?v=346"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
   if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
   else if(h==="tentang-kami") tampilHalaman("tentang");
