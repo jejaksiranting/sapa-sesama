@@ -1356,8 +1356,6 @@ function renderLaporan(){
   });
 }
 function geserOtomatisLaporan(el){
-  if(el.dataset.geserOtomatis) return;
-  el.dataset.geserOtomatis="1";
   let ditahan=false;
   ["pointerdown","touchstart","mouseenter"].forEach(ev=>el.addEventListener(ev,()=>{ditahan=true;},{passive:true}));
   ["pointerup","touchend","mouseleave"].forEach(ev=>el.addEventListener(ev,()=>{ditahan=false;},{passive:true}));
