@@ -88,8 +88,10 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     koreksi("stat-program","stat_program",v=>v);
     koreksi("stat-terbantu-relawan","stat_terbantu",v=>v);
     koreksi("stat-program-relawan","stat_program",v=>v);
-    const elRelawan=document.getElementById("stat-relawan");
-    if(elRelawan) elRelawan.textContent=(rel&&rel.data?rel.data.length:0);
+    ["stat-relawan","stat-relawan-laporan"].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.textContent=(rel&&rel.data?rel.data.length:0);
+    });
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
