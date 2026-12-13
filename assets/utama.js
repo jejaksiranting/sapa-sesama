@@ -81,6 +81,7 @@ function tampilHalaman(nama,lewatKembali){
 }
 function kembaliSelangkah(){
   const tujuan=riwayatHalaman.pop();
+  if(tujuan && tujuan.indexOf("info:")===0){ bukaInfo(tujuan.slice(5),true); return; }
   if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","#"+campaignAktif.slug); return; }
   tampilHalaman(tujuan||"beranda",true);
 }
