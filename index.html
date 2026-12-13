@@ -851,51 +851,137 @@ footer li{margin-bottom:6px}
       <p id="srPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
     <div class="kotak-putih" id="kotakFormulirPengajuan" style="margin-top:16px;display:none;gap:10px">
-      <h3 style="margin:0">Formulir Pengajuan</h3>
-      <input id="pjNama" placeholder="Nama pengaju / lembaga" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjWa" placeholder="Nomor WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjNikPenggalang" inputmode="numeric" maxlength="16" placeholder="NIK penggalang (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjAlamatPenggalang" placeholder="Alamat lengkap penggalang (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <select id="pjJenisCampaign" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <a class="kembali" onclick="kembaliKeAkun()">&larr; Kembali</a>
+      <h3 style="margin:0">Buat Galang Dana Baru</h3>
+      <p style="color:var(--abu);font-size:14px;margin:0">Isi lima langkah di bawah ini. Data bertanda hanya terlihat admin tidak tampil publik.</p>
+
+      <h4 style="margin:10px 0 0">1. Jenis Pengaju</h4>
+      <label style="font-size:13px;font-weight:600">Jenis pengaju</label>
+      <select id="pjJenis" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()">
+        <option value="pribadi">Pribadi/Personal</option>
+        <option value="lembaga">Lembaga</option>
+        <option value="komunitas">Komunitas</option>
+        <option value="relawan">Relawan Individu</option>
+      </select>
+
+      <h4 style="margin:10px 0 0">2. Identitas</h4>
+      <label style="font-size:13px;font-weight:600" id="pjLabelNama">Nama lengkap</label>
+      <input id="pjNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <div id="pjBlokLembaga" style="display:none;gap:10px">
+        <label style="font-size:13px;font-weight:600">Nomor SK/Akta pendirian (bila ada)</label>
+        <input id="pjNomorSk" placeholder="Nomor SK/Akta pendirian" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      </div>
+      <label style="font-size:13px;font-weight:600" id="pjLabelAlamat">Alamat lengkap (hanya terlihat admin)</label>
+      <input id="pjAlamatPenggalang" placeholder="Alamat lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <div id="pjBlokPenanggung" style="display:none;gap:10px">
+        <label style="font-size:13px;font-weight:600">Nama penanggung jawab</label>
+        <input id="pjPenanggung" placeholder="Nama penanggung jawab" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      </div>
+      <label style="font-size:13px;font-weight:600" id="pjLabelNik">NIK (hanya terlihat admin)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="pjNikPenggalang" inputmode="numeric" maxlength="16" placeholder="16 angka NIK" style="flex:1;min-width:180px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah KTP<input id="pjKtpPenggalang" type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'ktp_penggalang','pjKtpPenggalangStatus')"></label>
+        <span id="pjKtpPenggalangStatus" style="color:var(--abu);font-size:13px"></span>
+      </div>
+      <label style="font-size:13px;font-weight:600" id="pjLabelKk">Nomor KK (hanya terlihat admin)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="pjKkPenggalang" inputmode="numeric" maxlength="16" placeholder="16 angka nomor KK" style="flex:1;min-width:180px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah KK<input id="pjKkPenggalangFile" type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'kk_penggalang','pjKkPenggalangStatus')"></label>
+        <span id="pjKkPenggalangStatus" style="color:var(--abu);font-size:13px"></span>
+      </div>
+      <label style="font-size:13px;font-weight:600" id="pjLabelTempatLahir">Tempat lahir</label>
+      <input id="pjTempatLahir" placeholder="mis. Tasikmalaya" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600" id="pjLabelTanggalLahir">Tanggal lahir</label>
+      <input id="pjTanggalLahir" type="date" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Nomor telepon/WhatsApp aktif</label>
+      <input id="pjWa" placeholder="mis. 0821-1120-2220" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Email</label>
+      <input id="pjEmail" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+
+      <h4 style="margin:10px 0 0">3. Kategori dan Galang Dana untuk Siapa</h4>
+      <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
+      <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()"></select>
+      <label style="font-size:13px;font-weight:600">Subkategori</label>
+      <select id="pjSubkategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
+      <label style="font-size:13px;font-weight:600">Galang dana untuk siapa</label>
+      <select id="pjJenisCampaign" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()">
         <option value="diri-sendiri">Galang Dana untuk diri sendiri</option>
         <option value="orang-lain">Galang Dana untuk orang lain</option>
         <option value="program">Galang Dana program (banyak penerima)</option>
       </select>
-      <input id="pjNamaPenerima" placeholder="Nama penerima manfaat / nama program" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjNikPenerima" inputmode="numeric" maxlength="16" placeholder="NIK penerima manfaat (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjAlamatPenerima" placeholder="Alamat lengkap penerima / lokasi program (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjWilayah" placeholder="Wilayah yang ditampilkan, mis. Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjHubungan" placeholder="Hubungan penggalang dengan penerima (keluarga/tetangga/relawan/dll)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <input id="pjJudul" maxlength="80" placeholder="Judul galang dana (maksimal 80 karakter)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" oninput="isiLinkOtomatis()">
+      <div id="pjBlokOrangLain" style="display:none;gap:10px">
+        <label style="font-size:13px;font-weight:600">Nama penerima manfaat</label>
+        <input id="pjNamaPenerima" placeholder="Nama penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">NIK penerima manfaat (hanya terlihat admin)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="pjNikPenerima" inputmode="numeric" maxlength="16" placeholder="16 angka NIK" style="flex:1;min-width:180px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah KTP<input type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'ktp_penerima','pjKtpPenerimaStatus')"></label>
+          <span id="pjKtpPenerimaStatus" style="color:var(--abu);font-size:13px"></span>
+        </div>
+        <label style="font-size:13px;font-weight:600">Nomor KK penerima manfaat (hanya terlihat admin)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="pjKkPenerima" inputmode="numeric" maxlength="16" placeholder="16 angka nomor KK" style="flex:1;min-width:180px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah KK<input type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'kk_penerima','pjKkPenerimaStatus')"></label>
+          <span id="pjKkPenerimaStatus" style="color:var(--abu);font-size:13px"></span>
+        </div>
+        <label style="font-size:13px;font-weight:600">Alamat lengkap penerima (hanya terlihat admin)</label>
+        <input id="pjAlamatPenerima" placeholder="Alamat lengkap penerima" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Wilayah yang ditampilkan</label>
+        <input id="pjWilayah" placeholder="mis. Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Hubungan penggalang dengan penerima</label>
+        <input id="pjHubungan" placeholder="keluarga/tetangga/relawan/dll" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      </div>
+      <div id="pjBlokProgram" style="display:none;gap:10px">
+        <label style="font-size:13px;font-weight:600">Nama program</label>
+        <input id="pjNamaProgram" placeholder="Nama program" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Wilayah program</label>
+        <input id="pjWilayahProgram" placeholder="mis. Kabupaten Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Lokasi program</label>
+        <input id="pjLokasiProgram" placeholder="Lokasi program" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      </div>
+      <div id="pjBlokDiagnosa" style="display:none;gap:10px">
+        <label style="font-size:13px;font-weight:600">Diagnosa (tulisan ini tampil publik)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="pjDiagnosa" placeholder="mis. Tumor perut, menunggu operasi" style="flex:1;min-width:180px;padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah File Diagnosa<input type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'diagnosa','pjDiagnosaStatus')"></label>
+          <span id="pjDiagnosaStatus" style="color:var(--abu);font-size:13px"></span>
+        </div>
+        <small style="color:#6b7f8d">File pendukung diagnosa, misalnya surat keterangan dokter atau rujukan rumah sakit, hanya terlihat dan dapat diunduh admin.</small>
+      </div>
+      <div style="border:1px solid #e3edf3;border-radius:12px;padding:12px;display:grid;gap:8px">
+        <b style="font-size:14px">Pelengkap Data <span title="Opsional" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:#0a5a84;color:#fff;font-weight:700;font-size:12px;line-height:18px;text-align:center;vertical-align:middle">!</span></b>
+        <span style="color:var(--abu);font-size:13px">Opsional, maksimal 5 file penunjang program beserta keterangannya, misalnya kondisi rumah untuk rutilahu, hasil USG atau CT scan untuk yang sakit, kondisi bangunan masjid. Hanya terlihat admin.</span>
+        <div id="pjPelengkap" style="display:grid;gap:8px"></div>
+        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap);justify-self:start" onclick="tambahPelengkapData()">+ Tambah File Pelengkap</button>
+        <p id="pjPelengkapPesan" style="color:var(--abu);font-size:13px;margin:0"></p>
+      </div>
+
+      <h4 style="margin:10px 0 0">4. Rencana Kebutuhan Biaya</h4>
+      <div id="pjRincian" style="display:grid;gap:14px"></div>
+      <div id="pjTotal" style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:14px"></div>
+
+      <h4 style="margin:10px 0 0">5. Cerita &amp; Latar Belakang Program</h4>
+      <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
+      <input id="pjJudul" maxlength="80" placeholder="Judul galang dana" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" oninput="isiLinkOtomatis()">
       <label style="font-size:13px;font-weight:600">Link galang dana kamu</label>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">jejaksiranting.github.io/sapa-sesama/#</span><input id="pjSlug" placeholder="contoh: peduli-wahyu" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfdde6;border-radius:10px" oninput="this.dataset.manual=1;this.value=rapikanSlug(this.value)"></div>
       <small style="color:#6b7f8d">Bagian belakang link bebas kamu tentukan, otomatis huruf kecil tanpa spasi.</small>
-      <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
-      <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="document.getElementById('pjKategoriLainnya').style.display=this.value==='Lainnya'?'':'none'"></select>
-      <input id="pjKategoriLainnya" placeholder="Kategori lainnya — tulis bidangnya bila tidak ada di daftar kategori" style="display:none;padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <select id="pjJenis" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="gambarRincianPengajuan()">
-        <option value="pribadi">Saya pengaju pribadi/personal</option>
-        <option value="lembaga">Saya pengaju lembaga/yayasan</option>
-        <option value="relawan">Saya relawan individu</option>
-        <option value="komunitas">Saya pengaju komunitas</option>
-      </select>
-      <div id="pjRincian" style="display:grid;gap:14px"></div>
-      <div id="pjTotal" style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:14px"></div>
-      <textarea id="pjCerita" rows="7" placeholder="Cerita dan latar belakang penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></textarea>
-      <div>
-        <label style="display:block;font-weight:600;margin-bottom:6px">Foto kondisi penerima manfaat (opsional)</label>
-        <input id="pjFotoFile" type="file" accept="image/*" multiple style="display:none" onchange="unggahBerkasPengajuan('pjFotoFile','pjFoto','pjFotoStatus')">
-        <button type="button" class="tombol tombol-biru" style="padding:12px 18px" onclick="document.getElementById('pjFotoFile').click()">Unggah Foto</button>
-        <span id="pjFotoStatus" style="color:var(--abu);font-size:13px;margin-left:8px"></span>
-        <input id="pjFoto" placeholder="atau tempel tautan foto di sini" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
+      <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('bold')"><b>B</b></button>
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('italic')"><i>I</i></button>
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('judul')">Judul kecil</button>
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('poin')">&bull; Poin</button>
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('kutipan')">Kutipan</button>
+        <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="sisipLinkPengajuan()">Link</button>
+        <label class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Sisipkan Foto<input id="pjFotoSisipFile" type="file" accept="image/*" style="display:none" onchange="sisipFotoPengajuan()"></label>
+        <span id="pjFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
       </div>
-      <div>
-        <label style="display:block;font-weight:600;margin-bottom:6px">Dokumen KK/KTP/rujukan/SKTM (opsional)</label>
-        <input id="pjDokumenFile" type="file" accept="image/*,.pdf" multiple style="display:none" onchange="unggahBerkasPengajuan('pjDokumenFile','pjDokumen','pjDokumenStatus')">
-        <button type="button" class="tombol tombol-biru" style="padding:12px 18px" onclick="document.getElementById('pjDokumenFile').click()">Unggah Dokumen</button>
-        <span id="pjDokumenStatus" style="color:var(--abu);font-size:13px;margin-left:8px"></span>
-        <input id="pjDokumen" placeholder="atau tempel tautan dokumen di sini" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
-      </div>
+      <div id="pjCerita" contenteditable="true" style="min-height:260px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:15px;line-height:1.6;overflow-y:auto"></div>
+      <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata lalu tekan B untuk tebal, I untuk miring, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB.</small>
+      <label style="font-size:13px;font-weight:600">Ajakan singkat</label>
+      <textarea id="pjAjakan" rows="3" maxlength="200" placeholder="mis. Wahyu butuh kaki palsu untuk bisa berjalan lagi. Bantu wujudkan, sekecil apa pun berarti." style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
+      <small style="color:#6b7f8d">Ajakan ini otomatis ikut terkirim sebagai deskripsi bersama link galang dana saat dibagikan.</small>
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Terbitkan Galang Dana Saya</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
@@ -1058,7 +1144,7 @@ footer li{margin-bottom:6px}
   window.__fotoRelawanBawaan=true;
 })();
 </script>
-<script src="assets/utama.js?v=353"></script>
+<script src="assets/utama.js?v=354"></script>
 <nav class="nav-bawah">
   <button data-hal="beranda" class="aktif" onclick="tampilHalaman('beranda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Beranda</button>
   <button data-hal="" onclick="tampilHalaman('beranda');setTimeout(()=>gulirKe('#daftar-galang dana'),80)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-9.7-9C.7 8.9 2.5 5.5 5.8 5.5c1.9 0 3.3 1 4.2 2.3h4c.9-1.3 2.3-2.3 4.2-2.3 3.3 0 5.1 3.4 3.5 6.5C19.5 16.1 12 21 12 21z" transform="scale(0.94) translate(0.7,0)"/></svg>Donasi</button>
@@ -1070,8 +1156,8 @@ footer li{margin-bottom:6px}
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=353"></script>
-<script src="assets/tahap2.js?v=353"></script>
+<script src="assets/info.js?v=354"></script>
+<script src="assets/tahap2.js?v=354"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const h=location.hash.slice(1);
   if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
   else if(h==="tentang-kami") tampilHalaman("tentang");
