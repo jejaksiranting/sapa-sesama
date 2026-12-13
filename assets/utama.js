@@ -228,6 +228,17 @@ function rincianCampaign(c){
   return hasil;
 }
 
+function keteranganHasil(el,jenis,teks){
+  if(!el) return;
+  const gaya={
+    berhasil:"background:#e7f6ec;border:1px solid #a9dcbc;color:#146c2e",
+    perbaiki:"background:#fff6e0;border:1px solid #f0d9a0;color:#8a5a12",
+    belum:"background:#fff6e0;border:1px solid #f0d9a0;color:#8a5a12",
+    gagal:"background:#fde8e8;border:1px solid #f0b4b4;color:#9c1f1f"
+  };
+  el.style.cssText=(gaya[jenis]||gaya.berhasil)+";border-radius:10px;padding:11px 13px;font-size:14px;margin:0;display:block";
+  el.textContent=teks;
+}
 let sbPublik=null;
 function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
 async function segarkanAkun(){
