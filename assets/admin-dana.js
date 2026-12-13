@@ -54,7 +54,7 @@ async function cekStatusDonasi(id){
 async function tandaiGagalDonasi(id){
   if (!confirm("Tandai donasi pending ini sebagai gagal? Hanya lakukan bila sudah dipastikan tidak dibayar.")) return;
   const { error } = await sb.from("donations").update({status:"gagal"}).eq("id",id).eq("status","pending");
-  if (error) { alert("Gagal mengubah status: "+error.message); return; }
+  if (error) { alert("Gagal mengubah status. Coba lagi."); return; }
   await muatDonasi();
 }
 function unduhDonasiCSV(){
@@ -219,7 +219,7 @@ async function simpanLaporan(){
         const m=await mampatkanFoto(f);
         const nama=Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+m.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const { error }=await sb.storage.from("media").upload(nama,m,{upsert:true});
-        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        if(error) throw new Error("Unggah foto gagal: "+"terjadi kesalahan");
         urls.push(sb.storage.from("media").getPublicUrl(nama).data.publicUrl);
       }
       foto=urls.join("\n");
@@ -235,7 +235,7 @@ async function simpanLaporan(){
     };
     if(!otomatis&&!data.judul){ pesan("panelPesan","Judul kabar terbaru belum diisi.",false); return; }
     const { error }=id?await sb.from("reports").update(data).eq("id",id):await sb.from("reports").insert(data);
-    if(error) throw new Error(error.message);
+    if(error) throw new Error("terjadi kesalahan");
     pesan("panelPesan",id?"Kabar terbaru tersimpan.":"Kabar terbaru diterbitkan.");
     resetFormKabar(); muatLaporan();
   }catch(e){ pesan("panelPesan", e.message, false); }

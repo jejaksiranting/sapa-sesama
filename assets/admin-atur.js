@@ -51,7 +51,7 @@ async function simpanVideoYoutube(){
   const { error } = await sb.from("settings").upsert([
     { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
   ]);
-  pesan("panelPesan", error ? error.message : "Video YouTube terpasang di beranda.", !error);
+  pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Video YouTube terpasang di beranda.", !error);
   muatPengaturan();
 }
 async function simpanVideoFile(){
@@ -61,7 +61,7 @@ async function simpanVideoFile(){
     const { error } = await sb.from("settings").upsert([
       { kunci:"video_file", nilai:url }, { kunci:"video_sumber", nilai:"file" }
     ]);
-    pesan("panelPesan", error ? error.message : "Video unggahan terpasang di beranda.", !error);
+    pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Video unggahan terpasang di beranda.", !error);
     muatPengaturan();
   } catch(e){ pesan("panelPesan", e.message, false); }
 }
@@ -91,20 +91,20 @@ async function simpanGambarUnggulan(){
         if(f.size>1024*1024) throw new Error("Foto "+berkas.files[0].name+" masih lebih dari 1 MB sesudah dimampatkan. Perkecil dulu fotonya, lalu coba lagi.");
         const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
-        if(error) throw new Error("Unggah gambar gagal: "+error.message);
+        if(error) throw new Error("Unggah gambar gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
       if(url) daftar.push(url);
     }
     const {error}=await sb.from("settings").upsert([{kunci:"unggulan_segera_gambar",nilai:daftar.join("\n")}]);
-    pesan("panelPesan",error?error.message:(daftar.length?"Gambar Program Unggulan Segera Hadir tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar bawaan."),!error);
+    pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Gambar Program Unggulan Segera Hadir tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar bawaan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanBatasUnggulan(){
   const nilai=document.getElementById("sBatasUnggulan").value.trim()||"0";
   const {error}=await sb.from("settings").upsert([{kunci:"unggulan_batas",nilai}]);
-  pesan("panelPesan",error?error.message:"Batas Program Unggulan tersimpan: campaign dengan terkumpul minimal Rp"+Number(nilai).toLocaleString("id-ID")+" tampil di Program Unggulan.",!error);
+  pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Batas Program Unggulan tersimpan: campaign dengan terkumpul minimal Rp"+Number(nilai).toLocaleString("id-ID")+" tampil di Program Unggulan.",!error);
   muatPengaturan();
 }
 async function simpanKataKabar(){
@@ -119,7 +119,7 @@ async function simpanKataKabar(){
     { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
     { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") }
   ]);
-  pesan("panelPesan", error ? error.message : "Kata-kata pemberitahuan campaign tersimpan.", !error);
+  pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Kata-kata pemberitahuan campaign tersimpan.", !error);
   muatPengaturan();
 }
 async function simpanPengaturan(){
@@ -160,7 +160,7 @@ async function simpanPengaturan(){
     { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") },
     { kunci:"tampil_profil", nilai: ambil("sTampilProfil") },
   ]);
-  pesan("panelPesan", error ? error.message : "Pengaturan tersimpan.", !error);
+  pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Pengaturan tersimpan.", !error);
 }
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
@@ -168,7 +168,7 @@ let semuaPengguna=[];
 async function muatPengguna(){
   const {data,error}=await sb.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
   const el=document.getElementById("daftarPengguna");
-  if(error){ el.textContent="Gagal memuat: "+error.message; return; }
+  if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
   const {data:pengajuan}=await sb.from("pengajuan").select("email");
   const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
   const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
@@ -182,13 +182,13 @@ async function muatPengguna(){
 async function ubahJenisPengguna(email,jenis){
   const kuota=jenis==="pribadi"?1:999;
   const {error}=await sb.from("profil_penggalang").update({jenis,kuota}).eq("email",email);
-  if(error) alert("Gagal: "+error.message);
+  if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
   muatPengguna();
 }
 async function naikkanRelawan(email){
   if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
   const {error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email);
-  if(error) alert("Gagal: "+error.message);
+  if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
   muatPengguna();
 }
 let penggunaDiedit=null;
@@ -288,13 +288,13 @@ async function simpanGambarMedia(){
         const f=await mampatkanFoto(berkas.files[0]);
         const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
-        if(error) throw new Error("Unggah gambar gagal: "+error.message);
+        if(error) throw new Error("Unggah gambar gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
       if(url) daftar.push(url);
     }
     const {error}=await sb.from("settings").upsert([{kunci:"media_informasi_gambar",nilai:daftar.join("\n")}]);
-    pesan("panelPesan",error?error.message:(daftar.length?"Gambar Media Informasi Beranda tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar Cara Berdonasi bawaan."),!error);
+    pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Gambar Media Informasi Beranda tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar Cara Berdonasi bawaan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
@@ -324,7 +324,7 @@ async function simpanGambarKegiatan(){
         const f=await mampatkanFoto(berkas.files[0]);
         const nama=Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
-        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        if(error) throw new Error("Unggah foto gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
       if(url) daftar.push(url);
@@ -334,7 +334,7 @@ async function simpanGambarKegiatan(){
       {kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")},
       {kunci:"kegiatan_relawan_bergerak",nilai:bergerak}
     ]);
-    pesan("panelPesan",error?error.message:(daftar.length?"Foto Kegiatan Relawan tersimpan ("+daftar.length+" foto).":"Foto dikosongkan, bagian Kegiatan Relawan disembunyikan."),!error);
+    pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Foto Kegiatan Relawan tersimpan ("+daftar.length+" foto).":"Foto dikosongkan, bagian Kegiatan Relawan disembunyikan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
@@ -378,7 +378,7 @@ async function simpanKabarRelawan(){
         if(f.size>1024*1024) throw new Error("Foto "+berkas.files[0].name+" masih lebih dari 1 MB sesudah dimampatkan. Perkecil dulu fotonya, lalu coba lagi.");
         const nama="kabar-relawan-"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
         const {error}=await sb.storage.from("media").upload(nama,f,{upsert:true});
-        if(error) throw new Error("Unggah foto gagal: "+error.message);
+        if(error) throw new Error("Unggah foto gagal: "+"terjadi kesalahan");
         foto=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
       if(judul||isi||foto) daftar.push({judul,tanggal,isi,foto});
@@ -388,7 +388,7 @@ async function simpanKabarRelawan(){
       {kunci:"kabar_relawan",nilai:JSON.stringify(daftar)},
       {kunci:"kabar_relawan_bergerak",nilai:bergerak}
     ]);
-    pesan("panelPesan",error?error.message:(daftar.length?"Kabar Relawan tersimpan ("+daftar.length+" kabar).":"Kabar Relawan dikosongkan, bagian Kabar Relawan disembunyikan."),!error);
+    pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Kabar Relawan tersimpan ("+daftar.length+" kabar).":"Kabar Relawan dikosongkan, bagian Kabar Relawan disembunyikan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
@@ -400,7 +400,7 @@ async function simpanTerimaKasih(){
       {kunci:"terima_kasih_judul",nilai:judul},
       {kunci:"terima_kasih_isi",nilai:isi}
     ]);
-    pesan("panelPesan",error?error.message:"Ucapan terima kasih tersimpan.",!error);
+    pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Ucapan terima kasih tersimpan.",!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }

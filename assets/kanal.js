@@ -94,7 +94,7 @@ async function simpanAkunSaya(){
     }catch(e){ return pesan("akunPesan","Foto tidak bisa dibaca. Coba foto lain.",false); }
   }
   const {error}=await sb.from("admin_peran").update({nama,nik:nik||null,whatsapp:whatsapp||null,alamat:alamat||null,foto_profil:foto}).eq("email",akunSaya.email);
-  if(error) return pesan("akunPesan","Gagal menyimpan: "+error.message,false);
+  if(error) return pesan("akunPesan","Gagal menyimpan. Coba lagi.",false);
   Object.assign(akunSaya,{nama,nik,whatsapp,alamat,foto_profil:foto});
   gambarAkunSaya();
   document.getElementById("namaSaya").textContent=nama+" · "+(akunSaya.jabatan||"");

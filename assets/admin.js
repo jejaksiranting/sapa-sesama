@@ -43,7 +43,7 @@ async function masuk(){
     email=data;
   }
   const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
-  if (error) return pesan("loginPesan", "Gagal masuk: " + error.message, false);
+  if (error) return pesan("loginPesan", "Gagal masuk: email atau kata sandi tidak sesuai.", false);
   tampilPanel();
 }
 const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","relawan","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
@@ -67,7 +67,7 @@ let daftarPeranCache=[];
 async function muatPeran(){
   const {data,error}=await sb.from("admin_peran").select("*").order("tingkat");
   const el=document.getElementById("listPeran");
-  if(error){ el.textContent="Gagal memuat: "+error.message; return; }
+  if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
   daftarPeranCache=data||[];
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Pengawas","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
@@ -112,7 +112,7 @@ async function ubahJabatan(email,jabatan){
   const saya=await tingkatSaya();
   if(tingkat<saya||(tingkat===saya&&saya!==0)){ pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false); muatPeran(); return; }
   const {error}=await sb.from("admin_peran").update({jabatan,tingkat}).eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
 }
 async function ubahJobdesk(email,jobdesk,aktif){
   if(!await bolehUbah(email)) return;
@@ -123,7 +123,7 @@ async function ubahJobdesk(email,jobdesk,aktif){
   if(!daftar.length){ pesan("peranPesan","Admin harus punya minimal satu jobdesk.",false); muatPeran(); return; }
   const peran=daftar.includes("pusat")?"pusat":daftar[0];
   const {error}=await sb.from("admin_peran").update({jobdesk:daftar.join(","),peran}).eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
 }
 
 async function aturUlangSandiStaf(email,idPekerja,nama){
@@ -139,7 +139,7 @@ async function aturUlangSandiStaf(email,idPekerja,nama){
     jobdesk:(daftarPeranCache.find(x=>x.email===email)||{}).jobdesk||"campaign"}});
   let sebab=data?.error||"";
   if(!sebab&&error?.context){ try{ sebab=(await error.context.json())?.error||""; }catch(e){} }
-  pesan("peranPesan",(error||data?.error)?("Gagal: "+(sebab||error.message)):("Kata sandi "+idPekerja+" sudah diganti. Beri tahu staf kata sandi barunya."),!(error||data?.error));
+  pesan("peranPesan",(error||data?.error)?("Gagal: "+(sebab||"coba lagi")):("Kata sandi "+idPekerja+" sudah diganti. Beri tahu staf kata sandi barunya."),!(error||data?.error));
   muatPeran();
 }
 async function ubahIdPekerja(email,lama){
@@ -148,7 +148,7 @@ async function ubahIdPekerja(email,lama){
   if(baru===null) return;
   const id=baru.trim().toUpperCase()||null;
   const {error}=await sb.from("admin_peran").update({id_pekerja:id}).eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("ID pekerja "+email+(id?" menjadi "+id:" dihapus")+"."),!error); muatPeran();
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("ID pekerja "+email+(id?" menjadi "+id:" dihapus")+"."),!error); muatPeran();
 }
 function editIdentitasAdmin(email){ document.getElementById("ident-"+email.replace(/[^a-z0-9]/gi,"_")).classList.toggle("sembunyi"); }
 async function simpanIdentitasAdmin(email){
@@ -158,7 +158,7 @@ async function simpanIdentitasAdmin(email){
   const nik=document.getElementById("nik-"+k).value.trim();
   const nip=document.getElementById("nip-"+k).value.trim();
   const {error}=await sb.from("admin_peran").update({nama,nik,nip}).eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("Identitas "+email+" tersimpan."),!error); muatPeran();
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Identitas "+email+" tersimpan."),!error); muatPeran();
 }
 async function simpanPeran(){
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
@@ -179,13 +179,13 @@ async function simpanPeran(){
     if(error||data?.error){
       let sebab=data?.error||"";
       if(!sebab&&error?.context){ try{ sebab=(await error.context.json())?.error||""; }catch(e){} }
-      return pesan("peranPesan","Gagal: "+(sebab||error.message),false);
+      return pesan("peranPesan","Gagal: "+(sebab||"coba lagi"),false);
     }
     pesan("peranPesan","Akun staf "+idPekerja+" tersimpan. Ia masuk panel ini dengan ID pekerja "+idPekerja+" dan kata sandi yang asep buatkan, lalu bisa mengubah kata sandinya sendiri.");
     document.getElementById("peranSandi").value=""; muatPeran(); return;
   }
   const {error}=await sb.from("admin_peran").upsert({email,peran,jobdesk:daftar.join(","),jabatan,tingkat,id_pekerja:(idPekerja||null),nama:document.getElementById("peranNama").value.trim()||null});
-  pesan("peranPesan",error?("Gagal: "+error.message):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Peran "+email+" tersimpan. Ia bisa masuk panel ini dengan email tersebut (daftar/masuk Google atau kata sandi)."),!error);
   muatPeran();
 }
 async function hapusPeran(email){
@@ -199,11 +199,11 @@ async function hapusPeran(email){
   } else if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
   if(!confirm("Hapus hak admin "+email+"? Akunnya tetap ada sebagai pengguna biasa.")) return;
   const {error}=await sb.from("admin_peran").delete().eq("email",email);
-  pesan("peranPesan",error?("Gagal: "+error.message):("Hak admin "+email+" dihapus."),!error);
+  pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Hak admin "+email+" dihapus."),!error);
   muatPeran();
 }
-async function gantiSandiAdmin(){ const s=prompt("Buat kata sandi baru untuk akun admin (minimal 6 karakter):"); if(!s)return; if(s.length<6){alert("Kata sandi minimal 6 karakter.");return;} const {error}=await sb.auth.updateUser({password:s}); alert(error?("Gagal: "+error.message):"Kata sandi admin berhasil dibuat. Berikutnya bisa masuk dengan email dan kata sandi ini."); }
-async function masukGoogleAdmin(){ const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}); if(error) pesan("loginPesan","Gagal masuk Google: "+error.message,false); }
+async function gantiSandiAdmin(){ const s=prompt("Buat kata sandi baru untuk akun admin (minimal 6 karakter):"); if(!s)return; if(s.length<6){alert("Kata sandi minimal 6 karakter.");return;} const {error}=await sb.auth.updateUser({password:s}); alert(error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):"Kata sandi admin berhasil dibuat. Berikutnya bisa masuk dengan email dan kata sandi ini."); }
+async function masukGoogleAdmin(){ const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}); if(error) pesan("loginPesan","Gagal masuk Google. Coba lagi.",false); }
 async function keluar(){ await sb.auth.signOut(); location.reload(); }
 document.getElementById("btnKeluar").onclick = keluar;
 
@@ -460,7 +460,7 @@ async function unggahFoto(fileInputId){
   f = await mampatkanFoto(f);
   const nama = Date.now() + "-" + f.name.replace(/[^a-zA-Z0-9.]+/g,"-");
   const { error } = await sb.storage.from("media").upload(nama, f, { upsert: true });
-  if (error) throw new Error("Unggah foto gagal: " + error.message);
+  if (error) throw new Error("Unggah foto gagal: " + "terjadi kesalahan");
   return sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
 }
 async function fotoDariForm(fileId, urlId){
@@ -595,7 +595,7 @@ function teksKeCerita(teks){
 /* ---------- Campaign ---------- */
 async function muatCampaign(){
   const { data, error } = await sb.from("campaigns").select("*").order("id", { ascending:false });
-  if (error) return pesan("panelPesan", error.message, false);
+  if (error) return pesan("panelPesan", "terjadi kesalahan", false);
   daftarCampaign = data || [];
   gambarKelola();
   isiPilihanCampaign();
@@ -793,7 +793,7 @@ async function simpanCampaign(){
       data.kunci_platform = Math.round(bersih*0.05);
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
     const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
-    if (hasil.error) throw new Error(hasil.error.message);
+    if (hasil.error) throw new Error("terjadi kesalahan");
     if(id&&lamaC){
       if(data.tingkat_verifikasi==="optimasi"&&lamaC.tingkat_verifikasi!=="optimasi") await kabarOtomatisSapa(Number(id),"optimasi");
       else if(data.tingkat_verifikasi!=="optimasi"&&lamaC.tingkat_verifikasi==="optimasi"&&data.status!=="selesai") await kabarOtomatisSapa(Number(id),"iklanBerakhir");
@@ -905,7 +905,7 @@ async function muatKanalAdmin(){
   await gambarKinerjaWebsite();
   const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100);
   const el=document.getElementById("listKanalAdmin"), elI=document.getElementById("listInstruksi");
-  if(error){ el.textContent="Belum bisa dimuat: "+error.message; elI.textContent=""; return; }
+  if(error){ el.textContent="Belum bisa dimuat: "+"terjadi kesalahan"; elI.textContent=""; return; }
   const semua=data||[];
   const notif=semua.filter(k=>k.jenis!=="Instruksi");
   const instruksi=semua.filter(k=>k.jenis==="Instruksi");
@@ -932,7 +932,7 @@ async function muatKanalAdmin(){
 }
 async function tandaiKanalAdmin(id,ubah){
   const {error}=await sb.from("kanal_admin").update(ubah).eq("id",id);
-  if(error){ alert("Gagal: "+error.message); return; }
+  if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
   muatKanalAdmin();
 }
 async function balasInstruksi(id){
@@ -945,7 +945,7 @@ async function kirimInstruksi(){
   if(!isi){ alert("Tulis instruksinya dulu."); return; }
   const {data:sesi}=await sb.auth.getSession();
   const {error}=await sb.from("kanal_admin").insert({jenis:"Instruksi",isi:isi,untuk:document.getElementById("instruksiUntuk").value,dari_email:sesi.session.user.email,status:"menunggu"});
-  if(error){ alert("Gagal mengirim instruksi: "+error.message); return; }
+  if(error){ alert("Gagal mengirim instruksi. Coba lagi."); return; }
   document.getElementById("instruksiIsi").value="";
   muatKanalAdmin();
 }
@@ -972,14 +972,14 @@ async function gambarKinerjaWebsite(){
 }
 async function putuskanKanalAdmin(id,status){
   const {error}=await sb.from("kanal_admin").update({status:status}).eq("id",id);
-  if(error){ alert("Gagal: "+error.message); return; }
+  if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
   alert(status==="disetujui"?"Permintaan disetujui. Penghapusan permanennya dilakukan dari tempat asalnya.":"Permintaan ditolak.");
   muatKanalAdmin();
 }
 async function mintaHapusPermanen(jenis,isi){
   const {data:sesi}=await sb.auth.getSession();
   const {error}=await sb.from("kanal_admin").insert({jenis:jenis,isi:isi,dari_email:sesi.session.user.email,status:"menunggu"});
-  if(error){ alert("Gagal mengirim permintaan ke Kanal Admin: "+error.message); return false; }
+  if(error){ alert("Gagal mengirim permintaan ke Kanal Admin. Coba lagi."); return false; }
   alert("Penghapusan permanen tidak dilakukan langsung. Permintaan sudah dikirim ke Kanal Admin untuk diputuskan Founder sampai Pengawas.");
   return true;
 }
@@ -992,7 +992,7 @@ async function hapusCampaign(id){
   }
   if (!confirm("Hapus campaign ini secara permanen? Tindakan ini tidak bisa dibatalkan.")) return;
   const { error } = await sb.from("campaigns").delete().eq("id", id);
-  if (error) return pesan("panelPesan", error.message, false);
+  if (error) return pesan("panelPesan", "terjadi kesalahan", false);
   pesan("panelPesan", "Campaign dihapus."); muatCampaign();
 }
 function resetFormCampaign(tanpaTanya){
@@ -1035,7 +1035,7 @@ async function simpanBanner(){
       foto, campaign_id: document.getElementById("bCampaign").value || null,
       urutan: Number(document.getElementById("bUrutan").value||0), aktif: true,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error("terjadi kesalahan");
     pesan("panelPesan", "Banner tersimpan."); muatBanner();
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
@@ -1050,7 +1050,7 @@ let semuaPengajuan=[];
 async function muatPengajuan(){
   const el=document.getElementById("listPengajuan");
   const {data,error}=await sb.from("pengajuan").select("*").order("dibuat",{ascending:false});
-  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   semuaPengajuan=data||[];
   gambarPengajuan();
 }
@@ -1125,12 +1125,12 @@ async function reviewPengajuan(id,tingkat){
   if(p.campaign_id){
     const lama=daftarCampaign.find(x=>x.id===p.campaign_id);
     const {error}=await sb.from("campaigns").update({tingkat_verifikasi:tingkat,terverifikasi:tingkat==="optimasi",status:"aktif"}).eq("id",p.campaign_id);
-    if(error){ alert("Gagal: "+error.message); return; }
+    if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
     if(tingkat==="optimasi"&&(!lama||lama.tingkat_verifikasi!=="optimasi")) await kabarOtomatisSapa(p.campaign_id,"optimasi");
     if(tingkat!=="optimasi"&&lama&&lama.tingkat_verifikasi==="optimasi") await kabarOtomatisSapa(p.campaign_id,"iklanBerakhir");
   } else {
     const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
-    if(error){ alert("Gagal menerbitkan: "+error.message); return; }
+    if(error){ alert("Gagal menerbitkan. Coba lagi."); return; }
   }
   await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
   alert("Review selesai: campaign "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+".");
@@ -1151,7 +1151,7 @@ async function infoKekurangan(id){
   const isi=prompt("Tuliskan kekurangan yang harus dilengkapi pengaju. Catatan ini tampil di akun pengaju (Galang Dana Saya):",(p&&p.catatan_admin)||"");
   if(isi===null) return;
   const {error}=await sb.from("pengajuan").update({catatan_admin:isi.trim()||null}).eq("id",id);
-  if(error){ alert("Gagal: "+error.message); return; }
+  if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
   alert("Info kekurangan tersimpan dan tampil di akun pengaju.");
   await muatPengajuan();
 }
@@ -1168,7 +1168,7 @@ async function tolakHapusPengajuan(id){
   if(!confirm("Tolak dan hapus pengajuan ini? Campaign ditarik dari website dan pengajuannya dihapus. Tindakan ini tidak bisa dibatalkan.")) return;
   if(p&&p.campaign_id) await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
   const {error}=await sb.from("pengajuan").delete().eq("id",id);
-  if(error){ alert("Gagal menghapus: "+error.message); return; }
+  if(error){ alert("Gagal menghapus. Coba lagi."); return; }
   alert("Pengajuan ditolak dan dihapus. Campaign ditarik dari website."+(alasan.trim()?" Alasan: "+alasan.trim():""));
   await muatPengajuan(); await muatCampaign();
 }
@@ -1292,7 +1292,7 @@ async function catatPencairanManual(){
   const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
   if(nominal+adminTransfer>sisa){ alert("Nominal + admin transfer melebihi sisa dana bersih ("+rupiah(sisa)+")."); return; }
   const {error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"admin.sapasesama@gmail.com",nominal,keperluan,pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer,status:"disetujui"});
-  if(error){ alert("Gagal: "+error.message); return; }
+  if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
   await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
   const tglCair=(tanggalCair?new Date(tanggalCair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
   await sb.from("reports").insert({judul:(window.kataKabar&&window.kataKabar.kabar_cair_judul)||"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
@@ -1307,7 +1307,7 @@ let semuaPencairan=[];
 async function muatPencairan(){
   const el=document.getElementById("listPencairan"); if(!el) return;
   const {data,error}=await sb.from("pencairan").select("*").order("id",{ascending:false});
-  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   semuaPencairan=data||[];
   gambarPencairan();
   muatKwitansi();
@@ -1315,7 +1315,7 @@ async function muatPencairan(){
 async function muatKwitansi(){
   const el=document.getElementById("listKwitansi"); if(!el) return;
   const {data,error}=await sb.from("kwitansi_pencairan").select("*").order("id",{ascending:false});
-  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   if(!data||!data.length){ el.innerHTML="Belum ada laporan kwitansi."; return; }
   el.innerHTML=data.slice(0,30).map(k=>{ const c=daftarCampaign.find(x=>x.id===k.campaign_id);
     const label=k.status==="disetujui"?"Disetujui":k.status==="ditolak"?"Ditolak":"Menunggu pemeriksaan";
@@ -1340,7 +1340,7 @@ async function muatKwitansi(){
 async function setujuiKwitansi(id){
   if(!confirm("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.")) return;
   const {error}=await sb.from("kwitansi_pencairan").update({status:"disetujui",catatan_admin:null}).eq("id",id);
-  if(error){ alert("Gagal menyetujui kwitansi: "+error.message); return; }
+  if(error){ alert("Gagal menyetujui kwitansi. Coba lagi."); return; }
   muatKwitansi();
 }
 async function tolakKwitansi(id){
@@ -1348,7 +1348,7 @@ async function tolakKwitansi(id){
   if(alasan===null) return;
   if(!alasan.trim()){ alert("Alasan penolakan wajib ditulis."); return; }
   const {error}=await sb.from("kwitansi_pencairan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id);
-  if(error){ alert("Gagal menolak kwitansi: "+error.message); return; }
+  if(error){ alert("Gagal menolak kwitansi. Coba lagi."); return; }
   muatKwitansi();
 }
 function gambarPencairan(){
@@ -1449,7 +1449,7 @@ async function simpanEditPencairan(id){
   if(!nominal||nominal<=0){ alert("Nominal harus lebih dari Rp0."); return; }
   if(!keperluan){ alert("Keperluan wajib diisi."); return; }
   const {error}=await sb.from("pencairan").update({nominal:nominal,keperluan:keperluan,pos:pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer}).eq("id",id);
-  if(error){ alert("Gagal menyimpan: "+error.message); return; }
+  if(error){ alert("Gagal menyimpan. Coba lagi."); return; }
   alert("Perubahan pengajuan pencairan tersimpan.");
   await muatPencairan();
 }

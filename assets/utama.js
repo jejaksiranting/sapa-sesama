@@ -371,18 +371,18 @@ async function simpanSedekahRutin(){
 async function tandaiSedekahRutin(id){
   const hariIni=new Date().toISOString().slice(0,10);
   const {error}=await klienPublik().from("sedekah_rutin").update({terakhir_dibayar:hariIni}).eq("id",id);
-  if(error){ alert("Gagal menandai: "+error.message); return; }
+  if(error){ alert("Donasi rutin gagal ditandai sudah dibayar. Coba lagi."); return; }
   muatSedekahRutin();
 }
 async function ubahAktifSedekahRutin(id,aktif){
   const {error}=await klienPublik().from("sedekah_rutin").update({aktif:aktif}).eq("id",id);
-  if(error){ alert("Gagal mengubah: "+error.message); return; }
+  if(error){ alert("Jadwal donasi rutin gagal diubah. Coba lagi."); return; }
   muatSedekahRutin();
 }
 async function hapusSedekahRutin(id){
   if(!confirm("Hapus jadwal donasi rutin ini?")) return;
   const {error}=await klienPublik().from("sedekah_rutin").delete().eq("id",id);
-  if(error){ alert("Gagal menghapus: "+error.message); return; }
+  if(error){ alert("Jadwal donasi rutin gagal dihapus. Coba lagi."); return; }
   muatSedekahRutin();
 }
 function bayarSedekahRutin(id,slug,nominal){
@@ -450,7 +450,7 @@ async function muatMilikSaya(){
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
   const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
-  if(error){ el.innerHTML="Belum bisa dimuat: "+error.message; return; }
+  if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
   const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
@@ -621,14 +621,14 @@ async function ubahPencairanSaya(id,i){
   const ubah={keperluan:keperluan.trim(),nominal:nominal};
   if(rincianPos) ubah.rincian_pos=rincianPos;
   const {error}=await klienPublik().from("pencairan").update(ubah).eq("id",id).eq("status","menunggu");
-  if(error){ alert("Gagal mengubah pengajuan: "+error.message); return; }
+  if(error){ alert("Pengajuan pencairan gagal diubah. Coba lagi."); return; }
   alert("Pengajuan pencairan sudah diubah dan tetap menunggu pemeriksaan admin.");
   muatMilikSaya();
 }
 async function batalkanPencairanSaya(id){
   if(!confirm("Batalkan pengajuan pencairan ini? Pengajuan yang dibatalkan tidak bisa dikembalikan; buat pengajuan baru bila perlu.")) return;
   const {error}=await klienPublik().from("pencairan").delete().eq("id",id).eq("status","menunggu");
-  if(error){ alert("Gagal membatalkan pengajuan: "+error.message); return; }
+  if(error){ alert("Pengajuan pencairan gagal dibatalkan. Coba lagi."); return; }
   alert("Pengajuan pencairan sudah dibatalkan.");
   muatMilikSaya();
 }
@@ -664,7 +664,7 @@ async function kirimKwitansiSaya(i,pos,pi){
       if(!blob||blob.size>1024*1024){ pesan.textContent="Foto kwitansi masih lebih dari 1 MB sesudah dikecilkan. Kecilkan dulu fotonya, lalu kirim lagi."; return; }
       const nama="kwitansi/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
       const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
-      if(error){ pesan.textContent="Gagal mengunggah kwitansi: "+error.message; return; }
+      if(error){ keteranganHasil(pesan,"gagal","Kwitansi gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
       const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
       const {error:salahSimpan}=await klienPublik().from("kwitansi_pencairan").insert({campaign_id:c.id,email:data.session.user.email,pos:pos,foto:url,deskripsi:k.deskripsi||null,status:"menunggu"});
       if(salahSimpan){ pesan.textContent="Kwitansi terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
@@ -729,7 +729,7 @@ async function ajukanPencairanSaya(i){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengajukan pencairan."; return; }
   const {error}=await klienPublik().from("pencairan").insert({campaign_id:c.id,email:data.session.user.email,nominal:nominal,keperluan:keperluan,pos:pos,rincian_pos:rincianPos,status:"menunggu"});
-  pesan.textContent=error?("Gagal mengajukan: "+error.message):"Pengajuan pencairan terkirim. Admin akan memeriksa dan menyetujui atau menolaknya; hasilnya tampil di sini dan di Kabar Terbaru galang dana.";
+  keteranganHasil(pesan,error?"gagal":"berhasil",error?"Pengajuan pencairan gagal terkirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":"Pengajuan pencairan berhasil terkirim. Admin akan memeriksa dan menyetujui atau menolaknya; hasilnya tampil di sini dan di Kabar Terbaru galang dana.");
   if(!error){ document.getElementById("cairKeperluan"+i).value=""; muatMilikSaya(); }
 }
 async function simpanCampaignSaya(i){
@@ -749,7 +749,7 @@ async function simpanCampaignSaya(i){
     if(pakai){ pesan.textContent="Link itu sudah dipakai galang dana lain. Pilih link lain."; return; }
   }
   const {error}=await klienPublik().from("campaigns").update({judul:judul,slug:slug,target:target,cerita:cerita}).eq("id",c.id);
-  pesan.textContent=error?("Gagal menyimpan: "+error.message):"Perubahan tersimpan.";
+  keteranganHasil(pesan,error?"gagal":"berhasil",error?"Perubahan galang dana gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":"Perubahan galang dana berhasil disimpan.");
   if(!error){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; }
 }
 async function bukaDaftar(){
@@ -845,7 +845,7 @@ async function unggahFotoProfilSaya(){
     if(!blob||blob.size>1024*1024){ pesan.textContent="Foto masih lebih dari 1 MB sesudah dikecilkan. Kecilkan dulu fotonya, lalu unggah lagi."; return; }
     const nama="profil/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
     const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
-    if(error){ pesan.textContent="Gagal mengunggah foto: "+error.message; return; }
+    if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal diunggah. Coba lagi dengan foto lain."); return; }
     const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
     const {error:salahSimpan}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:url});
     if(salahSimpan){ pesan.textContent="Foto terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
@@ -858,7 +858,7 @@ async function hapusFotoProfilSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:null});
-  if(error){ pesan.textContent="Gagal menghapus foto: "+error.message; return; }
+  if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal dihapus. Coba lagi."); return; }
   document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
   pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
 }
@@ -879,8 +879,7 @@ async function daftarAkun(){
   const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp,relawan:relawan?"ya":""}}});
   if(error){
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
-    pesan.style.color="#c0392b";
-    pesan.textContent="Gagal daftar: "+error.message;
+    keteranganHasil(pesan,"gagal",/already registered|already exists/i.test(error.message)?"Pendaftaran belum bisa dilakukan: email ini sudah terdaftar. Masuk dengan email dan kata sandimu, atau pakai Lupa kata sandi.":"Pendaftaran gagal. Periksa email dan kata sandimu, lalu coba lagi.");
     return;
   }
   await simpanProfil();
@@ -900,8 +899,12 @@ async function daftarAkun(){
 }
 async function masukAkun(){
   const email=document.getElementById("akEmail").value.trim(), sandi=document.getElementById("akSandi").value;
+  const pesan=document.getElementById("akPesan");
+  if(!email||!sandi){ keteranganHasil(pesan,"belum","Belum bisa masuk: isi alamat email dan kata sandimu dulu."); return; }
+  keteranganHasil(pesan,"berhasil","Sedang memeriksa akunmu, tunggu sebentar…");
   const {error}=await klienPublik().auth.signInWithPassword({email,password:sandi});
-  document.getElementById("akPesan").textContent=error?("Gagal masuk: "+error.message):"";
+  if(error){ keteranganHasil(pesan,"gagal","Gagal masuk: email atau kata sandi tidak sesuai. Periksa lagi, atau pakai Lupa kata sandi."); return; }
+  sessionStorage.setItem("sambutanAkun","1");
   segarkanAkun();
 }
 async function simpanProfilLengkap(){
@@ -926,10 +929,10 @@ function cekSandiDaftar(){
   }
 }
 function tampilDaftar(){ document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
-async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); if(!e){document.getElementById("akPesan").textContent="Isi email dulu, lalu klik Lupa kata sandi.";return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); document.getElementById("akPesan").textContent=error?("Gagal: "+error.message):"Tautan atur ulang kata sandi dikirim ke email Anda."; }
+async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
   const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+"#ajukan"}});
-  if(error) document.getElementById("akPesan").textContent="Gagal masuk Google: "+error.message;
+  if(error) keteranganHasil(document.getElementById("akPesan"),"gagal","Gagal masuk dengan Google. Coba lagi, atau masuk dengan email dan kata sandi.");
 }
 async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
 
@@ -945,7 +948,7 @@ async function unggahBerkasPengajuan(fileId,tautanId,statusId){
     status.textContent="Mengunggah "+(i+1)+" dari "+berkas.length+"...";
     const nama="pengajuan/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     const {error}=await klienPublik().storage.from("media").upload(nama,f);
-    if(error){ status.textContent="Gagal mengunggah: "+error.message; return; }
+    if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
     tautan.push(klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl);
   }
   const kotak=document.getElementById(tautanId);
@@ -993,7 +996,7 @@ async function unggahBerkasAdmin(input,kunci,statusId){
   }
   const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkas.name.replace(/[^a-zA-Z0-9._-]/g,"_");
   const {error}=await klienPublik().storage.from("media").upload(nama,kirim);
-  if(error){ status.textContent="Gagal mengunggah: "+error.message; return; }
+  if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
   window.berkasAdminPengajuan[kunci]=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
   status.textContent="Terunggah.";
 }
@@ -1042,7 +1045,7 @@ async function sisipFotoPengajuan(){
     if(!blob||blob.size>1024*1024){ status.textContent="Foto masih lebih dari 1 MB sesudah dikecilkan."; return; }
     const nama="cerita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
     const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
-    if(error){ status.textContent="Gagal mengunggah: "+error.message; return; }
+    if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
     const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
     ed.focus();
     document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
@@ -1185,7 +1188,7 @@ async function kirimPengajuan(){
       if(!berkasFile) continue;
       const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkasFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
       const {error}=await klienPublik().storage.from("media").upload(nama,berkasFile);
-      if(error){ pesan.textContent="Gagal mengunggah pelengkap data: "+error.message; return; }
+      if(error){ keteranganHasil(pesan,"gagal","Pelengkap data gagal diunggah. Coba lagi."); return; }
       berkas.pelengkap_data.push({url:klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl,keterangan:isiPanel[1].value.trim()||null});
     }
   }
