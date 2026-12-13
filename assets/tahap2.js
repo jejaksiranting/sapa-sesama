@@ -11,12 +11,13 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
   if (SUPABASE_ANON_KEY.startsWith("ISI_")) return; // belum dikonfigurasi
   try {
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const [cmp, bnr, lap, setelan, don] = await Promise.all([
+    const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
       sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
       sb.from("reports").select("*").order("id",{ascending:false}),
       sb.from("settings").select("*"),
       sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300),
+      sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%"),
     ]);
     if (cmp.error || !cmp.data || !cmp.data.length) return; // pakai data bawaan
 
@@ -87,6 +88,8 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     koreksi("stat-program","stat_program",v=>v);
     koreksi("stat-terbantu-relawan","stat_terbantu",v=>v);
     koreksi("stat-program-relawan","stat_program",v=>v);
+    const elRelawan=document.getElementById("stat-relawan");
+    if(elRelawan) elRelawan.textContent=(rel&&rel.data?rel.data.length:0);
     const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
@@ -322,7 +325,6 @@ function renderCerita(teks){
 }
 
 function pasangKegiatanRelawan(daftar){
-  pasangFotoKegiatan("seksiKegiatanRelawan","kegiatanRelawan","gambarKegiatanRelawan",daftar);
   pasangFotoKegiatan("seksiKegiatanRelawanHalaman","kegiatanRelawanHalaman","gambarKegiatanRelawanHalaman",daftar);
 }
 function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar){
