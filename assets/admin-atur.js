@@ -224,6 +224,7 @@ async function editPengguna(email){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function simpanPengguna(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const pesanEl=document.getElementById("epPesan");
   const ambil=id=>document.getElementById(id).value.trim();
   const nama=ambil("epNama"), emailBaru=ambil("epEmail").toLowerCase();
