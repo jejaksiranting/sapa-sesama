@@ -232,8 +232,11 @@ let sbPublik=null;
 function klienPublik(){ if(!sbPublik) sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC"); return sbPublik; }
 async function segarkanAkun(){
   let {data}=await klienPublik().auth.getSession();
-  if(!data.session && location.hash.includes("access_token")){
-    for(let i=0;i<10 && !data.session;i++){
+  if(location.hash.includes("access_token")){
+    const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
+    if(formulir) formulir.style.display="none";
+    if(masuk){ masuk.style.display="block"; masuk.innerHTML="<div style='background:#e7f6ec;border:1px solid #a9dcbc;color:#146c2e;border-radius:10px;padding:11px 13px;font-size:14px'>Pendaftaran berhasil. Sedang membuka Akun Saya…</div>"; }
+    for(let i=0;i<20 && !data.session;i++){
       await new Promise(r=>setTimeout(r,500));
       data=(await klienPublik().auth.getSession()).data;
     }
