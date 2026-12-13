@@ -1075,8 +1075,12 @@ async function bukaProfilPenggalang(){
   tampilHalaman('penggalang');
 }
 function cariCampaign(){
-  const teks=document.getElementById("kotakCari").value;
-  kategoriAktif="Semua"; renderKategori(); renderCampaign(teks); gulirKe("#daftar-galang dana");
+  const teks=document.getElementById("kotakCari").value.trim();
+  kategoriAktif="Semua"; renderKategori(); renderCampaign(teks);
+  const judul=document.getElementById("judulJembatan");
+  if(judul) judul.textContent = teks ? 'Hasil pencarian "'+teks+'"' : "Jembatan Kebaikan";
+  const bagian=document.getElementById("daftar-galang dana");
+  if(bagian) bagian.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function pindahTabDetail(tab){
