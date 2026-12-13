@@ -274,7 +274,7 @@ async function segarkanAkun(){
   });
   const menuMasuk=document.getElementById("menuMasuk");
   const tombolDaftar=document.getElementById("tombolDaftar");
-  if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
+  if(menuMasuk) menuMasuk.textContent="Akun Saya";
   if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
   const judulAkunEl=document.getElementById("judulAkun"), subAkunEl=document.getElementById("subAkun");
   if(judulAkunEl) judulAkunEl.textContent=data.session?"Akun Saya":(document.getElementById("bagianDaftar").style.display==="grid"?"Daftar":"Masuk");
