@@ -867,12 +867,11 @@ async function daftarAkun(){
   const tombol=document.getElementById("tombolDaftarAkun");
   const email=document.getElementById("akEmailDaftar").value.trim(), sandi=document.getElementById("akSandiDaftar").value;
   if(!document.getElementById("akNama").value.trim()||!document.getElementById("akWa").value.trim()){
-    pesan.style.color="#c0392b";
-    pesan.textContent="Lengkapi nama dan nomor telepon/WhatsApp aktif untuk mendaftar. NIK dan alamat lengkap baru wajib saat menggalang dana."; return;
+    keteranganHasil(pesan,"belum","Belum bisa daftar: lengkapi nama lengkap dan nomor telepon/WhatsApp aktif. NIK dan alamat lengkap baru wajib saat menggalang dana."); return;
   }
-  if(!email){ pesan.style.color="#c0392b"; pesan.textContent="Isi email aktif untuk mendaftar."; return; }
+  if(!email){ keteranganHasil(pesan,"belum","Belum bisa daftar: isi email aktifmu dulu."); return; }
   tombol.disabled=true; tombol.style.opacity=".6"; tombol.textContent="Mendaftarkan akun…";
-  pesan.style.color="var(--abu)"; pesan.textContent="Sedang mendaftarkan akunmu, tunggu sebentar…";
+  keteranganHasil(pesan,"berhasil","Sedang mendaftarkan akunmu, tunggu sebentar…");
   const nama=document.getElementById("akNama").value.trim();
   const whatsapp=document.getElementById("akWa").value.trim();
   const relawan=document.getElementById("akRelawan").checked;
@@ -884,14 +883,13 @@ async function daftarAkun(){
   }
   await simpanProfil();
   if(data&&data.session){
-    pesan.style.color="#1faa6b";
-    pesan.textContent="Pendaftaran berhasil. Selamat datang di SAPA Sesama.";
+    sessionStorage.setItem("sambutanAkun","1");
+    document.getElementById("bagianDaftar").style.display="none";
     await segarkanAkun();
     window.scrollTo({top:0,behavior:"smooth"});
   } else {
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
-    pesan.style.color="#1faa6b";
-    pesan.textContent="Pendaftaran berhasil. Periksa email "+email+" untuk konfirmasi, lalu Masuk dengan email dan kata sandi yang baru dibuat.";
+    keteranganHasil(pesan,"berhasil","Pendaftaran berhasil. Periksa email "+email+" untuk konfirmasi, lalu Masuk dengan email dan kata sandi yang baru dibuat.");
     document.getElementById("akEmail").value=email;
     document.getElementById("akSandi").focus();
     window.scrollTo({top:0,behavior:"smooth"});
