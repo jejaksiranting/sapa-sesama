@@ -265,6 +265,9 @@ async function segarkanAkun(){
   const tombolDaftar=document.getElementById("tombolDaftar");
   if(menuMasuk) menuMasuk.textContent=data.session?"Akun Saya":"Masuk";
   if(tombolDaftar) tombolDaftar.style.display=data.session?"none":"";
+  const judulAkunEl=document.getElementById("judulAkun"), subAkunEl=document.getElementById("subAkun");
+  if(judulAkunEl) judulAkunEl.textContent=data.session?"Akun Saya":(document.getElementById("bagianDaftar").style.display==="grid"?"Daftar":"Masuk");
+  if(subAkunEl) subAkunEl.textContent=data.session?"Akun untuk berdonasi dan menggalang dana.":(document.getElementById("bagianDaftar").style.display==="grid"?"Daftar untuk kemudahan berdonasi dan menggalang dana.":"Masuk untuk kemudahan berdonasi dan menggalang dana.");
   if(data.session){ masuk.style.display="block"; formulir.style.display="none";
     const sambutan=sessionStorage.getItem("sambutanAkun")==="1";
     if(sambutan) sessionStorage.removeItem("sambutanAkun");
@@ -937,8 +940,8 @@ function cekSandiDaftar(){
     else pesan.style.display="none";
   }
 }
-function tampilDaftar(){ document.getElementById("bagianMasuk").style.display="none"; document.getElementById("bagianDaftar").style.display="grid"; document.getElementById("akNama").focus(); }
-function tampilMasuk(){ document.getElementById("bagianDaftar").style.display="none"; document.getElementById("bagianMasuk").style.display="grid"; document.getElementById("akEmail").focus(); }
+function tampilDaftar(){ document.getElementById("bagianMasuk").style.display="none"; document.getElementById("bagianDaftar").style.display="grid"; const j=document.getElementById("judulAkun"),s=document.getElementById("subAkun"); if(j) j.textContent="Daftar"; if(s) s.textContent="Daftar untuk kemudahan berdonasi dan menggalang dana."; document.getElementById("akNama").focus(); }
+function tampilMasuk(){ document.getElementById("bagianDaftar").style.display="none"; document.getElementById("bagianMasuk").style.display="grid"; const j=document.getElementById("judulAkun"),s=document.getElementById("subAkun"); if(j) j.textContent="Masuk"; if(s) s.textContent="Masuk untuk kemudahan berdonasi dan menggalang dana."; document.getElementById("akEmail").focus(); }
 async function bukaMasuk(){ await bukaAjukan(); tampilMasuk(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
