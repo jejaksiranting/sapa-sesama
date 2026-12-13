@@ -262,6 +262,9 @@ async function segarkanAkun(){
     if(data.session){
       history.replaceState(null,"",location.pathname+"#akun");
       sessionStorage.setItem("sambutanAkun","1");
+    } else {
+      const pesan=document.getElementById("akPesan");
+      if(pesan) keteranganHasil(pesan,"gagal","Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
     }
   }
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
