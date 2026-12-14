@@ -1535,7 +1535,7 @@ function tambahBarisRincian(i){
 function bacaRincianPengajuan(){
   const jenis=document.getElementById("pjJenis").value;
   const hasil=[];
-  POS_PENGAJUAN.forEach((pos,i)=>{
+  posPengajuan().forEach((pos,i)=>{
     if(i===4 && jenis==="pribadi") return;
     const wadah=document.getElementById("pjPos"+i); if(!wadah) return;
     const sub=[];
