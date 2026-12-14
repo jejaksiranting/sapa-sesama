@@ -161,6 +161,7 @@ async function simpanIdentitasAdmin(email){
   pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Identitas "+email+" tersimpan."),!error); muatPeran();
 }
 async function simpanPeran(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const email=document.getElementById("peranEmail").value.trim().toLowerCase();
   const daftar=Array.from(document.querySelectorAll(".jobdeskBaru:checked")).map(x=>x.value);
   if(!daftar.length) return pesan("peranPesan","Centang minimal satu jobdesk.",false);
@@ -237,6 +238,18 @@ async function tampilPanel(){
   await muatCampaign(); await terbitkanKabarBerakhirOtomatis(); await muatBeranda(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
 }
 
+function atributBerkas(nilai){
+  const v=String(nilai||"");
+  return v.startsWith("pribadi:") ? `href="#" data-berkas-pribadi="${v.slice(8)}"` : `href="${v}"`;
+}
+async function selesaikanBerkasPribadi(akar){
+  const daftar=(akar||document).querySelectorAll("[data-berkas-pribadi]");
+  for(const el of daftar){
+    const {data}=await sb.storage.from("berkas-pribadi").createSignedUrl(el.dataset.berkasPribadi,600);
+    if(data&&data.signedUrl){ el.href=data.signedUrl; const img=el.querySelector("img"); if(img) img.src=data.signedUrl; }
+    else el.textContent="Berkas tidak bisa dibuka";
+  }
+}
 async function muatBeranda(){
   const [pengajuan,pencairan,donasi]=await Promise.all([
     sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
@@ -745,6 +758,7 @@ function unduhInstrumen(){
   w.document.close();
 }
 async function simpanCampaign(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const id = document.getElementById("cId").value;
     const judul = document.getElementById("cJudul").value.trim();
@@ -775,6 +789,9 @@ async function simpanCampaign(){
       alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
       diagnosis: document.getElementById("cDiagnosis").value.trim()||null,
+      diagnosa: document.getElementById("cDiagnosis").value.trim()||null,
+      subkategori: document.getElementById("cSubkategori").value.trim()||null,
+      ajakan_singkat: document.getElementById("cAjakan").value.trim()||null,
       usia_penerima: document.getElementById("cUsia").value.trim()||null,
       hubungan_penggalang: (document.getElementById("cHubunganPilih").value==="Lainnya"?document.getElementById("cHubungan").value.trim():document.getElementById("cHubunganPilih").value)||null,
       jenis_pengaju: document.getElementById("cJenisPengaju").value,
@@ -869,7 +886,9 @@ function ubahCampaign(id){
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
   document.getElementById("cWilayah").value = c.wilayah_tampil || "";
-  document.getElementById("cDiagnosis").value = c.diagnosis || "";
+  document.getElementById("cDiagnosis").value = c.diagnosis || c.diagnosa || "";
+  document.getElementById("cSubkategori").value = c.subkategori || "";
+  document.getElementById("cAjakan").value = c.ajakan_singkat || "";
   document.getElementById("cUsia").value = c.usia_penerima || "";
   const hub=c.hubungan_penggalang||""; const opsiHub=["Diri sendiri","Keluarga","Tetangga","Relawan","Lembaga/Yayasan","Komunitas"];
   document.getElementById("cHubunganPilih").value=opsiHub.includes(hub)?hub:"Lainnya";
@@ -903,6 +922,18 @@ async function muatKanalAdmin(){
   const tombolAkun=document.getElementById("tombolAkunAdmin");
   if(tombolAkun) tombolAkun.style.display=pimpinan?"":"none";
   await gambarKinerjaWebsite();
+  try{
+    const {data:peran}=await sb.from("admin_peran").select("email,nama,jabatan").order("tingkat");
+    const sel=document.getElementById("instruksiUntuk");
+    if(sel&&peran&&peran.length&&!sel.dataset.orang){
+      sel.dataset.orang="1";
+      peran.filter(a=>a.email).forEach(a=>{
+        const o=document.createElement("option");
+        o.value=a.email; o.textContent=(a.nama||a.email)+" ("+(a.jabatan||"admin")+")";
+        sel.appendChild(o);
+      });
+    }
+  }catch(e){}
   const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100);
   const el=document.getElementById("listKanalAdmin"), elI=document.getElementById("listInstruksi");
   if(error){ el.textContent="Belum bisa dimuat: "+"terjadi kesalahan"; elI.textContent=""; return; }
@@ -962,7 +993,13 @@ async function gambarKinerjaWebsite(){
   const donasiBulan=(donasi.data||[]).reduce((x,d)=>x+(d.jumlah||0),0);
   const donasiHari=(donasi.data||[]).filter(d=>new Date(d.dibuat_pada)>=awalHari).reduce((x,d)=>x+(d.jumlah||0),0);
   const kartu=(judul,nilai)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px"><div style="font-size:20px;font-weight:800;color:#0a5a84">${nilai}</div><div style="font-size:13px;color:#5a7182">${judul}</div></div>`;
-  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+  const segeraBerakhir=daftarCampaign.filter(c=>c.status==="aktif"&&c.tanggal_berakhir&&(new Date(c.tanggal_berakhir)-new Date())<7*86400000&&(new Date(c.tanggal_berakhir)-new Date())>=0).length;
+  const peringatan=[];
+  if((pengajuan.count||0)>0) peringatan.push(pengajuan.count+" pengajuan galang dana menunggu review.");
+  if((pencairan.count||0)>0) peringatan.push(pencairan.count+" pengajuan pencairan menunggu pemeriksaan.");
+  if(segeraBerakhir>0) peringatan.push(segeraBerakhir+" campaign berakhir dalam 7 hari ke depan.");
+  el.innerHTML=(peringatan.length?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px"><b>Perlu perhatian:</b><br>${peringatan.join("<br>")}</div>`:"")
+    +`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
     ${kartu("Campaign aktif",aktif)}
     ${kartu("Pengajuan menunggu review",pengajuan.count||0)}
     ${kartu("Pencairan menunggu",pencairan.count||0)}
@@ -971,14 +1008,21 @@ async function gambarKinerjaWebsite(){
   </div>`;
 }
 async function putuskanKanalAdmin(id,status){
+  const {data:baris}=await sb.from("kanal_admin").select("*").eq("id",id).single();
+  if(status==="disetujui"&&baris&&baris.campaign_id&&/hapus/i.test(baris.jenis||"")){
+    if(!confirm("Setujui dan hapus campaign ini secara permanen sekarang? Tindakan ini tidak bisa dibatalkan.")) return;
+    await sb.from("pengajuan").delete().eq("campaign_id",baris.campaign_id);
+    const {error:errHapus}=await sb.from("campaigns").delete().eq("id",baris.campaign_id);
+    if(errHapus){ alert("Penghapusan gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
+  }
   const {error}=await sb.from("kanal_admin").update({status:status}).eq("id",id);
   if(error){ alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
-  alert(status==="disetujui"?"Permintaan disetujui. Penghapusan permanennya dilakukan dari tempat asalnya.":"Permintaan ditolak.");
+  alert(status==="disetujui"?"Permintaan disetujui dan sudah dilaksanakan.":"Permintaan ditolak.");
   muatKanalAdmin();
 }
-async function mintaHapusPermanen(jenis,isi){
+async function mintaHapusPermanen(jenis,isi,campaignId){
   const {data:sesi}=await sb.auth.getSession();
-  const {error}=await sb.from("kanal_admin").insert({jenis:jenis,isi:isi,dari_email:sesi.session.user.email,status:"menunggu"});
+  const {error}=await sb.from("kanal_admin").insert({jenis:jenis,isi:isi,dari_email:sesi.session.user.email,status:"menunggu",campaign_id:campaignId||null});
   if(error){ alert("Gagal mengirim permintaan ke Kanal Admin. Coba lagi."); return false; }
   alert("Penghapusan permanen tidak dilakukan langsung. Permintaan sudah dikirim ke Kanal Admin untuk diputuskan Founder sampai Pengawas.");
   return true;
@@ -987,7 +1031,7 @@ async function hapusCampaign(id){
   const c=daftarCampaign.find(x=>x.id===id);
   if((window.tingkatAdmin??4)>2){
     if(!confirm("Minta penghapusan permanen campaign ini ke Kanal Admin?")) return;
-    await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+(c?c.judul:"")+" (link #"+(c?(c.slug||c.id):id)+")");
+    await mintaHapusPermanen("Hapus campaign","Campaign #"+id+" — "+(c?c.judul:"")+" (link #"+(c?(c.slug||c.id):id)+")",id);
     return;
   }
   if (!confirm("Hapus campaign ini secara permanen? Tindakan ini tidak bisa dibatalkan.")) return;
@@ -998,7 +1042,7 @@ async function hapusCampaign(id){
 function resetFormCampaign(tanpaTanya){
   if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cSubkategori","cAjakan","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90; document.getElementById("cBerakhir").value=new Date(Date.now()+90*86400000).toISOString().slice(0,10);
@@ -1028,6 +1072,7 @@ function pilihBannerCampaign(){
   document.getElementById("bCampaignTerpilih").textContent=c?("Terkait: "+c.judul+" · #"+(c.slug||c.id)+" · "+(c.penggalang||"")):"Belum terkait campaign.";
 }
 async function simpanBanner(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const foto = await fotoDariForm("bFotoFile","bFotoUrl");
     if (!foto) return pesan("panelPesan", "Banner wajib punya gambar.", false);
@@ -1110,8 +1155,8 @@ function gambarPengajuan(){
     ${p.diagnosa?"Diagnosa: "+String(p.diagnosa).replace(/</g,"&lt;")+"<br>":""}
     ${p.ajakan_singkat?"Ajakan singkat: "+String(p.ajakan_singkat).replace(/</g,"&lt;")+"<br>":""}
     ${p.berkas_admin?(()=>{ const b=p.berkas_admin, nama={ktp_penggalang:"KTP penggalang/penanggung jawab",kk_penggalang:"KK penggalang/penanggung jawab",ktp_penerima:"KTP penerima manfaat",kk_penerima:"KK penerima manfaat",diagnosa:"File diagnosa"};
-      const tautan=Object.keys(nama).filter(k=>b[k]).map(k=>`<a href="${b[k]}" download target="_blank" rel="noopener">Unduh ${nama[k]}</a>`);
-      const pelengkap=(b.pelengkap_data||[]).map((x,i)=>`<a href="${x.url}" download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x.keterangan?" ("+String(x.keterangan).replace(/</g,"&lt;")+")":""}</a>`);
+      const tautan=Object.keys(nama).filter(k=>b[k]).map(k=>`<a ${atributBerkas(b[k])} download target="_blank" rel="noopener">Unduh ${nama[k]}</a>`);
+      const pelengkap=(b.pelengkap_data||[]).map((x,i)=>`<a ${atributBerkas(x.url)} download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x.keterangan?" ("+String(x.keterangan).replace(/</g,"&lt;")+")":""}</a>`);
       const semua=[...tautan,...pelengkap];
       return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
     <b>Rincian:</b><br>${(p.rincian||[]).map(pos=>pos[0]+": Rp"+Number(pos[1]).toLocaleString("id-ID")+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+sub[0]+": Rp"+Number(sub[1]).toLocaleString("id-ID")).join("<br>"):"")).join("<br>")||"-"}<br>
@@ -1129,6 +1174,7 @@ function gambarPengajuan(){
       <button class="btn btn-merah" onclick="tolakHapusPengajuan(${p.id})">Tolak &amp; Hapus</button></div>
       ${p.catatan_admin?`<div style="margin-top:10px;background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info kekurangan untuk pengaju:</b><br>${p.catatan_admin.replace(/</g,"&lt;")}</div>`:''}`:''}
   </div>`).join("");
+  selesaikanBerkasPribadi(el);
 }
 async function kabarOtomatisSapa(campaignId,peristiwa){
   const k=window.kataKabar||{};
@@ -1372,19 +1418,20 @@ async function muatKwitansi(){
     <b>${c?c.judul:"Campaign #"+k.campaign_id}</b> <span style="color:#5a7182">(${label})</span><br>
     <span style="font-size:13px;color:#5a7182">${k.pos} · ${k.email}${k.dibuat?" · "+new Date(k.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
     <div style="display:flex;gap:12px;align-items:flex-start;margin-top:10px;flex-wrap:wrap">
-      <a href="${k.foto}" target="_blank" rel="noopener"><img src="${k.foto}" alt="Foto kwitansi" style="width:140px;height:140px;object-fit:cover;border-radius:10px"></a>
+      <a ${atributBerkas(k.foto)} target="_blank" rel="noopener"><img src="${String(k.foto||"").startsWith("pribadi:")?"":k.foto}" alt="Foto kwitansi" style="width:140px;height:140px;object-fit:cover;border-radius:10px;background:#eef4f7"></a>
       <div style="flex:1;min-width:220px;font-size:13.5px">
         <span>${String(k.deskripsi||"Tanpa deskripsi.").replace(/</g,"&lt;")}</span><br>
         <span style="color:#5a7182">Link campaign: sapasesama.github.io/${c?(c.slug||c.id):k.campaign_id}</span>
         ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan:</b> ${String(k.catatan_admin).replace(/</g,"&lt;")}</span>`:""}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <a class="btn btn-abu" href="${k.foto}" download target="_blank" rel="noopener">Unduh Kwitansi</a>
+          <a class="btn btn-abu" ${atributBerkas(k.foto)} download target="_blank" rel="noopener">Unduh Kwitansi</a>
           ${k.status==="menunggu"?`<button class="btn" onclick="setujuiKwitansi(${k.id})">Setujui Kwitansi</button>
           <button class="btn btn-abu" onclick="tolakKwitansi(${k.id})">Tolak Kwitansi</button>`:""}
         </div>
       </div>
     </div>
   </div>`;}).join("");
+  selesaikanBerkasPribadi(el);
 }
 async function setujuiKwitansi(id){
   if(!confirm("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.")) return;
@@ -1482,6 +1529,7 @@ function hitungTotalEditCair(id){
   return total;
 }
 async function simpanEditPencairan(id){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const rincianPos=bacaPosEditCair(id);
   const nominal=rincianPos.reduce((x,r)=>x+r[1],0);
   const lama=semuaPencairan.find(p=>p.id===id);

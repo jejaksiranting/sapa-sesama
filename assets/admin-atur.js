@@ -46,6 +46,7 @@ function tambahBarisVideo(nilai){
   wadah.appendChild(baris);
 }
 async function simpanVideoYoutube(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const url = Array.from(document.querySelectorAll(".tautan-video")).map(i=>i.value.trim()).filter(Boolean).join("\n");
   if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
   const { error } = await sb.from("settings").upsert([
@@ -55,6 +56,7 @@ async function simpanVideoYoutube(){
   muatPengaturan();
 }
 async function simpanVideoFile(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try {
     const url = await unggahFoto("sVideoFile");
     if (!url) return pesan("panelPesan", "Pilih file video dulu.", false);
@@ -80,6 +82,7 @@ function tambahBarisGambarUnggulan(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarUnggulan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarUnggulan > div"));
     const daftar=[];
@@ -102,12 +105,14 @@ async function simpanGambarUnggulan(){
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanBatasUnggulan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const nilai=document.getElementById("sBatasUnggulan").value.trim()||"0";
   const {error}=await sb.from("settings").upsert([{kunci:"unggulan_batas",nilai}]);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Batas Program Unggulan tersimpan: campaign dengan terkumpul minimal Rp"+Number(nilai).toLocaleString("id-ID")+" tampil di Program Unggulan.",!error);
   muatPengaturan();
 }
 async function simpanKataKabar(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const ambil=id=>document.getElementById(id).value.trim();
   const { error } = await sb.from("settings").upsert([
     { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
@@ -123,6 +128,7 @@ async function simpanKataKabar(){
   muatPengaturan();
 }
 async function simpanPengaturan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const ambil=id=>document.getElementById(id).value.trim();
   const { error } = await sb.from("settings").upsert([
     { kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" },
@@ -166,7 +172,8 @@ async function simpanPengaturan(){
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
 let semuaPengguna=[];
 async function muatPengguna(){
-  const {data,error}=await sb.from("profil_penggalang").select("*").order("dibuat",{ascending:false});
+  const {data,error}=await sb.rpc("profil_semua_admin");
+  if(data) data.sort((a,b)=>new Date(b.dibuat||0)-new Date(a.dibuat||0));
   const el=document.getElementById("daftarPengguna");
   if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
   const {data:pengajuan}=await sb.from("pengajuan").select("email");
@@ -278,6 +285,7 @@ function tambahBarisGambarMedia(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarMedia(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarMedia > div"));
     const daftar=[];
@@ -314,6 +322,7 @@ function tambahBarisGambarKegiatan(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarKegiatan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarKegiatan > div"));
     const daftar=[];
@@ -364,6 +373,7 @@ function tambahBarisKabarRelawan(k){
   wadah.appendChild(baris);
 }
 async function simpanKabarRelawan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarKabarRelawan > div"));
     const daftar=[];
@@ -393,6 +403,7 @@ async function simpanKabarRelawan(){
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanTerimaKasih(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const judul=document.getElementById("sTerimaKasihJudul").value.trim();
     const isi=document.getElementById("sTerimaKasihIsi").value.trim();

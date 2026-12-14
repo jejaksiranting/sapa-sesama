@@ -54,7 +54,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null,
       namaTampilPenggalang: (profilPerEmail[c.email_pengaju]||{}).nama_tampil || "",
       fotoPenggalang: (profilPerEmail[c.email_pengaju]||{}).foto_profil || "", terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
-      jenisPengaju: c.jenis_pengaju || "", jenisCampaign: c.jenis_campaign || "", namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
+      jenisPengaju: c.jenis_pengaju || "", jenisCampaign: c.jenis_campaign || "", namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || c.diagnosa || "", ajakanSingkat: c.ajakan_singkat || "", subkategori: c.subkategori || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
     });});
 
     if (lap.data && lap.data.length) {

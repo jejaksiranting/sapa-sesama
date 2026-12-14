@@ -461,6 +461,7 @@ async function muatSedekahRutin(){
       </div></div>`;}).join("");
 }
 async function simpanSedekahRutin(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const pesan=document.getElementById("srPesan");
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur donasi rutin."; return; }
@@ -506,7 +507,8 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
   const el=document.getElementById("donasiSaya"); if(!el) return;
   const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
   const email=data.session.user.email;
-  const {data:profil}=await klienPublik().from("profil_penggalang").select("nama,nama_tampil,foto_profil,whatsapp,wilayah,bio,nik,alamat").eq("email",email).maybeSingle();
+  const {data:barisProfil}=await klienPublik().rpc("profil_saya");
+  const profil=(barisProfil||[])[0]||null;
   if(profil){
     const namaAkun=profil.nama_tampil||profil.nama;
     if(namaAkun) document.getElementById("akunNamaSaya").textContent=namaAkun;
@@ -539,6 +541,7 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     :"<p style='color:var(--abu)'>Belum ada donasi dari akun ini. Donasi yang dilakukan saat masuk akun akan tercatat di sini.</p>";
 }
 async function simpanPengaturan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const pesan=document.getElementById("pgPesan");
   const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
   const nama=document.getElementById("pgNama").value.trim();
@@ -813,9 +816,9 @@ async function kirimKwitansiSaya(i,pos,pi){
       }
       if(!blob||blob.size>1024*1024){ pesan.textContent="Foto kwitansi masih lebih dari 1 MB sesudah dikecilkan. Kecilkan dulu fotonya, lalu kirim lagi."; return; }
       const nama="kwitansi/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
-      const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
+      const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,blob,{contentType:"image/jpeg"});
       if(error){ keteranganHasil(pesan,"gagal","Kwitansi gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
-      const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
+      const url="pribadi:"+nama;
       const {error:salahSimpan}=await klienPublik().from("kwitansi_pencairan").insert({campaign_id:c.id,email:data.session.user.email,pos:pos,foto:url,deskripsi:k.deskripsi||null,status:"menunggu"});
       if(salahSimpan){ pesan.textContent="Kwitansi terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
     }catch(e){ pesan.textContent="Foto kwitansi tidak bisa diproses. Coba foto lain."; return; }
@@ -883,6 +886,7 @@ async function ajukanPencairanSaya(i){
   if(!error){ document.getElementById("cairKeperluan"+i).value=""; muatMilikSaya(); }
 }
 async function simpanCampaignSaya(i){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const c=campaignSaya[i]; if(!c) return;
   const judul=document.getElementById("sayaJudul"+i).value.trim();
   const target=Number(document.getElementById("sayaTarget"+i).value||0);
@@ -916,10 +920,11 @@ async function bukaAjukan(){
   const {data:sesi}=await klienPublik().auth.getSession();
   if(sesi.session){
     const emailEl=document.getElementById("pjEmail"); if(emailEl&&!emailEl.value) emailEl.value=sesi.session.user.email;
-    const {data:profil}=await klienPublik().from("profil_penggalang").select("nama,whatsapp,nik,alamat_lengkap").eq("email",sesi.session.user.email).maybeSingle();
+    const {data:barisProfil}=await klienPublik().rpc("profil_saya");
+    const profil=(barisProfil||[])[0]||null;
     if(profil){
       const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el&&!el.value&&nilai) el.value=nilai; };
-      isi("pjNama",profil.nama); isi("pjWa",profil.whatsapp); isi("pjNikPenggalang",profil.nik); isi("pjAlamatPenggalang",profil.alamat_lengkap);
+      isi("pjNama",profil.nama); isi("pjWa",profil.whatsapp); isi("pjNikPenggalang",profil.nik); isi("pjAlamatPenggalang",profil.alamat);
     }
   }
   if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
@@ -938,8 +943,13 @@ async function simpanProfil(){
 async function muatProfil(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
-  const {data:profil}=await klienPublik().from("profil_penggalang").select("*").eq("email",data.session.user.email).maybeSingle();
-  if(!profil){ try{ const t=JSON.parse(localStorage.getItem("profilTertunda")||"null"); if(t&&t.nama&&t.whatsapp){ await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:t.nama,whatsapp:t.whatsapp}); localStorage.removeItem("profilTertunda"); return muatProfil(); } }catch(e){} }
+  const {data:barisProfil}=await klienPublik().rpc("profil_saya");
+  const profil=(barisProfil||[])[0]||null;
+  if(!profil){ try{ const t=JSON.parse(localStorage.getItem("profilTertunda")||"null"); if(t&&t.nama&&t.whatsapp){ const isi={email:data.session.user.email,nama:t.nama,whatsapp:t.whatsapp}; if(t.relawan){ isi.jenis="relawan individu"; isi.kuota=999; } await klienPublik().from("profil_penggalang").upsert(isi); localStorage.removeItem("profilTertunda"); return muatProfil(); } }catch(e){} }
+  if(profil&&localStorage.getItem("relawanTertunda")==="ya"&&!/relawan/i.test(profil.jenis||"")){
+    await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,jenis:"relawan individu",kuota:999});
+    localStorage.removeItem("relawanTertunda");
+  } else if(localStorage.getItem("relawanTertunda")==="") localStorage.removeItem("relawanTertunda");
   const lengkap=profil&&profil.nama&&profil.whatsapp;
   if(!lengkap){
     document.getElementById("kotakFormulirPengajuan").style.display="none";
@@ -966,6 +976,7 @@ async function muatProfil(){
 }
 const FOTO_PROFIL_BAKU="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/foto-profil-baku.jpg";
 async function simpanProfilPublik(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
@@ -1061,7 +1072,7 @@ async function masukAkun(){
   if(!email||!sandi){ keteranganHasil(pesan,"belum","Belum bisa masuk: isi alamat email dan kata sandimu dulu."); return; }
   keteranganHasil(pesan,"berhasil","Sedang memeriksa akunmu, tunggu sebentar…");
   const {error}=await klienPublik().auth.signInWithPassword({email,password:sandi});
-  if(error){ keteranganHasil(pesan,"gagal","Gagal masuk: email atau kata sandi tidak sesuai. Periksa lagi, atau pakai Lupa kata sandi."); return; }
+  if(error){ keteranganHasil(pesan,"gagal","Gagal masuk: email atau kata sandi tidak sesuai. Bila kamu mendaftar dengan Google, tekan Masuk dengan Google. Bila mendaftar dengan email, periksa lagi atau pakai Lupa kata sandi."); return; }
   sessionStorage.setItem("sambutanAkun","1");
   segarkanAkun();
 }
@@ -1095,6 +1106,10 @@ async function bukaMasuk(){ await bukaAjukan(); const {data}=await klienPublik()
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
   const dariDaftar=location.pathname==="/daftar";
+  if(dariDaftar){
+    const relawan=document.getElementById("akRelawan")&&document.getElementById("akRelawan").checked;
+    localStorage.setItem("relawanTertunda",relawan?"ya":"");
+  }
   const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+(dariDaftar?"/daftar":"/akun")}});
   if(error) keteranganHasil(document.getElementById("akPesan"),"gagal",dariDaftar?"Pendaftaran dengan Google belum berhasil. Coba lagi, atau daftar dengan email dan kata sandi.":"Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
 }
@@ -1111,9 +1126,9 @@ async function unggahBerkasPengajuan(fileId,tautanId,statusId){
     if(f.size>10*1024*1024){ status.textContent="Berkas "+f.name+" melebihi 10 MB, dilewati."; continue; }
     status.textContent="Mengunggah "+(i+1)+" dari "+berkas.length+"...";
     const nama="pengajuan/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const {error}=await klienPublik().storage.from("media").upload(nama,f);
+    const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,f);
     if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
-    tautan.push(klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl);
+    tautan.push("pribadi:"+nama);
   }
   const kotak=document.getElementById(tautanId);
   kotak.value=[kotak.value.trim(),...tautan].filter(Boolean).join("\n");
@@ -1159,9 +1174,9 @@ async function unggahBerkasAdmin(input,kunci,statusId){
     }catch(e){}
   }
   const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkas.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  const {error}=await klienPublik().storage.from("media").upload(nama,kirim);
+  const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,kirim);
   if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
-  window.berkasAdminPengajuan[kunci]=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
+  window.berkasAdminPengajuan[kunci]="pribadi:"+nama;
   status.textContent="Terunggah.";
 }
 function tambahPelengkapData(){
@@ -1242,6 +1257,15 @@ function sesuaikanFormulirPengajuan(){
 function gambarRincianPengajuan(){
   const jenis=document.getElementById("pjJenis").value;
   const el=document.getElementById("pjRincian");
+  const isianLama={};
+  el.querySelectorAll("[id^='pjPos']").forEach(wadah=>{
+    const judulPos=wadah.parentElement.querySelector("b");
+    const namaPos=judulPos?judulPos.textContent.replace(/^\d+\.\s*/,""):"";
+    isianLama[namaPos]=[...wadah.querySelectorAll(":scope > div")].map(b=>[
+      b.querySelector(".pjSubNama")?b.querySelector(".pjSubNama").value:"",
+      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""
+    ]).filter(x=>x[0]||x[1]);
+  });
   const daftarPos=posPengajuan();
   el.innerHTML=daftarPos.map((pos,i)=>{
     if(pos[0]==="Operasional Lembaga/Relawan Pendamping" && jenis==="pribadi") return "";
@@ -1251,7 +1275,18 @@ function gambarRincianPengajuan(){
       <div id="pjPos${i}" style="display:grid;gap:8px"></div>
       <button type="button" class="tombol tombol-biru" style="padding:9px 14px;margin-top:8px;font-size:13.5px" onclick="tambahBarisRincian(${i})">+ Tambah Rincian</button>
     </div>`;}).join("");
-  daftarPos.forEach((pos,i)=>{ if(!(pos[0]==="Operasional Lembaga/Relawan Pendamping"&&jenis==="pribadi")) tambahBarisRincian(i); });
+  daftarPos.forEach((pos,i)=>{
+    if(pos[0]==="Operasional Lembaga/Relawan Pendamping"&&jenis==="pribadi") return;
+    const lama=isianLama[pos[0]]||[];
+    if(!lama.length){ tambahBarisRincian(i); return; }
+    lama.forEach(x=>{
+      tambahBarisRincian(i);
+      const wadah=document.getElementById("pjPos"+i);
+      const baris=wadah.lastElementChild;
+      baris.querySelector(".pjSubNama").value=x[0];
+      baris.querySelector(".pjSubNominal").value=x[1];
+    });
+  });
   hitungRincianPengajuan();
 }
 function tambahBarisRincian(i){
@@ -1351,9 +1386,9 @@ async function kirimPengajuan(){
       const berkasFile=isiPanel[0].files[0];
       if(!berkasFile) continue;
       const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkasFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const {error}=await klienPublik().storage.from("media").upload(nama,berkasFile);
+      const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,berkasFile);
       if(error){ keteranganHasil(pesan,"gagal","Pelengkap data gagal diunggah. Coba lagi."); return; }
-      berkas.pelengkap_data.push({url:klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl,keterangan:isiPanel[1].value.trim()||null});
+      berkas.pelengkap_data.push({url:"pribadi:"+nama,keterangan:isiPanel[1].value.trim()||null});
     }
   }
   isi.berkas_admin=Object.keys(berkas).length?berkas:null;
@@ -1377,14 +1412,15 @@ async function kirimPengajuan(){
     }
   }
   let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
+  const slugDiminta=slug;
   const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
   if(cekSlug) slug=slug+"-"+Date.now().toString(36);
-  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
+  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
   if(errC){ keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
   isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
-  keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi. Kamu dibawa ke halaman galang dana kamu.");
-  setTimeout(()=>{ location.assign("/"+baru.slug); },1200);
+  keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi."+(slug!==slugDiminta?" Link yang kamu pilih sudah dipakai, jadi link galang danamu menjadi sapasesama.github.io/"+baru.slug+".":"")+" Kamu dibawa ke halaman galang dana kamu.");
+  setTimeout(()=>{ location.assign("/"+baru.slug); },slug!==slugDiminta?4000:1200);
   ["pjNama","pjWa","pjJudul","pjAjakan"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("pjCerita").innerHTML="";
 }
@@ -1446,8 +1482,8 @@ function bukaFormulirDonasi(){
 }
 async function bagikanCampaign(){
   if(!campaignAktif) return;
-  const url=location.origin+location.pathname+"?galang dana="+campaignAktif.id;
-  const teks=campaignAktif.judul+" — bantu lewat SAPA Sesama, platform donasi Yayasan SAPA Tasikmalaya.";
+  const url=location.origin+"/"+(campaignAktif.slug||campaignAktif.id);
+  const teks=campaignAktif.ajakanSingkat||(campaignAktif.judul+" — bantu lewat SAPA Sesama.");
   if(navigator.share){
     try{ await navigator.share({title:campaignAktif.judul,text:teks,url}); return; }catch(e){ if(e.name==="AbortError") return; }
   }

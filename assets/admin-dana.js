@@ -208,6 +208,7 @@ function editKabar(id){
   document.getElementById("lCampaignCari").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function simpanLaporan(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const id=document.getElementById("lId").value;
     const lama=id?semuaKabar.find(x=>x.id===Number(id)):null;

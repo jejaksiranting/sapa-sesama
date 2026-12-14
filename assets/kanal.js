@@ -75,6 +75,7 @@ function mampatkanFotoProfil(file){
   });
 }
 async function simpanAkunSaya(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const nama=document.getElementById("akunNama").value.trim();
   const nik=document.getElementById("akunNik").value.trim();
   const whatsapp=document.getElementById("akunWa").value.trim();
