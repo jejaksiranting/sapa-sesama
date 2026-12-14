@@ -1492,6 +1492,7 @@ async function ubahProgramSaya(i){
   const selKat=document.getElementById("pjKategori");
   if(selKat&&!selKat.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;selKat.appendChild(o);});
   tampilHalaman("ajukan");
+  bukaBagianAkun("kotakFormulirPengajuan");
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
   isi("pjJenis",c.jenis_pengaju||"lembaga");
   isi("pjKategori",indukKategori(c.kategori));
