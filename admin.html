@@ -145,8 +145,8 @@
         <input type="hidden" id="cId"><p id="cStatusKunci" style="background:#fff8e6;border:1px solid #f0d9a0;border-radius:10px;padding:10px 12px;font-size:13.5px">Pengunci data penggalang: sebelum diiklankan penggalang dapat mengubah data programnya; sesudah diiklankan data terkunci untuk penggalang dan hanya admin yang dapat mengganti, atau admin membuka akses perbaikan.</p>
         <h4 style="margin:14px 0 4px;color:#0a5a84">1. Jenis Pengaju & 2. Identitas</h4>
         <div class="grid2">
-          <div><label>Jenis pengaju</label><select id="cJenisPengaju" onchange="sesuaikanPengaju()"><option value="pribadi">Pribadi</option><option value="lembaga">Lembaga</option><option value="relawan individu">Relawan individu</option><option value="komunitas">Komunitas</option></select></div>
-          <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
+          <div><label>Jenis pengaju</label><select id="cJenisPengaju" onchange="sesuaikanPengaju()"><option value="platform">Platform SAPA Sesama</option><option value="pribadi">Pribadi</option><option value="lembaga">Lembaga</option><option value="relawan individu">Relawan individu</option><option value="komunitas">Komunitas</option></select></div>
+          <div><label>Jenis campaign</label><select id="cJenisCampaign" onchange="sesuaikanJenisCampaignAdmin()"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
         </div>
         <h4 style="margin:14px 0 4px;color:#0a5a84">3. Kategori dan Galang Dana untuk Siapa</h4>
         <div class="grid2">
@@ -554,8 +554,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=466"></script>
-<script src="assets/admin-dana.js?v=466"></script>
-<script src="assets/admin-atur.js?v=466"></script>
+<script src="assets/admin.js?v=467"></script>
+<script src="assets/admin-dana.js?v=467"></script>
+<script src="assets/admin-atur.js?v=467"></script>
 </body>
 </html>

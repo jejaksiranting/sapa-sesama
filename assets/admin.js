@@ -767,6 +767,14 @@ function unduhInstrumen(){
   <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }
+function sesuaikanJenisCampaignAdmin(){
+  const program=document.getElementById("cJenisCampaign").value==="program";
+  ["cNikPenerima","cAlamatPenerima","cTeleponPenerima","cDiagnosis","cBpjsStatus","cBpjsKelas","cBpjsNomor","cBpjsIuran","cUsia"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
+  });
+  if(program) document.getElementById("cJenisPengaju").value="platform";
+}
 async function simpanCampaign(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
@@ -915,7 +923,7 @@ function ubahCampaign(id){
   rincianAdmin=rincianBaku(c.rincian||[]);
   gambarEditorRincian();
   teksKeCerita(c.cerita || "");
-  document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program";
+  document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program"; sesuaikanJenisCampaignAdmin();
   document.getElementById("cNamaPenerima").value = c.nama_penerima || "";
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
