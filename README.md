@@ -13,7 +13,7 @@ galang dana, profil yayasan).
 1. Buat repositori publik baru bernama `sapa-peduli` di github.com.
 2. Unggah `index.html` dan folder `assets` ke repositori itu.
 3. Buka Settings → Pages → Source: "Deploy from a branch" → Branch: `main`, folder `/ (root)` → Save.
-4. Tunggu ±1 menit. Website tayang di `https://jejaksiranting.github.io/sapa-peduli/`
+4. Tunggu ±1 menit. Website tayang di `https://sapasesama.github.io/`
 
 ## Pengaturan yang harus diisi (di bagian atas <script> pada index.html)
 - `TAUTAN_MIDTRANS` — Payment Link dari dashboard Midtrans. Jika diisi, tombol
