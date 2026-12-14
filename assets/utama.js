@@ -1665,8 +1665,10 @@ function cariCampaign(){
   kategoriAktif="Semua"; renderKategori(); renderCampaign(teks);
   const judul=document.getElementById("judulJembatan");
   if(judul) judul.textContent = teks ? 'Hasil pencarian "'+teks+'"' : "Jembatan Kebaikan";
-  const bagian=document.getElementById("daftar-galang dana");
-  if(bagian) bagian.scrollIntoView({behavior:"smooth",block:"start"});
+  const judulDonasi=document.getElementById("judulDonasi");
+  if(judulDonasi) judulDonasi.textContent = teks ? 'Hasil pencarian "'+teks+'"' : "Donasi";
+  tampilHalaman('daftar');
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function pindahTabDetail(tab){
