@@ -1054,7 +1054,7 @@ function nomorWaInternasional(nomor){
   if(n.startsWith("8")) return "62"+n;
   return n;
 }
-async function tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan}){
+async function tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan,campaignId,slug}){
   const sapaan=nama?("Halo "+nama+","):"Halo Sahabat SAPA,";
   const isi=sapaan+"\n\n"+pesan+"\n\nTerima kasih.\nAdmin SAPA Sesama\nMari Peduli, Mari Berbagi! Dari Kita untuk Sesama!";
   const wa=nomorWaInternasional(whatsapp);
@@ -1063,7 +1063,7 @@ async function tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan}){
   if(!tujuan) return;
   let catatanId=null;
   try{
-    const {data}=await sb.from("notifikasi_penggalang").insert({email:email||null,whatsapp:whatsapp||null,kanal:kanal,tujuan:tujuan,judul:judul,pesan:isi,status:"siap_dikirim"}).select("id").single();
+    const {data}=await sb.from("notifikasi_penggalang").insert({email:email||null,whatsapp:whatsapp||null,kanal:kanal,tujuan:tujuan,judul:judul,pesan:isi,status:"siap_dikirim",campaign_id:campaignId||null,slug:slug||null}).select("id").single();
     if(data) catatanId=data.id;
   }catch(e){}
   const mau=confirm("Kirim pemberitahuan ini ke penggalang dana sekarang lewat "+(wa?"WhatsApp":"email")+"?\n\n"+isi);
@@ -1079,7 +1079,7 @@ async function notifikasiDariCampaign(campaignId,judul,pesan){
     const {data:profil}=await sb.from("profil_penggalang").select("nama,whatsapp").eq("email",email).maybeSingle();
     if(profil){ whatsapp=profil.whatsapp; nama=nama||profil.nama; }
   }
-  await tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan});
+  await tawarkanNotifikasiPenggalang({email,whatsapp,nama,judul,pesan,campaignId,slug:c?c.slug:null});
 }
 async function muatPengajuan(){
   const el=document.getElementById("listPengajuan");
@@ -1169,7 +1169,7 @@ async function reviewPengajuan(id,tingkat){
   await sb.from("pengajuan").update({status:"disetujui"}).eq("id",id);
   alert("Review selesai: campaign "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+".");
   await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
-    judul:"Galang Dana Terverifikasi — SAPA Sesama",
+    judul:"Galang Dana Terverifikasi — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
     pesan:"Galang dana \""+p.judul+"\" sudah selesai direview dan tingkat verifikasinya sekarang "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi SAPA Sesama")+"."+(p.campaign_id?"\n\nLihat galang danamu: https://sapasesama.github.io/"+p.campaign_id:"")});
   await muatPengajuan(); await muatCampaign();
 }
@@ -1183,14 +1183,14 @@ async function tolakPengajuan(id){
   await sb.from("pengajuan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id);
   await muatPengajuan(); await muatCampaign();
   if(p) await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
-    judul:"Galang Dana Ditarik — SAPA Sesama",
+    judul:"Galang Dana Ditarik — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
     pesan:"Galang dana \""+p.judul+"\" kami tarik dari website.\n\nAlasan: "+alasan.trim()+"\n\nBila ada yang perlu ditanyakan atau dilengkapi, balas pesan ini ya."});
 }
 
 
 
 async function infoKekurangan(id){
-  const {data:p}=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul").eq("id",id).single();
+  const {data:p}=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single();
   const isi=prompt("Tuliskan kekurangan yang harus dilengkapi pengaju. Catatan ini tampil di akun pengaju (Galang Dana Saya):",(p&&p.catatan_admin)||"");
   if(isi===null) return;
   const {error}=await sb.from("pengajuan").update({catatan_admin:isi.trim()||null}).eq("id",id);
@@ -1198,7 +1198,7 @@ async function infoKekurangan(id){
   alert("Info kekurangan tersimpan dan tampil di akun pengaju.");
   await muatPengajuan();
   if(p&&isi.trim()) await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
-    judul:"Info Kekurangan Galang Dana — SAPA Sesama",
+    judul:"Info Kekurangan Galang Dana — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
     pesan:"Ada yang perlu dilengkapi pada galang dana \""+p.judul+"\":\n\n"+isi.trim()+"\n\nCatatan ini juga tampil di akunmu pada menu Galang Dana Saya. Mohon dilengkapi ya."});
 }
 async function tolakHapusPengajuan(id){
@@ -1218,7 +1218,7 @@ async function tolakHapusPengajuan(id){
   alert("Pengajuan ditolak dan dihapus. Campaign ditarik dari website."+(alasan.trim()?" Alasan: "+alasan.trim():""));
   await muatPengajuan(); await muatCampaign();
   if(p) await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
-    judul:"Pengajuan Galang Dana Ditolak — SAPA Sesama",
+    judul:"Pengajuan Galang Dana Ditolak — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
     pesan:"Pengajuan galang dana \""+p.judul+"\" belum bisa kami terima dan campaign-nya kami tarik dari website."+(alasan.trim()?"\n\nAlasan: "+alasan.trim():"")+"\n\nBila ada yang perlu ditanyakan, balas pesan ini ya."});
 }
 function unduhSlipPencairan(id){

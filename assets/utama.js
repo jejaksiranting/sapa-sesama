@@ -309,7 +309,7 @@ async function segarkanAkun(){
     }
   }
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
-  ["kotakFormulirPengajuan","kotakMilikSaya","kotakProfilPublik","kotakDonasiSaya","kotakPengaturan","kotakSedekahRutin"].forEach(id=>{
+  ["kotakFormulirPengajuan","kotakMilikSaya","kotakProfilPublik","kotakDonasiSaya","kotakPengaturan","kotakSedekahRutin","kotakNotifikasi"].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.dataset.bagianTerbuka!=="1") el.style.display="none";
   });
@@ -341,6 +341,7 @@ async function segarkanAkun(){
       +menu("Donasi Saya","bukaBagianAkun('kotakDonasiSaya')")
       +menu("Donasi Rutin","bukaBagianAkun('kotakSedekahRutin')")
       +menu("Galang Dana Saya","bukaBagianAkun('kotakMilikSaya')")
+      +menu("Notifikasi <span id='lencanaNotifikasi' style='display:none;background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800'></span>","bukaBagianAkun('kotakNotifikasi')")
       +menu("Buat Galang Dana Baru","bukaBagianAkun('kotakFormulirPengajuan')")
       +menu("Profil Saya","bukaBagianAkun('kotakProfilPublik')")
       +menu("Pengaturan","bukaBagianAkun('kotakPengaturan')")
@@ -354,7 +355,7 @@ async function segarkanAkun(){
       +menu("Tanya Jawab","bukaInfo('faq')")
       +menu("Keluar","keluarAkun()","#c0392b")
       +"</div>";
-    muatDonasiSaya(); muatSedekahRutin();
+    muatDonasiSaya(); muatSedekahRutin(); muatNotifikasiSaya();
   } else {
     masuk.style.display="none"; formulir.style.display="grid";
     document.getElementById("bagianMasuk").style.display=diDaftar?"none":"grid";
@@ -372,7 +373,7 @@ async function segarkanAkun(){
 }
 
 function bukaBagianAkun(id){
-  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
+  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakNotifikasi","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el){ el.style.display=(b===id)?"grid":"none"; el.dataset.bagianTerbuka=(b===id)?"1":"0"; } });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="none";
@@ -381,7 +382,7 @@ function bukaBagianAkun(id){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function kembaliKeAkun(){
-  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
+  const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakNotifikasi","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el){ el.style.display="none"; el.dataset.bagianTerbuka="0"; } });
   const akun=document.getElementById("kotakAkun");
   if(akun) akun.style.display="";
@@ -400,6 +401,35 @@ function jatuhTempoSedekah(p){
   const tgl=new Date(kini.getFullYear(),kini.getMonth(),1);
   if(terakhir&&terakhir>=tgl) tgl.setMonth(tgl.getMonth()+1);
   return tgl;
+}
+async function muatNotifikasiSaya(){
+  const el=document.getElementById("notifikasiSaya"); if(!el) return;
+  const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
+  const email=data.session.user.email;
+  const {data:daftar,error}=await klienPublik().from("notifikasi_penggalang")
+    .select("id,judul,pesan,dibuat,dibaca_pada,campaign_id,slug")
+    .eq("email",email).order("id",{ascending:false}).limit(50);
+  if(error){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Notifikasi belum bisa dimuat.</p>"; return; }
+  const belum=(daftar||[]).filter(n=>!n.dibaca_pada).length;
+  const lencana=document.getElementById("lencanaNotifikasi");
+  if(lencana){ lencana.textContent=belum; lencana.style.display=belum?"inline-block":"none"; }
+  if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada notifikasi. Pemberitahuan dari Admin SAPA Sesama akan tampil di sini.</p>"; return; }
+  el.innerHTML=daftar.map(n=>`<div style="border:1px solid ${n.dibaca_pada?"#e3edf3":"#f0d9b5"};background:${n.dibaca_pada?"#fff":"#fdf8ef"};border-radius:12px;padding:12px 14px;margin-top:10px">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+      <b style="font-size:14.5px;color:#1c2b36">${String(n.judul||"Pemberitahuan").replace(/</g,"&lt;")}</b>
+      ${n.dibaca_pada?"":"<span style='background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;white-space:nowrap'>Baru</span>"}
+    </div>
+    <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${n.dibuat?new Date(n.dibuat).toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):""}</div>
+    <p style="white-space:pre-line;color:#3c4f5e;font-size:14px;line-height:1.65;margin:8px 0 0">${String(n.pesan||"").replace(/</g,"&lt;")}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      ${n.slug?`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${n.id},true);history.replaceState(null,'','/${n.slug}');selesaikanRuteAwal(true)">Lihat Galang Dana</button>`:""}
+      ${n.dibaca_pada?"":`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${n.id})">Tandai Sudah Dibaca</button>`}
+    </div>
+  </div>`).join("");
+}
+async function tandaiNotifikasiDibaca(id,tanpaMuatUlang){
+  await klienPublik().from("notifikasi_penggalang").update({dibaca_pada:new Date().toISOString()}).eq("id",id);
+  if(!tanpaMuatUlang) muatNotifikasiSaya();
 }
 async function muatSedekahRutin(){
   const el=document.getElementById("sedekahRutinSaya"); if(!el) return;
