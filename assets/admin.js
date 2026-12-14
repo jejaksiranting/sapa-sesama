@@ -926,10 +926,10 @@ function ubahCampaign(id){
   document.getElementById("cAdminBank").value = c.admin_bank_manual||0;
   document.getElementById("cDicairkan").value = c.dicairkan||0;
   document.getElementById("cFotoUrl").value = c.foto || ""; pratinjauFotoUrl(c.foto || "");
+  document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program"; sesuaikanJenisCampaignAdmin();
   rincianAdmin=rincianBaku(c.rincian||[]);
   gambarEditorRincian();
   teksKeCerita(c.cerita || "");
-  document.getElementById("cJenisCampaign").value = c.jenis_campaign || "program"; sesuaikanJenisCampaignAdmin();
   document.getElementById("cNamaPenerima").value = c.nama_penerima || "";
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
