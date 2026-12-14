@@ -204,7 +204,7 @@ function renderCampaign(filterTeks=""){
   document.getElementById("stat-galang dana").textContent = CAMPAIGNS.length;
   document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
   document.getElementById("stat-tersalurkan").textContent = rp(DANA_TERSALURKAN);
-  ["stat-program","stat-program-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el&&(!el.textContent||el.textContent==="0")) el.textContent=CAMPAIGNS.length; });
+  ["stat-program","stat-program-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el&&CAMPAIGNS.length>Number(el.textContent||0)) el.textContent=CAMPAIGNS.length; });
   ["stat-terbantu","stat-terbantu-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el&&(!el.textContent||el.textContent==="0")) el.textContent=CAMPAIGNS.filter(c=>(c.dicairkan||0)>0).length; });
   sesuaikanStat();
 }
