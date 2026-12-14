@@ -1489,6 +1489,7 @@ function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dat
 async function ubahProgramSaya(i){
   const c=campaignSaya[i]; if(!c) return;
   window.ubahCampaignId=c.id;
+  tampilHalaman("ajukan");
   await bukaAjukan();
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
   isi("pjJenis",c.jenis_pengaju||"lembaga");
