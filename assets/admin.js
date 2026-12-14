@@ -851,7 +851,25 @@ function gambarHasilPerubahan(){
   const el=document.getElementById("hasilPerubahan");
   if(!kata){ el.innerHTML=""; return; }
   const daftar=daftarCampaign.filter(c=>(c.judul+" "+(c.nama_penerima||"")+" "+(c.slug||"")+" "+(c.penggalang||"")).toLowerCase().includes(kata)).slice(0,10);
-  el.innerHTML=daftar.length?daftar.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6f0f4"><div><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.nama_penerima||c.penggalang||""} · ${c.kategori}</small></div><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Pilih &amp; Ubah</button></div>`).join(""):"Tidak ditemukan. Coba kata kunci lain.";
+  el.innerHTML=daftar.length?daftar.map(c=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6f0f4"><div><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.nama_penerima||c.penggalang||""} · ${c.kategori}</small></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-kecil" onclick="ubahCampaign(${c.id})">Pilih &amp; Ubah</button><button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'data')">Akses Perbaikan Data</button><button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'berkas')">Akses Perbaikan Berkas</button><button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'keduanya')">Akses Data &amp; Berkas</button></span></div>`).join(""):"Tidak ditemukan. Coba kata kunci lain.";
+}
+async function beriAksesCampaign(campaignId,akses){
+  const c=daftarCampaign.find(x=>x.id===campaignId); if(!c) return;
+  const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:","");
+  if(isi===null) return;
+  if(!isi.trim()){ alert("Keterangan perbaikan wajib ditulis agar penggalang dana tahu yang harus diperbaiki."); return; }
+  const {data:ada}=await sb.from("pengajuan").select("id").eq("campaign_id",campaignId).order("id",{ascending:false}).limit(1);
+  let error=null;
+  if(ada&&ada.length){
+    ({error}=await sb.from("pengajuan").update({akses_perbaikan:akses,catatan_admin:isi.trim(),status:"menunggu"}).eq("id",ada[0].id));
+  } else {
+    ({error}=await sb.from("pengajuan").insert({campaign_id:campaignId,email:c.email_pengaju,nama_pengaju:c.nama_penggalang||c.penggalang,whatsapp:c.telepon_penggalang,judul:c.judul,kategori:c.kategori,target:c.target,cerita:c.cerita,rincian:c.rincian,status:"menunggu",akses_perbaikan:akses,catatan_admin:isi.trim()}));
+  }
+  if(error){ alert("Gagal membuka akses perbaikan. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
+  alert("Akses perbaikan "+(akses==="data"?"data":akses==="berkas"?"berkas":"data dan berkas")+" sudah dibuka untuk penggalang dana. Akses tertutup kembali sesudah perbaikan dikirim.");
+  await tawarkanNotifikasiPenggalang({email:c.email_pengaju,whatsapp:c.telepon_penggalang,nama:c.nama_penggalang||c.penggalang,
+    judul:"Akses Perbaikan Galang Dana Dibuka — SAPA Sesama",campaignId:campaignId,slug:c.slug||String(campaignId),
+    pesan:"Admin membuka akses perbaikan "+(akses==="data"?"data":akses==="berkas"?"berkas":"data dan berkas")+" untuk galang dana \""+c.judul+"\".\n\nYang perlu diperbaiki:\n"+isi.trim()+"\n\nBuka akunmu, masuk Galang Dana Saya, lalu Kelola Galang Dana. Sesudah perbaikan dikirim, akses tertutup kembali dan admin mereview ulang."});
 }
 function ubahCampaign(id){
   const c = daftarCampaign.find(x=>x.id===id); if(!c) return;
