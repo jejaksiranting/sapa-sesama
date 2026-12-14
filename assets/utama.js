@@ -571,7 +571,8 @@ async function simpanPengaturan(){
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null,jenis:jenisAkun,
     nama_lembaga:lembaga?(document.getElementById("pgNamaLembaga").value.trim()||null):null,
     nomor_sk:lembaga?(document.getElementById("pgNomorSk").value.trim()||null):null,
-    nama_penanggung_jawab:lembaga?nama:null});
+    nama_penanggung_jawab:lembaga?nama:null,
+    nama_tampil:lembaga?(document.getElementById("pgNamaLembaga").value.trim()||null):undefined});
   if(error) keteranganHasil(pesan,"gagal",error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
@@ -1167,7 +1168,10 @@ async function simpanProfilPublik(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
-  const namaTampil=document.getElementById("ppNamaTampil").value.trim();
+  let namaTampil=document.getElementById("ppNamaTampil").value.trim();
+  const {data:barisProfil}=await klienPublik().rpc("profil_saya");
+  const profilSaya=(barisProfil||[])[0]||{};
+  if((profilSaya.jenis==="lembaga"||profilSaya.jenis==="komunitas")&&profilSaya.nama_lembaga) namaTampil=profilSaya.nama_lembaga;
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   if(error) keteranganHasil(document.getElementById("ppPesan"),"gagal","Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else { keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan."); muatDonasiSaya(false); }
