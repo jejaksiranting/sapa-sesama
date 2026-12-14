@@ -1792,7 +1792,7 @@ async function kirimPengajuanDalam(){
     const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
     if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
     const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,gambar:isi.gambar||undefined,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
-    if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+    if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal diterbitkan: "+(errU.message||"kesalahan sistem")+"."); return; }
     keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
     pesan.scrollIntoView({behavior:"smooth",block:"center"});
     window.ubahCampaignId=null;
