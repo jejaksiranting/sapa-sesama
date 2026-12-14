@@ -1698,6 +1698,7 @@ document.addEventListener("input",e=>{
 });
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
+  keteranganHasil(pesan,"belum","Sedang menyimpan, tunggu sebentar…");
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: daftar atau masuk akun dulu, menggalang dana wajib memiliki akun."); return; }
   const isi={email:data.session.user.email,
