@@ -520,14 +520,42 @@ async function simpanPengaturan(){
   else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
 }
+function lihatSandiPengaturan(idKolom,idMata){
+  const kolom=document.getElementById(idKolom), mata=document.getElementById(idMata);
+  const terlihat=kolom.type==="password";
+  kolom.type=terlihat?"text":"password";
+  mata.textContent=terlihat?"🙈":"👁️";
+  mata.title=terlihat?"Sembunyikan kata sandi":"Lihat kata sandi";
+  mata.setAttribute("aria-label",(terlihat?"Sembunyikan ":"Lihat ")+(idKolom==="pgSandi"?"kata sandi baru":"ulangan kata sandi baru"));
+  kolom.focus();
+}
+function cekSandiPengaturan(){
+  const kolomA=document.getElementById("pgSandi"),kolomB=document.getElementById("pgSandiUlang"),pesan=document.getElementById("pgSandiPesan");
+  const a=kolomA.value,b=kolomB.value;
+  kolomA.style.borderColor="#cfdde6"; kolomB.style.borderColor="#cfdde6";
+  if(!a&&!b){ pesan.style.display="none"; return; }
+  pesan.style.display="block";
+  if(a&&a.length<6){ kolomA.style.borderColor="#c0392b"; pesan.style.color="#c0392b"; pesan.textContent="Kata sandi minimal 6 karakter."; }
+  else if(b&&a!==b){ kolomB.style.borderColor="#c0392b"; pesan.style.color="#c0392b"; pesan.textContent="Kata sandi tidak sesuai. Ulangi kata sandi yang sama persis."; }
+  else if(a&&a===b){ kolomA.style.borderColor="#1faa6b"; kolomB.style.borderColor="#1faa6b"; pesan.style.color="#1faa6b"; pesan.textContent="Kata sandi sesuai."; }
+  else pesan.style.display="none";
+}
 async function gantiSandiSaya(){
   const pesan=document.getElementById("pgPesan");
   const sandi=document.getElementById("pgSandi").value;
+  const sandiUlang=document.getElementById("pgSandiUlang").value;
   if(sandi.length<6){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi baru minimal 6 karakter."); return; }
+  if(!sandiUlang){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: ulangi kata sandi baru pada kolom di bawahnya."); return; }
+  if(sandi!==sandiUlang){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi tidak sesuai. Ulangi kata sandi yang sama persis."); return; }
   const {error}=await klienPublik().auth.updateUser({password:sandi});
   if(error) keteranganHasil(pesan,"gagal","Kata sandi gagal diganti. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
-  else keteranganHasil(pesan,"berhasil","Kata sandi berhasil diganti.");
-  if(!error) document.getElementById("pgSandi").value="";
+  else keteranganHasil(pesan,"berhasil","Kata sandi berhasil diganti. Sekarang kamu juga bisa masuk dengan email dan kata sandi ini.");
+  if(!error){
+    ["pgSandi","pgSandiUlang"].forEach(id=>{ const kolom=document.getElementById(id); kolom.value=""; kolom.type="password"; });
+    document.getElementById("mataPgSandi").textContent="👁️";
+    document.getElementById("mataPgSandiUlang").textContent="👁️";
+    cekSandiPengaturan();
+  }
 }
 let campaignSaya=[];
 async function muatMilikSaya(){
