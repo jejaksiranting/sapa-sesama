@@ -1061,7 +1061,7 @@ function cekSandiDaftar(){
 }
 function tampilDaftar(){ history.replaceState(null,"","/daftar"); document.getElementById("bagianMasuk").style.display="none"; document.getElementById("bagianDaftar").style.display="grid"; const j=document.getElementById("judulAkun"),s=document.getElementById("subAkun"); if(j) j.textContent="Daftar"; if(s) s.textContent="Daftar untuk kemudahan berdonasi dan menggalang dana."; document.getElementById("akNama").focus(); }
 function tampilMasuk(){ history.replaceState(null,"","/akun"); document.getElementById("bagianDaftar").style.display="none"; document.getElementById("bagianMasuk").style.display="grid"; const j=document.getElementById("judulAkun"),s=document.getElementById("subAkun"); if(j) j.textContent="Masuk"; if(s) s.textContent="Masuk untuk kemudahan berdonasi dan menggalang dana."; document.getElementById("akEmail").focus(); }
-async function bukaMasuk(){ await bukaAjukan(); tampilMasuk(); }
+async function bukaMasuk(){ await bukaAjukan(); const {data}=await klienPublik().auth.getSession(); if(!data.session) tampilMasuk(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
   const dariDaftar=location.pathname==="/daftar";
@@ -1615,6 +1615,15 @@ function bukaCampaign(id){
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("infoPenggalang").textContent=c.penggalang;
+  const fotoPenggalangEl=document.getElementById("infoPenggalangFoto");
+  if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="👤";
+  if(c.emailPengaju){
+    klienPublik().from("profil_penggalang").select("nama_tampil,foto_profil").eq("email",c.emailPengaju).maybeSingle().then(({data:profil})=>{
+      if(!campaignAktif||campaignAktif.id!==c.id||!profil) return;
+      if(profil.nama_tampil) document.getElementById("infoPenggalang").textContent=profil.nama_tampil;
+      if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
+    }).catch(()=>{});
+  }
   document.getElementById("centangPenggalang").style.display =
     (c.tingkatVerifikasi==="terverifikasi"||c.tingkatVerifikasi==="optimasi") ? "inline-flex" : "none";
   document.getElementById("labelTerverifikasiInfo").textContent =
