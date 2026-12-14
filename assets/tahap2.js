@@ -31,6 +31,13 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         donaturPer[d.campaign_id].push([d.nama_tampil, d.jumlah, d.pesan||"", d.id]);
     });
 
+    const emailPenggalang=[...new Set(cmp.data.map(c=>c.email_pengaju).filter(Boolean))];
+    const profilPerEmail={};
+    if(emailPenggalang.length){
+      const {data:profilPenggalang}=await sb.from("profil_penggalang")
+        .select("email,nama_tampil,foto_profil").in("email",emailPenggalang);
+      (profilPenggalang||[]).forEach(p=>{ profilPerEmail[p.email]=p; });
+    }
     CAMPAIGNS.length = 0;
     const hariIni=new Date(); hariIni.setHours(0,0,0,0);
     cmp.data.forEach(c=>{
@@ -44,7 +51,9 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       target: c.target, terkumpul: c.terkumpul, sisaHari, tanggalBerakhir: c.tanggal_berakhir||"",
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: c.foto || "", slug: c.slug || "", galeri: c.galeri || [], cerita: c.cerita || "",
-      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null, terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
+      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null,
+      namaTampilPenggalang: (profilPerEmail[c.email_pengaju]||{}).nama_tampil || "",
+      fotoPenggalang: (profilPerEmail[c.email_pengaju]||{}).foto_profil || "", terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
       jenisPengaju: c.jenis_pengaju || "", jenisCampaign: c.jenis_campaign || "", namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
     });});
 

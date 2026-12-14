@@ -1614,9 +1614,11 @@ function bukaCampaign(id){
       :'<p style="color:var(--abu);font-size:14px;margin:6px 0 0">Belum ada kabar terbaru. Setiap pencairan dan perkembangan galang dana akan dilaporkan di sini secara terbuka.</p>');
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
-  document.getElementById("infoPenggalang").textContent=c.penggalang;
+  document.getElementById("infoPenggalang").textContent=c.namaTampilPenggalang||c.penggalang;
   const fotoPenggalangEl=document.getElementById("infoPenggalangFoto");
-  if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="👤";
+  if(fotoPenggalangEl) fotoPenggalangEl.innerHTML=c.fotoPenggalang
+    ? "<img src='"+c.fotoPenggalang+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>"
+    : "<img src='"+FOTO_PROFIL_BAKU+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
   if(c.emailPengaju){
     klienPublik().from("profil_penggalang").select("nama_tampil,foto_profil").eq("email",c.emailPengaju).maybeSingle().then(({data:profil})=>{
       if(!campaignAktif||campaignAktif.id!==c.id||!profil) return;
