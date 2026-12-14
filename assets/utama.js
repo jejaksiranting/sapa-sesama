@@ -673,6 +673,17 @@ function gambarCampaignSaya(){
       <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <textarea id="sayaCerita${i}" rows="6" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      <div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:6px">
+        <b style="font-size:13.5px">Rincian Penggunaan Dana</b>
+        ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
+          if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada rincian penggunaan dana.</span>";
+          let total=0;
+          const baris=daftar.map((r,ri)=>{ const nominal=Number(r[1])||0; total+=nominal;
+            return `<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px"><span>${ri+1}. ${String(r[0]||"").replace(/</g,"&lt;")}</span><b>${rp(nominal)}</b></div>`; }).join("");
+          return baris+`<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px;border-top:1px solid #e3edf3;padding-top:6px"><span><b>Total rincian</b></span><b>${rp(total)}</b></div>`;
+        })()}
+        <span style="font-size:12.5px;color:#5a7182">Rincian terkunci sesudah terbit. Bila ada yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</span>
+      </div>
       ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Data dan berkas galang dana terkunci sesudah terbit. Bila ada data yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
       ${["berkas","keduanya"].includes(aksesPer[c.id])?`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px"><b>Unggah berkas pengganti</b>
         <label style="font-size:13px">KTP penggalang/penanggung jawab <input id="perbaikiKtpPenggalang${i}" type="file" accept="image/*,.pdf"></label>
