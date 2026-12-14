@@ -959,6 +959,20 @@ footer li{margin-bottom:6px}
           <span id="pjDiagnosaStatus" style="color:var(--abu);font-size:13px"></span>
         </div>
         <small style="color:#6b7f8d">File pendukung diagnosa, misalnya surat keterangan dokter atau rujukan rumah sakit, hanya terlihat dan dapat diunduh admin.</small>
+        <label style="font-size:13px;font-weight:600">BPJS penerima manfaat</label>
+        <select id="pjBpjsStatus" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanBpjs()">
+          <option value="">Belum diisi</option>
+          <option value="aktif">Punya BPJS dan aktif</option>
+          <option value="tidak-aktif">Punya BPJS tetapi tidak aktif / ada tunggakan</option>
+          <option value="tidak-punya">Tidak punya BPJS</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="pjBpjsKelas" placeholder="Kelas BPJS, mis. Kelas 3" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+          <input id="pjBpjsNomor" placeholder="Nomor BPJS (hanya terlihat admin)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+        </div>
+        <label style="font-size:13px;font-weight:600">Iuran / tunggakan BPJS yang perlu dibayar (Rp)</label>
+        <input id="pjBpjsIuran" type="number" min="0" placeholder="0 bila BPJS aktif dan ditanggung" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <small id="pjBpjsCatatan" style="color:#6b7f8d">Bila BPJS aktif, Biaya Rumah Sakit di Rencana Kebutuhan Biaya menjadi Rp0 karena ditanggung BPJS.</small>
       </div>
       <div style="border:1px solid #e3edf3;border-radius:12px;padding:12px;display:grid;gap:8px">
         <b style="font-size:14px">Pelengkap Data <span title="Opsional" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:#0a5a84;color:#fff;font-weight:700;font-size:12px;line-height:18px;text-align:center;vertical-align:middle">!</span></b>
@@ -1173,13 +1187,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=440"></script>
+<script src="assets/utama.js?v=441"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=440"></script>
-<script src="assets/tahap2.js?v=440"></script>
+<script src="assets/info.js?v=441"></script>
+<script src="assets/tahap2.js?v=441"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>

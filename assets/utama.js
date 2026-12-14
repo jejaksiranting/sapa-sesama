@@ -604,7 +604,7 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,wilayah_tampil,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,wilayah_tampil,bpjs_status,bpjs_kelas,bpjs_nomor,bpjs_iuran,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan").eq("email",email);
@@ -1389,6 +1389,20 @@ async function sisipFotoPengajuan(){
   }catch(e){ status.textContent="Foto tidak bisa diproses. Coba foto lain."; }
   document.getElementById("pjFotoSisipFile").value="";
 }
+function sesuaikanBpjs(){
+  const status=document.getElementById("pjBpjsStatus").value;
+  const catatan=document.getElementById("pjBpjsCatatan");
+  if(status==="aktif"){ document.getElementById("pjBpjsIuran").value=0;
+    document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
+      const judul=wadah.querySelector("b");
+      if(judul&&judul.textContent.replace(/^\d+\.\s*/,"")==="Biaya Rumah Sakit"){
+        wadah.querySelectorAll(".pjSubNominal").forEach(x=>x.value=0);
+        const nama=wadah.querySelector(".pjSubNama"); if(nama&&!nama.value) nama.value="Ditanggung BPJS";
+      }});
+    if(catatan) catatan.textContent="BPJS aktif: Biaya Rumah Sakit Rp0 karena ditanggung BPJS.";
+    try{ hitungRincianPengajuan(); }catch(e){}
+  } else if(catatan) catatan.textContent=status==="tidak-aktif"?"BPJS tidak aktif: isi iuran/tunggakan yang perlu dibayar agar BPJS aktif kembali.":"Tidak punya BPJS: Biaya Rumah Sakit diisi sesuai kebutuhan.";
+}
 function sesuaikanFormulirPengajuan(){
   const jenis=document.getElementById("pjJenis").value;
   const lembaga=jenis==="lembaga"||jenis==="komunitas";
@@ -1509,6 +1523,7 @@ async function ubahProgramSaya(i){
   document.getElementById("pjSlug").dataset.manual="1";
   isi("pjAjakan",c.ajakan_singkat);
   isi("pjDiagnosa",c.diagnosis||c.diagnosa);
+  isi("pjBpjsStatus",c.bpjs_status); isi("pjBpjsKelas",c.bpjs_kelas); isi("pjBpjsNomor",c.bpjs_nomor); isi("pjBpjsIuran",c.bpjs_iuran||"");
   if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); try{ sesuaikanFormulirPengajuan(); }catch(e){} }
   isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
   document.getElementById("pjCerita").innerHTML=c.cerita||"";
@@ -1597,6 +1612,10 @@ async function kirimPengajuan(){
     isi.alamat_penerima=document.getElementById("pjLokasiProgram").value.trim()||null;
   }
   isi.diagnosa=isi.kategori==="Kesehatan"?(document.getElementById("pjDiagnosa").value.trim()||null):null;
+  isi.bpjs_status=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsStatus").value||null):null;
+  isi.bpjs_kelas=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsKelas").value.trim()||null):null;
+  isi.bpjs_nomor=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsNomor").value.trim()||null):null;
+  isi.bpjs_iuran=isi.kategori==="Kesehatan"?(Number(document.getElementById("pjBpjsIuran").value)||0):0;
   const berkas={...(window.berkasAdminPengajuan||{})};
   const pelengkap=[...document.querySelectorAll("#pjPelengkap > div")];
   if(pelengkap.length){
@@ -1636,7 +1655,7 @@ async function kirimPengajuan(){
     if(!confirm("Apakah perubahan data ini sudah benar?")) return;
     const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
     if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
-    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,wilayah_tampil:isi.wilayah_tampil||null,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
+    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
     if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
     keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
     window.ubahCampaignId=null;
@@ -1646,7 +1665,7 @@ async function kirimPengajuan(){
   const slugDiminta=slug;
   const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
   if(cekSlug) slug=slug+"-"+Date.now().toString(36);
-  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp}).select("id,slug").single();
+  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran}).select("id,slug").single();
   if(errC){ keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
   isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
