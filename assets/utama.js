@@ -1487,7 +1487,7 @@ function hitungRincianPengajuan(){
 function rapikanSlug(v){ return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,60); }
 function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dataset.manual) s.value=rapikanSlug(document.getElementById("pjJudul").value); }
 async function ubahProgramSaya(i){
-  const c=(window.campaignSaya||[])[i]; if(!c) return;
+  const c=campaignSaya[i]; if(!c) return;
   window.ubahCampaignId=c.id;
   await bukaAjukan();
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
