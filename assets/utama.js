@@ -472,7 +472,7 @@ function bayarSedekahRutin(id,slug,nominal){
     if(c) bukaCampaign(c.id); else history.replaceState(null,"","/"+slug);
   }
 }
-async function muatDonasiSaya(){
+async function muatDonasiSaya(perbaruiFormulirProfil=true){
   const el=document.getElementById("donasiSaya"); if(!el) return;
   const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
   const email=data.session.user.email;
@@ -484,10 +484,12 @@ async function muatDonasiSaya(){
     if(fotoAkun) fotoAkun.innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil' style='width:100%;height:100%;object-fit:cover'>";
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgWa").value=profil.whatsapp||"";
-    document.getElementById("ppWilayah").value=profil.wilayah||"";
-    document.getElementById("ppBio").value=profil.bio||"";
-    document.getElementById("ppNamaTampil").value=profil.nama_tampil||"";
-    document.getElementById("ppFoto").src=profil.foto_profil||FOTO_PROFIL_BAKU;
+    if(perbaruiFormulirProfil){
+      document.getElementById("ppWilayah").value=profil.wilayah||"";
+      document.getElementById("ppBio").value=profil.bio||"";
+      document.getElementById("ppNamaTampil").value=profil.nama_tampil||"";
+      document.getElementById("ppFoto").src=profil.foto_profil||FOTO_PROFIL_BAKU;
+    }
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgEmail").value=data.session.user.email;
     document.getElementById("pgWa").value=profil.whatsapp||"";
@@ -940,7 +942,7 @@ async function simpanProfilPublik(){
   const namaTampil=document.getElementById("ppNamaTampil").value.trim();
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   if(error) keteranganHasil(document.getElementById("ppPesan"),"gagal","Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
-  else { keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan."); muatDonasiSaya(); }
+  else { keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan."); muatDonasiSaya(false); }
 }
 async function unggahFotoProfilSaya(){
   const pesan=document.getElementById("ppPesan");
@@ -969,7 +971,7 @@ async function unggahFotoProfilSaya(){
     if(salahSimpan){ pesan.textContent="Foto terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
     document.getElementById("ppFoto").src=url;
     pesan.textContent="Foto profil tersimpan ("+Math.round(blob.size/1024)+" KB).";
-    muatDonasiSaya();
+    muatDonasiSaya(false);
   }catch(e){ pesan.textContent="Foto tidak bisa diproses. Coba foto lain."; }
 }
 async function hapusFotoProfilSaya(){
@@ -980,7 +982,7 @@ async function hapusFotoProfilSaya(){
   if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal dihapus. Coba lagi."); return; }
   document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
   pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
-  muatDonasiSaya();
+  muatDonasiSaya(false);
 }
 async function nomorWhatsAppSudahTerdaftar(nomor,email){
   const {data,error}=await klienPublik().rpc("nomor_whatsapp_terdaftar",{p_nomor:nomor,p_email:email||null});
