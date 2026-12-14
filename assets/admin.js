@@ -773,7 +773,8 @@ function sesuaikanJenisCampaignAdmin(){
     const el=document.getElementById(id);
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
-  if(program) document.getElementById("cJenisPengaju").value="platform";
+  if(program){ document.getElementById("cJenisPengaju").value="platform"; }
+  document.querySelectorAll("#tab-pengajuan-program b").forEach(b=>{ if(b.textContent.trim()==="Penggalang Dana") b.style.display=program?"none":""; });
 }
 async function simpanCampaign(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
