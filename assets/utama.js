@@ -1257,7 +1257,7 @@ function sesuaikanFormulirPengajuan(){
 function gambarRincianPengajuan(){
   const jenis=document.getElementById("pjJenis").value;
   const el=document.getElementById("pjRincian");
-  const isianLama={};
+  const isianLama={}; const isianPerUrutan=[];
   el.querySelectorAll("[id^='pjPos']").forEach(wadah=>{
     const judulPos=wadah.parentElement.querySelector("b");
     const namaPos=judulPos?judulPos.textContent.replace(/^\d+\.\s*/,""):"";
@@ -1265,6 +1265,7 @@ function gambarRincianPengajuan(){
       b.querySelector(".pjSubNama")?b.querySelector(".pjSubNama").value:"",
       b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""
     ]).filter(x=>x[0]||x[1]);
+    isianPerUrutan.push(isianLama[namaPos]);
   });
   const daftarPos=posPengajuan();
   el.innerHTML=daftarPos.map((pos,i)=>{
@@ -1277,7 +1278,7 @@ function gambarRincianPengajuan(){
     </div>`;}).join("");
   daftarPos.forEach((pos,i)=>{
     if(pos[0]==="Operasional Lembaga/Relawan Pendamping"&&jenis==="pribadi") return;
-    const lama=isianLama[pos[0]]||[];
+    const lama=isianLama[pos[0]]||isianPerUrutan[i]||[];
     if(!lama.length){ tambahBarisRincian(i); return; }
     lama.forEach(x=>{
       tambahBarisRincian(i);
