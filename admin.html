@@ -152,6 +152,10 @@
           <div><label>No telepon/WhatsApp penerima</label><input id="cTeleponPenerima" inputmode="tel" oninput="salinPenggalang()"></div>
           <div><label>Wilayah yang ditampilkan</label><input id="cWilayah" placeholder="mis. Tasikmalaya, Jawa Barat"></div>
           <div><label>Hasil diagnosis (program kesehatan individu, tampil publik)</label><input id="cDiagnosis" placeholder="mis. Glaucoma pada kedua mata"></div>
+          <div><label>BPJS penerima manfaat (khusus kesehatan 1 orang)</label><select id="cBpjsStatus"><option value="">Belum diisi</option><option value="aktif">Punya BPJS dan aktif</option><option value="tidak-aktif">Punya BPJS tetapi tidak aktif / tunggakan</option><option value="tidak-punya">Tidak punya BPJS</option></select></div>
+          <div><label>Kelas BPJS</label><input id="cBpjsKelas" placeholder="mis. Kelas 3"></div>
+          <div><label>Nomor BPJS (hanya admin)</label><input id="cBpjsNomor" placeholder="Nomor BPJS"></div>
+          <div><label>Iuran / tunggakan BPJS (Rp)</label><input id="cBpjsIuran" type="number" min="0" value="0"></div>
           <div><label>Usia penerima manfaat (tampil publik)</label><input id="cUsia" placeholder="mis. 6 tahun"></div>
         </div>
         <b style="display:block;margin:12px 0 2px">Penggalang Dana</b>
@@ -532,8 +536,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=443"></script>
-<script src="assets/admin-dana.js?v=443"></script>
-<script src="assets/admin-atur.js?v=443"></script>
+<script src="assets/admin.js?v=444"></script>
+<script src="assets/admin-dana.js?v=444"></script>
+<script src="assets/admin-atur.js?v=444"></script>
 </body>
 </html>
