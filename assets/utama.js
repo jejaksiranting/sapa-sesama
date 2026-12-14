@@ -656,7 +656,8 @@ function gambarCampaignSaya(){
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'data')">Ubah &amp; Rincian</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'data')">Ubah Galang Dana</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'rincian')">Rencana Kebutuhan Biaya</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cair')">Ajukan Pencairan</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'kwitansi')">Laporan Kwitansi</button>
       <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
@@ -669,7 +670,8 @@ function gambarCampaignSaya(){
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
-      <div style="display:grid;gap:8px">
+      </div>
+      <div id="rincianSaya${i}" style="display:grid;gap:8px">
         <b style="font-size:14px">Rencana Kebutuhan Biaya</b>
         ${(()=>{ let daftar=Array.isArray(c.rincian)?c.rincian:[];
           if(!daftar.length){
@@ -700,12 +702,14 @@ function gambarCampaignSaya(){
         })()}
         <span style="font-size:12.5px;color:#5a7182">Rincian dapat diubah sebelum diiklankan. Sesudah diiklankan terkunci, hanya admin yang dapat mengubah.</span>
       </div>
+      <div id="data2Saya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
       <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
       <label style="font-size:13px;font-weight:600">Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
       <textarea id="sayaAjakan${i}" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.ajakan_singkat||"").replace(/</g,"&lt;")}</textarea>
+      </div>
       ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Link, judul, cerita, dan ajakan kebaikan dapat diubah selama belum diiklankan. Target, rincian, dan berkas terkunci sesudah terbit; bila ada yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
       ${["berkas","keduanya"].includes(aksesPer[c.id])?`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px"><b>Unggah berkas pengganti</b>
         <label style="font-size:13px">KTP penggalang/penanggung jawab <input id="perbaikiKtpPenggalang${i}" type="file" accept="image/*,.pdf"></label>
@@ -812,9 +816,11 @@ function bukaDetailSaya(i,bagian){
   const kartu=document.getElementById("kartuSaya"+i); if(kartu) kartu.style.display="";
   const d=document.getElementById("detailSaya"+i); if(!d) return;
   d.style.display="grid";
-  ["data","cair","kwitansi"].forEach(b=>{
+  ["data","data2","rincian","cair","kwitansi"].forEach(b=>{
     const el=document.getElementById(b+"Saya"+i);
-    if(el) el.style.display=(b===bagian)?"grid":"none";
+    if(!el) return;
+    const tampil=bagian==="data"?(b==="data"||b==="data2"):b===bagian;
+    el.style.display=tampil?"grid":"none";
   });
   window.scrollTo({top:0,behavior:"smooth"});
 }
