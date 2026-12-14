@@ -1648,15 +1648,20 @@ function kumpulDraftGalang(){
     ajakan:ambil("pjAjakan"),cerita:document.getElementById("pjCerita").innerHTML,rincian,
     disimpan:new Date().toISOString()};
 }
-function simpanDraftGalang(otomatis){
-  try{ localStorage.setItem("draftGalangSapa",JSON.stringify(kumpulDraftGalang()));
+async function simpanDraftGalang(otomatis){
+  try{ const draft=kumpulDraftGalang(); localStorage.setItem("draftGalangSapa",JSON.stringify(draft));
+    const {data}=await klienPublik().auth.getSession();
+    if(data.session) await klienPublik().from("draft_galang").upsert({email:data.session.user.email,isi:draft,diubah_pada:new Date().toISOString()});
     const pesan=document.getElementById("pjDraftPesan");
     if(pesan) pesan.textContent=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+". Hanya terlihat olehmu dan admin, tidak tampil publik.";
   }catch(e){}
 }
-function muatDraftGalang(){
+async function muatDraftGalang(){
   let draft=null;
-  try{ draft=JSON.parse(localStorage.getItem("draftGalangSapa")||"null"); }catch(e){}
+  try{ const {data}=await klienPublik().auth.getSession();
+    if(data.session){ const {data:baris}=await klienPublik().from("draft_galang").select("isi").eq("email",data.session.user.email).maybeSingle(); if(baris) draft=baris.isi; }
+  }catch(e){}
+  if(!draft) try{ draft=JSON.parse(localStorage.getItem("draftGalangSapa")||"null"); }catch(e){}
   const pesan=document.getElementById("pjDraftPesan");
   if(!draft){ if(pesan) pesan.textContent="Belum ada draft tersimpan di perangkat ini."; return; }
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
