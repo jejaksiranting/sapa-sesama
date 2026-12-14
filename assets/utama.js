@@ -671,7 +671,15 @@ function gambarCampaignSaya(){
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
       <div style="display:grid;gap:8px">
         <b style="font-size:14px">Rencana Kebutuhan Biaya</b>
-        ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
+        ${(()=>{ let daftar=Array.isArray(c.rincian)?c.rincian:[];
+          if(!daftar.length){
+            const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan");
+            const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
+            daftar=(kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"])
+              .filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
+              .map(nama=>[nama,0,[[nama,0]]]);
+            c.rincian=daftar;
+          }
           const kunci=(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":"";
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada rincian penggunaan dana.</span>";
           let total=0;
