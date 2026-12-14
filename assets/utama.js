@@ -1606,7 +1606,7 @@ async function ubahProgramSaya(i){
     hitungRincianPengajuan();
   }catch(e){}
   const tombol=document.querySelector("[onclick='kirimPengajuan()']");
-  if(tombol) tombol.textContent="Simpan Perubahan Program";
+  if(tombol) tombol.textContent="Terbitkan Perubahan Sekarang";
   const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
   if(judulForm) judulForm.textContent="Ubah Data Program";
   setTimeout(()=>{ isi("pjJudul",c.judul); isi("pjSlug",c.slug); isi("pjAjakan",c.ajakan_singkat);
@@ -1627,7 +1627,7 @@ async function ubahProgramSaya(i){
     });
     try{ hitungRincianPengajuan(); }catch(e){}
     document.getElementById("pjCerita").innerHTML=c.cerita||"";
-    const t=document.querySelector("[onclick='kirimPengajuan()']"); if(t) t.textContent="Simpan Perubahan Program";
+    const t=document.querySelector("[onclick='kirimPengajuan()']"); if(t) t.textContent="Terbitkan Perubahan Sekarang";
   },600);
   window.scrollTo(0,0);
 }
