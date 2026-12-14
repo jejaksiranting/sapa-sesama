@@ -1500,9 +1500,10 @@ async function ubahProgramSaya(i){
   tampilHalaman("ajukan");
   bukaBagianAkun("kotakFormulirPengajuan");
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
+  isi("pjJudul",c.judul); isi("pjSlug",c.slug);
   isi("pjJenis",c.jenis_pengaju||"lembaga");
   isi("pjKategori",indukKategori(c.kategori));
-  sesuaikanFormulirPengajuan();
+  try{ sesuaikanFormulirPengajuan(); }catch(e){}
   isi("pjSubkategori",c.subkategori||c.kategori);
   isi("pjJudul",c.judul); isi("pjSlug",c.slug);
   document.getElementById("pjSlug").dataset.manual="1";
@@ -1510,7 +1511,7 @@ async function ubahProgramSaya(i){
   isi("pjDiagnosa",c.diagnosis||c.diagnosa);
   isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
   document.getElementById("pjCerita").innerHTML=c.cerita||"";
-  gambarRincianPengajuan();
+  try{ gambarRincianPengajuan(); }catch(e){}
   const tombol=document.querySelector("[onclick='kirimPengajuan()']");
   if(tombol) tombol.textContent="Simpan Perubahan Program";
   const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
