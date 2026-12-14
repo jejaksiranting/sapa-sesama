@@ -1698,7 +1698,7 @@ document.addEventListener("input",e=>{
 });
 async function kirimPengajuan(){
   try{ await kirimPengajuanDalam(); }
-  catch(e){ const pesan=document.getElementById("pjPesan"); keteranganHasil(pesan,"gagal","Gagal disimpan. Periksa internet lalu coba lagi."); }
+  catch(e){ const pesan=document.getElementById("pjPesan"); keteranganHasil(pesan,"gagal","Gagal diterbitkan: "+(e&&e.message?e.message:"kesalahan sistem")+"."); }
 }
 async function kirimPengajuanDalam(){
   const pesan=document.getElementById("pjPesan");
