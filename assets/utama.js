@@ -1438,8 +1438,8 @@ async function unggahSampulPengajuan(){
   const berkas=document.getElementById("pjSampulFile").files[0];
   if(!berkas) return null;
   const nama="sampul/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
-  const {error}=await klienPublik().storage.from("media").upload(nama,berkas,{contentType:berkas.type||"image/jpeg"});
-  if(error) return null;
+  const hasil=await Promise.race([klienPublik().storage.from("media").upload(nama,berkas,{contentType:berkas.type||"image/jpeg"}),new Promise(r=>setTimeout(()=>r({error:{message:"waktu habis"}}),20000))]);
+  if(hasil.error) throw new Error("unggah sampul gagal");
   return klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
 }
 function sesuaikanPilihanIklan(){
@@ -1697,6 +1697,10 @@ document.addEventListener("input",e=>{
   if(e.target.closest&&e.target.closest("#kotakFormulirPengajuan")&&!window.ubahCampaignId) simpanDraftGalang(true);
 });
 async function kirimPengajuan(){
+  try{ await kirimPengajuanDalam(); }
+  catch(e){ const pesan=document.getElementById("pjPesan"); keteranganHasil(pesan,"gagal","Gagal disimpan. Periksa internet lalu coba lagi."); }
+}
+async function kirimPengajuanDalam(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: daftar atau masuk akun dulu, menggalang dana wajib memiliki akun."); return; }
