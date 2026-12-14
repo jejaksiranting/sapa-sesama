@@ -522,7 +522,7 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     if(perbaruiFormulirProfil){
       document.getElementById("ppWilayah").value=profil.wilayah||"";
       document.getElementById("ppBio").value=profil.bio||"";
-      document.getElementById("ppNamaTampil").value=profil.nama_tampil||"";
+      document.getElementById("ppNamaTampil").value=profil.nama_tampil||profil.nama_lembaga||profil.nama||"";
       document.getElementById("ppFoto").src=profil.foto_profil||FOTO_PROFIL_BAKU;
     }
     document.getElementById("pgNama").value=profil.nama||"";
