@@ -1165,16 +1165,16 @@ function gambarPengajuan(){
     </div></details>
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
     ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://sapasesama.github.io/${p.campaign_id}" target="_blank">sapasesama.github.io/${p.campaign_id}</a></div>`:''}
-    ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+    ${p.status!=="ditolak"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
       ${p.campaign_id?`<button class="btn btn-abu" onclick="asalReview=true;ubahCampaign(${p.campaign_id});pindahTab('campaign')">Edit Campaign</button>`:''}
-      <button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
+      ${p.status==="menunggu"?`<button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
       <button class="btn" onclick="reviewPengajuan(${p.id},'optimasi')">Terverifikasi &amp; Dioptimasi</button>
-      <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button>
+      <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button>`:""}
       <button class="btn" style="background:#e67e22" onclick="infoKekurangan(${p.id})">Info Kekurangan</button>
       <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'data')">Beri Akses Perbaikan Data</button>
       <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'berkas')">Beri Akses Perbaikan Berkas</button>
       <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'keduanya')">Beri Akses Data &amp; Berkas</button>
-      <button class="btn btn-merah" onclick="tolakHapusPengajuan(${p.id})">Tolak &amp; Hapus</button></div>
+      ${p.status==="menunggu"?`<button class="btn btn-merah" onclick="tolakHapusPengajuan(${p.id})">Tolak &amp; Hapus</button>`:""}</div>
       ${p.catatan_admin?`<div style="margin-top:10px;background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info kekurangan untuk pengaju:</b><br>${p.catatan_admin.replace(/</g,"&lt;")}</div>`:''}`:''}
   </div>`).join("");
   selesaikanBerkasPribadi(el);
