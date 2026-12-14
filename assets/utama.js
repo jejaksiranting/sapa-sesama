@@ -731,7 +731,7 @@ function gambarCampaignSaya(){
       </div>
       <div id="data2Saya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
-      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
       <label style="font-size:13px;font-weight:600">Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
@@ -1046,7 +1046,7 @@ async function simpanCampaignSaya(i){
     });
     const kategoriBaru=document.getElementById("sayaSubkategori"+i)?.value||c.kategori;
     const diagnosaBaru=document.getElementById("sayaDiagnosa"+i)?.value.trim()??(c.diagnosis||c.diagnosa||"");
-    const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,cerita,ajakan_singkat:ajakan,rincian:rincianBaru,kategori:kategoriBaru,subkategori:kategoriBaru,diagnosis:diagnosaBaru,diagnosa:diagnosaBaru}).eq("id",c.id);
+    const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,target,cerita,ajakan_singkat:ajakan,rincian:rincianBaru,kategori:kategoriBaru,subkategori:kategoriBaru,diagnosis:diagnosaBaru,diagnosa:diagnosaBaru}).eq("id",c.id);
     keteranganHasil(pesan,salahSimpan?"gagal":"berhasil",salahSimpan?"Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama.":"Perubahan berhasil disimpan.");
     if(!salahSimpan){ c.judul=judul; c.slug=slug; c.cerita=cerita; c.ajakan_singkat=ajakan; c.rincian=rincianBaru; }
     return;
