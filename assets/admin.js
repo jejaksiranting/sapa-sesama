@@ -803,6 +803,8 @@ async function simpanCampaign(){
       bpjs_kelas: document.getElementById("cBpjsKelas").value.trim()||null,
       bpjs_nomor: document.getElementById("cBpjsNomor").value.trim()||null,
       bpjs_iuran: Number(document.getElementById("cBpjsIuran").value)||0,
+      pixel_meta: document.getElementById("cPixelMeta").value.trim()||null,
+      tag_google: document.getElementById("cTagGoogle").value.trim()||null,
       ajakan_singkat: document.getElementById("cAjakan").value.trim()||null,
       usia_penerima: document.getElementById("cUsia").value.trim()||null,
       hubungan_penggalang: (document.getElementById("cHubunganPilih").value==="Lainnya"?document.getElementById("cHubungan").value.trim():document.getElementById("cHubunganPilih").value)||null,
@@ -922,6 +924,8 @@ function ubahCampaign(id){
   document.getElementById("cBpjsKelas").value = c.bpjs_kelas || "";
   document.getElementById("cBpjsNomor").value = c.bpjs_nomor || "";
   document.getElementById("cBpjsIuran").value = c.bpjs_iuran || 0;
+  document.getElementById("cPixelMeta").value = c.pixel_meta || "";
+  document.getElementById("cTagGoogle").value = c.tag_google || "";
   document.getElementById("cAjakan").value = c.ajakan_singkat || "";
   document.getElementById("cUsia").value = c.usia_penerima || "";
   const hub=c.hubungan_penggalang||""; const opsiHub=["Diri sendiri","Keluarga","Tetangga","Relawan","Lembaga/Yayasan","Komunitas"];
