@@ -22,6 +22,7 @@ function donasiTersaring(){
 }
 function potonganMidtrans(d){
   if (d.status!=="sukses") return 0;
+  if (d.potongan_midtrans!==null && d.potongan_midtrans!==undefined) return Number(d.potongan_midtrans||0);
   const j = Number(d.jumlah||0), m = String(d.metode||"").toLowerCase();
   if (m.includes("qris")) return Math.round(j*0.007);
   if (m.includes("gopay")||m.includes("ovo")||m.includes("dana")||m.includes("shopeepay")||m.includes("linkaja")) return Math.round(j*0.02);

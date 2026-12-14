@@ -710,7 +710,7 @@ function unduhInstrumen(){
   ${baris("Status",v("cStatus"))}
   ${baris("Tingkat verifikasi",v("cTerverifikasi"))}
   ${baris("Biaya iklan terpakai",rupiah(Number(v("cIklanTerpakai")||0)))}
-  ${baris("Biaya admin bank terpotong",rupiah(Number(v("cAdminBank")||0)))}
+  ${baris("Biaya admin bank manual di luar potongan Midtrans",rupiah(Number(v("cAdminBank")||0)))}
   ${baris("Dana sudah dicairkan",rupiah(Number(v("cDicairkan")||0)))}
   </table>
   <h2>Data Pengajuan</h2><table>
@@ -764,7 +764,7 @@ async function simpanCampaign(){
       prioritas: document.getElementById("cPrioritas").value === "true",
       terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
       iklan_terpakai: Number(document.getElementById("cIklanTerpakai").value||0),
-      admin_bank_terpotong: Number(document.getElementById("cAdminBank").value||0),
+      admin_bank_manual: Number(document.getElementById("cAdminBank").value||0),
       dicairkan: Number(document.getElementById("cDicairkan").value||0),
       galeri: (daftarCampaign.find(x=>x.id==document.getElementById("cId").value)||{}).galeri||[],
       rincian: rincianDariEditor(),
@@ -788,7 +788,7 @@ async function simpanCampaign(){
     if (foto) data.foto = foto;
     const lamaC = id ? daftarCampaign.find(x=>x.id==id) : null;
     if (data.status === "selesai" && lamaC) {
-      const bersih = Math.max(0,(lamaC.terkumpul||0)-data.iklan_terpakai-data.admin_bank_terpotong);
+      const bersih = Math.max(0,(lamaC.terkumpul||0)-data.iklan_terpakai-((lamaC.admin_bank_terpotong||0)-(lamaC.admin_bank_manual||0)+data.admin_bank_manual));
       data.kunci_yayasan = Math.round(bersih*0.10);
       data.kunci_platform = Math.round(bersih*0.05);
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
@@ -858,7 +858,7 @@ function ubahCampaign(id){
   document.getElementById("cPrioritas").value = String(c.prioritas);
   document.getElementById("cTerverifikasi").value = c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum");
   document.getElementById("cIklanTerpakai").value = c.iklan_terpakai||0;
-  document.getElementById("cAdminBank").value = c.admin_bank_terpotong||0;
+  document.getElementById("cAdminBank").value = c.admin_bank_manual||0;
   document.getElementById("cDicairkan").value = c.dicairkan||0;
   document.getElementById("cFotoUrl").value = c.foto || ""; pratinjauFotoUrl(c.foto || "");
   rincianAdmin=rincianBaku(c.rincian||[]);
