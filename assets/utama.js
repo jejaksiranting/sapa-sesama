@@ -1571,6 +1571,66 @@ async function ubahProgramSaya(i){
   },600);
   window.scrollTo(0,0);
 }
+function kumpulDraftGalang(){
+  const ambil=id=>{ const el=document.getElementById(id); return el?el.value:""; };
+  const rincian=[];
+  document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
+    const judul=wadah.querySelector("b"); if(!judul) return;
+    const pos=judul.textContent.replace(/^\d+\.\s*/,"");
+    const sub=[...wadah.querySelectorAll(":scope [id^='pjPos'] > div")].map(b=>[
+      b.querySelector(".pjSubNama")?b.querySelector(".pjSubNama").value:"",
+      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""]);
+    rincian.push([pos,sub]);
+  });
+  return {jenis:ambil("pjJenis"),kategori:ambil("pjKategori"),subkategori:ambil("pjSubkategori"),
+    untuk:ambil("pjJenisCampaign"),namaPenerima:ambil("pjNamaPenerima"),wilayah:ambil("pjWilayah"),
+    diagnosa:ambil("pjDiagnosa"),bpjsStatus:ambil("pjBpjsStatus"),bpjsKelas:ambil("pjBpjsKelas"),
+    bpjsNomor:ambil("pjBpjsNomor"),bpjsIuran:ambil("pjBpjsIuran"),judul:ambil("pjJudul"),slug:ambil("pjSlug"),
+    ajakan:ambil("pjAjakan"),cerita:document.getElementById("pjCerita").innerHTML,rincian,
+    disimpan:new Date().toISOString()};
+}
+function simpanDraftGalang(otomatis){
+  try{ localStorage.setItem("draftGalangSapa",JSON.stringify(kumpulDraftGalang()));
+    const pesan=document.getElementById("pjDraftPesan");
+    if(pesan) pesan.textContent=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+". Hanya terlihat olehmu dan admin, tidak tampil publik.";
+  }catch(e){}
+}
+function muatDraftGalang(){
+  let draft=null;
+  try{ draft=JSON.parse(localStorage.getItem("draftGalangSapa")||"null"); }catch(e){}
+  const pesan=document.getElementById("pjDraftPesan");
+  if(!draft){ if(pesan) pesan.textContent="Belum ada draft tersimpan di perangkat ini."; return; }
+  const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
+  isi("pjJenis",draft.jenis); isi("pjKategori",draft.kategori);
+  try{ sesuaikanFormulirPengajuan(); }catch(e){}
+  isi("pjSubkategori",draft.subkategori); isi("pjJenisCampaign",draft.untuk);
+  try{ sesuaikanFormulirPengajuan(); }catch(e){}
+  isi("pjNamaPenerima",draft.namaPenerima); isi("pjWilayah",draft.wilayah);
+  isi("pjDiagnosa",draft.diagnosa); isi("pjBpjsStatus",draft.bpjsStatus);
+  isi("pjBpjsKelas",draft.bpjsKelas); isi("pjBpjsNomor",draft.bpjsNomor); isi("pjBpjsIuran",draft.bpjsIuran);
+  isi("pjJudul",draft.judul); isi("pjSlug",draft.slug); isi("pjAjakan",draft.ajakan);
+  document.getElementById("pjCerita").innerHTML=draft.cerita||"";
+  try{ gambarRincianPengajuan();
+    (draft.rincian||[]).forEach(([pos,sub])=>{
+      document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
+        const judul=wadah.querySelector("b");
+        if(!judul||judul.textContent.replace(/^\d+\.\s*/,"")!==pos) return;
+        const kotak=wadah.querySelector("[id^='pjPos']"); if(!kotak) return;
+        kotak.innerHTML="";
+        (sub.length?sub:[["",""]]).forEach(x=>{ tambahBarisRincian(Number(kotak.id.replace("pjPos","")));
+          const baris=kotak.lastElementChild;
+          baris.querySelector(".pjSubNama").value=x[0]||"";
+          baris.querySelector(".pjSubNominal").value=x[1]||""; });
+      });
+    });
+    hitungRincianPengajuan();
+  }catch(e){}
+  if(pesan) pesan.textContent="Draft dibuka. Lanjutkan isian yang belum selesai, lalu Terbitkan bila sudah lengkap.";
+  window.scrollTo(0,0);
+}
+document.addEventListener("input",e=>{
+  if(e.target.closest&&e.target.closest("#kotakFormulirPengajuan")&&!window.ubahCampaignId) simpanDraftGalang(true);
+});
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();

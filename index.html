@@ -1010,6 +1010,11 @@ footer li{margin-bottom:6px}
       <label style="font-size:13px;font-weight:600">Ajakan singkat</label>
       <textarea id="pjAjakan" rows="3" maxlength="200" placeholder="mis. Wahyu butuh kaki palsu untuk bisa berjalan lagi. Bantu wujudkan, sekecil apa pun berarti." style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
       <small style="color:#6b7f8d">Ajakan ini otomatis ikut terkirim sebagai deskripsi bersama link galang dana saat dibagikan.</small>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="tombol tombol-biru" style="padding:14px;font-size:15px" onclick="simpanDraftGalang()">Simpan Draft</button>
+        <button type="button" class="tombol" style="padding:14px;font-size:15px;background:#e8f2f7;color:var(--biru-gelap)" onclick="muatDraftGalang()">Buka Draft Tersimpan</button>
+      </div>
+      <p id="pjDraftPesan" style="color:var(--abu);font-size:13px;margin:0">Draft hanya terlihat olehmu dan admin, tidak tampil publik. Isian tersimpan otomatis di perangkat ini.</p>
       <button class="tombol tombol-merah" style="padding:14px;font-size:16px" onclick="kirimPengajuan()">Terbitkan Galang Dana Saya</button>
       <p id="pjPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
@@ -1189,13 +1194,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=442"></script>
+<script src="assets/utama.js?v=443"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=442"></script>
-<script src="assets/tahap2.js?v=442"></script>
+<script src="assets/info.js?v=443"></script>
+<script src="assets/tahap2.js?v=443"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
