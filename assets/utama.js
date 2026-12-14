@@ -604,7 +604,7 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,wilayah_tampil,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan").eq("email",email);
@@ -1513,6 +1513,12 @@ async function ubahProgramSaya(i){
   gambarRincianPengajuan();
   const tombol=document.querySelector("[onclick='kirimPengajuan()']");
   if(tombol) tombol.textContent="Simpan Perubahan Program";
+  const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
+  if(judulForm) judulForm.textContent="Ubah Data Program";
+  setTimeout(()=>{ isi("pjJudul",c.judul); isi("pjSlug",c.slug); isi("pjAjakan",c.ajakan_singkat);
+    document.getElementById("pjCerita").innerHTML=c.cerita||"";
+    const t=document.querySelector("[onclick='kirimPengajuan()']"); if(t) t.textContent="Simpan Perubahan Program";
+  },600);
   window.scrollTo(0,0);
 }
 async function kirimPengajuan(){
