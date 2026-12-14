@@ -665,14 +665,16 @@ function gambarCampaignSaya(){
       <div id="kembaliSaya${i}"><button type="button" class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tutupDetailSaya()">&larr; Kembali ke Galang Dana Saya</button></div>
       <div id="dataSaya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
-      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">https://sapasesama.github.io/</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:120px;padding:11px;border:1px solid #cfdde6;border-radius:10px"><button type="button" class="tombol tombol-biru" style="padding:10px 14px" onclick="salinLinkSaya(${i})">Salin Link</button></div>
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
-      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
+      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
       <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
-      <textarea id="sayaCerita${i}" rows="6" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      <label style="font-size:13px;font-weight:600">Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
+      <input id="sayaAjakan${i}" maxlength="160" value="${(c.ajakan_singkat||"").replace(/"/g,"&quot;")}" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:6px">
         <b style="font-size:13.5px">Rincian Penggunaan Dana</b>
         ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
@@ -684,7 +686,7 @@ function gambarCampaignSaya(){
         })()}
         <span style="font-size:12.5px;color:#5a7182">Rincian terkunci sesudah terbit. Bila ada yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</span>
       </div>
-      ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Data dan berkas galang dana terkunci sesudah terbit. Bila ada data yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
+      ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Link, judul, cerita, dan ajakan kebaikan dapat diubah selama belum diiklankan. Target, rincian, dan berkas terkunci sesudah terbit; bila ada yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
       ${["berkas","keduanya"].includes(aksesPer[c.id])?`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px"><b>Unggah berkas pengganti</b>
         <label style="font-size:13px">KTP penggalang/penanggung jawab <input id="perbaikiKtpPenggalang${i}" type="file" accept="image/*,.pdf"></label>
         <label style="font-size:13px">KK penggalang/penanggung jawab <input id="perbaikiKkPenggalang${i}" type="file" accept="image/*,.pdf"></label>
@@ -692,7 +694,7 @@ function gambarCampaignSaya(){
         <label style="font-size:13px">KK penerima manfaat <input id="perbaikiKkPenerima${i}" type="file" accept="image/*,.pdf"></label>
         <label style="font-size:13px">File diagnosa <input id="perbaikiDiagnosa${i}" type="file" accept="image/*,.pdf"></label>
         <span style="font-size:12.5px;color:#5a7182">Isi hanya berkas yang diminta admin. Berkas lama yang tidak diganti tetap tersimpan dan hanya terlihat admin.</span></div>`:""}
-      ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:""}
+      ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"":`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>`}
       </div>
       <div id="cairSaya${i}" style="display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
@@ -769,6 +771,12 @@ function gambarCampaignSaya(){
       ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar galang dana-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link galang dana tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
+}
+async function salinLinkSaya(i){
+  const slug=document.getElementById("sayaSlug"+i).value.trim();
+  const link="https://sapasesama.github.io/"+slug;
+  try{ await navigator.clipboard.writeText(link); alert("Link tersalin: "+link); }
+  catch(e){ prompt("Salin link galang dana ini:",link); }
 }
 function bukaDetailSaya(i,bagian){
   document.querySelectorAll("[id^='kartuSaya']").forEach(k=>k.style.display="none");
@@ -960,7 +968,17 @@ async function simpanCampaignSaya(i){
       berkas[kunci]="pribadi:"+nama;
     }
   }
+  const ajakan=document.getElementById("sayaAjakan"+i)?.value.trim()||"";
+  const akses=(window.aksesPerbaikanSaya||{})[c.id];
+  if(!akses){
+    if(sudahIklan){ pesan.textContent="Galang dana sudah diiklankan, data tidak dapat diubah. Hubungi Admin SAPA Sesama."; return; }
+    const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,cerita,ajakan_singkat:ajakan}).eq("id",c.id);
+    keteranganHasil(pesan,salahSimpan?"gagal":"berhasil",salahSimpan?"Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama.":"Perubahan berhasil disimpan.");
+    if(!salahSimpan){ c.judul=judul; c.slug=slug; c.cerita=cerita; c.ajakan_singkat=ajakan; }
+    return;
+  }
   const {data:hasil,error}=await klienPublik().rpc("kirim_perbaikan_galang",{p_campaign_id:c.id,p_judul:judul,p_slug:slug,p_target:target,p_cerita:cerita,p_berkas:Object.keys(berkas).length?berkas:null});
+  if(!error&&String(hasil||"").startsWith("Perbaikan berhasil")) await klienPublik().from("campaigns").update({ajakan_singkat:ajakan}).eq("id",c.id);
   const berhasil=!error&&String(hasil||"").startsWith("Perbaikan berhasil");
   keteranganHasil(pesan,berhasil?"berhasil":"gagal",error?"Perbaikan gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":hasil);
   if(berhasil){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; setTimeout(muatMilikSaya,1200); }
