@@ -1489,8 +1489,9 @@ function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dat
 async function ubahProgramSaya(i){
   const c=campaignSaya[i]; if(!c) return;
   window.ubahCampaignId=c.id;
+  const selKat=document.getElementById("pjKategori");
+  if(selKat&&!selKat.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;selKat.appendChild(o);});
   tampilHalaman("ajukan");
-  await bukaAjukan();
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
   isi("pjJenis",c.jenis_pengaju||"lembaga");
   isi("pjKategori",indukKategori(c.kategori));
