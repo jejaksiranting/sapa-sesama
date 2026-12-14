@@ -331,7 +331,7 @@ async function segarkanAkun(){
     masuk.innerHTML=
       (sambutan?"<div style='background:#e7f6ec;border:1px solid #a9dcbc;color:#146c2e;border-radius:10px;padding:11px 13px;font-size:14px;margin-bottom:14px'><b>Pendaftaran berhasil.</b> Selamat datang di SAPA Sesama. Akunmu sudah aktif dan kamu sudah masuk.</div>":"")
       +"<div style='display:flex;gap:12px;align-items:center'>"
-      +"<div style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px'>"+inisial+"</div>"
+      +"<div id='akunFotoSaya' style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden;flex:none'>"+inisial+"</div>"
       +"<div><b id='akunNamaSaya' style='font-size:17px'>"+emailSaya+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+emailSaya+"</span></div></div>"
       +"<div style='display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3edf3;border-radius:12px;margin-top:16px;overflow:hidden'>"
       +"<div style='padding:14px;border-right:1px solid #e3edf3'><b id='akunKaliDonasi' style='font-size:18px'>0x</b><br><span style='color:var(--abu);font-size:13px'>Berdonasi</span></div>"
@@ -476,9 +476,12 @@ async function muatDonasiSaya(){
   const el=document.getElementById("donasiSaya"); if(!el) return;
   const {data}=await klienPublik().auth.getSession(); if(!data.session) return;
   const email=data.session.user.email;
-  const {data:profil}=await klienPublik().from("profil_penggalang").select("nama,whatsapp,wilayah,bio").eq("email",email).maybeSingle();
+  const {data:profil}=await klienPublik().from("profil_penggalang").select("nama,nama_tampil,foto_profil,whatsapp,wilayah,bio,nik,alamat").eq("email",email).maybeSingle();
   if(profil){
-    if(profil.nama) document.getElementById("akunNamaSaya").textContent=profil.nama;
+    const namaAkun=profil.nama_tampil||profil.nama;
+    if(namaAkun) document.getElementById("akunNamaSaya").textContent=namaAkun;
+    const fotoAkun=document.getElementById("akunFotoSaya");
+    if(fotoAkun) fotoAkun.innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil' style='width:100%;height:100%;object-fit:cover'>";
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgWa").value=profil.whatsapp||"";
     document.getElementById("ppWilayah").value=profil.wilayah||"";
@@ -568,7 +571,7 @@ async function muatMilikSaya(){
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
   const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
-  const {data:pencairanSaya}=await klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,status,dibuat,tanggal_cair").eq("email",email).order("id",{ascending:false});
+  const {data:pencairanSaya}=await klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,status,dibuat,tanggal_cair,catatan_admin").eq("email",email).order("id",{ascending:false});
   window.pencairanSayaPer={}; (pencairanSaya||[]).forEach(p=>{ (window.pencairanSayaPer[p.campaign_id]=window.pencairanSayaPer[p.campaign_id]||[]).push(p); });
   const {data:kwitansiSaya}=await klienPublik().from("kwitansi_pencairan").select("id,campaign_id,pencairan_id,pos,foto,deskripsi,status,catatan_admin,dibuat").eq("email",email).order("id",{ascending:false});
   window.kwitansiSayaPer={}; (kwitansiSaya||[]).forEach(k=>{ (window.kwitansiSayaPer[k.campaign_id]=window.kwitansiSayaPer[k.campaign_id]||[]).push(k); });
@@ -660,6 +663,7 @@ function gambarCampaignSaya(){
               <b>${rp(p.nominal)}</b> · ${label}${p.dibuat?" · "+new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}<br>
               <span style="color:#5a7182">${rincian}</span><br>
               <span style="color:#5a7182">Keperluan: ${String(p.keperluan||"").replace(/</g,"&lt;")}</span>
+              ${p.status==="ditolak"&&p.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${String(p.catatan_admin).replace(/</g,"&lt;")}</span>`:""}
               ${p.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
                 <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahPencairanSaya(${p.id},${i})">Ubah Pengajuan</button>
                 <button type="button" class="tombol" style="padding:7px 12px;background:#fde8e8;color:#9c1f1f" onclick="batalkanPencairanSaya(${p.id})">Batalkan Pengajuan</button>
@@ -936,7 +940,7 @@ async function simpanProfilPublik(){
   const namaTampil=document.getElementById("ppNamaTampil").value.trim();
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   if(error) keteranganHasil(document.getElementById("ppPesan"),"gagal","Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
-  else keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan.");
+  else { keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan."); muatDonasiSaya(); }
 }
 async function unggahFotoProfilSaya(){
   const pesan=document.getElementById("ppPesan");
@@ -965,6 +969,7 @@ async function unggahFotoProfilSaya(){
     if(salahSimpan){ pesan.textContent="Foto terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
     document.getElementById("ppFoto").src=url;
     pesan.textContent="Foto profil tersimpan ("+Math.round(blob.size/1024)+" KB).";
+    muatDonasiSaya();
   }catch(e){ pesan.textContent="Foto tidak bisa diproses. Coba foto lain."; }
 }
 async function hapusFotoProfilSaya(){
@@ -975,6 +980,7 @@ async function hapusFotoProfilSaya(){
   if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal dihapus. Coba lagi."); return; }
   document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
   pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
+  muatDonasiSaya();
 }
 async function nomorWhatsAppSudahTerdaftar(nomor,email){
   const {data,error}=await klienPublik().rpc("nomor_whatsapp_terdaftar",{p_nomor:nomor,p_email:email||null});
@@ -1534,17 +1540,21 @@ async function bukaProfilPenggalang(){
   const c=campaignAktif; if(!c) return;
   document.getElementById("profilPenggalangWilayah").textContent="";
   document.getElementById("profilPenggalangBio").textContent="";
+  document.getElementById("profilPenggalangFoto").innerHTML="👤";
+  let namaPublik=c.penggalang;
   if(c.emailPengaju){
     try{
-      const {data:profil}=await klienPublik().from("profil_penggalang").select("wilayah,bio").eq("email",c.emailPengaju).maybeSingle();
+      const {data:profil}=await klienPublik().from("profil_penggalang").select("nama_tampil,foto_profil,wilayah,bio").eq("email",c.emailPengaju).maybeSingle();
       if(profil){
+        if(profil.nama_tampil) namaPublik=profil.nama_tampil;
+        document.getElementById("profilPenggalangFoto").innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
         if(profil.wilayah) document.getElementById("profilPenggalangWilayah").innerHTML="📍 <b>"+profil.wilayah+"</b>";
         if(profil.bio) document.getElementById("profilPenggalangBio").textContent=profil.bio;
       }
     }catch(e){}
   }
   const milik=CAMPAIGNS.filter(x=>x.penggalang===c.penggalang);
-  document.getElementById("profilPenggalangNama").textContent=c.penggalang;
+  document.getElementById("profilPenggalangNama").textContent=namaPublik;
   const pertama=milik.map(x=>x.dibuatPada).filter(Boolean).sort()[0];
   document.getElementById("profilPenggalangSejak").textContent =
     pertama ? "Mulai aktif "+new Date(pertama).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}) : "";
