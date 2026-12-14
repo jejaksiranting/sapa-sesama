@@ -967,7 +967,7 @@ footer li{margin-bottom:6px}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
       <input id="pjJudul" maxlength="80" placeholder="Judul galang dana" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" oninput="isiLinkOtomatis()">
       <label style="font-size:13px;font-weight:600">Link galang dana kamu</label>
-      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/#</span><input id="pjSlug" placeholder="contoh: peduli-wahyu" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfdde6;border-radius:10px" oninput="this.dataset.manual=1;this.value=rapikanSlug(this.value)"></div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/</span><input id="pjSlug" placeholder="contoh: peduli-wahyu" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfdde6;border-radius:10px" oninput="this.dataset.manual=1;this.value=rapikanSlug(this.value)"></div>
       <small style="color:#6b7f8d">Bagian belakang link bebas kamu tentukan, otomatis huruf kecil tanpa spasi.</small>
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1097,10 +1097,10 @@ footer li{margin-bottom:6px}
           <li><a href="#" onclick="tampilHalaman('galang');return false;">Galang Dana</a></li>
           <li><a href="#" onclick="tampilHalaman('tentang');return false;">Tentang Kami</a></li>
           <li><a href="#" onclick="tampilHalaman('laporan');return false;">Laporan</a></li>
-          <li><a href="#kontak" onclick="bukaInfo('kontak');return false;">Kontak Kami</a></li>
-          <li><a href="#syarat" onclick="bukaInfo('syarat');return false;">Syarat &amp; Ketentuan</a></li>
-          <li><a href="#privasi" onclick="bukaInfo('privasi');return false;">Kebijakan Privasi</a></li>
-          <li><a href="#faq" onclick="bukaInfo('faq');return false;">Tanya Jawab</a></li>
+          <li><a href="/kontak" onclick="bukaInfo('kontak');return false;">Kontak Kami</a></li>
+          <li><a href="/syarat" onclick="bukaInfo('syarat');return false;">Syarat &amp; Ketentuan</a></li>
+          <li><a href="/privasi" onclick="bukaInfo('privasi');return false;">Kebijakan Privasi</a></li>
+          <li><a href="/faq" onclick="bukaInfo('faq');return false;">Tanya Jawab</a></li>
         </ul>
       </div>
       <div>
@@ -1154,21 +1154,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=384"></script>
+<script src="assets/utama.js?v=385"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=384"></script>
-<script src="assets/tahap2.js?v=384"></script>
-<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>(function(){ const jalur=location.pathname.replace(/^\/+|\/+$/g,""); const h=location.hash.slice(1)||jalur;
-  if(h.includes("ajukan")||h==="akun"||h.includes("access_token")) bukaAjukan();
-  else if(h==="tentang-kami") tampilHalaman("tentang");
-  else if(h==="relawan") tampilHalaman("relawan");
-  else if(h==="daftar-galang-dana") tampilHalaman("galang");
-  else if(h==="semua-galang-dana"||h==="semua-campaign") tampilHalaman("daftar");
-  else if(["kontak","syarat","privasi","faq"].includes(h)) bukaInfo(h);
-  else if(h.length>1){ const kunci=decodeURIComponent(h); const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci); if(c) bukaCampaign(c.id); }
-})();</script>
+<script src="assets/info.js?v=385"></script>
+<script src="assets/tahap2.js?v=385"></script>
+<script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
 (async function integrasiTahap2(){
   if (SUPABASE_ANON_KEY.startsWith("ISI_")) return; // belum dikonfigurasi
   try {
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = klienPublik();
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
       sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
@@ -75,6 +75,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     renderSlider(); renderLaporan(); renderProgram();
     const pc=new URLSearchParams(location.search).get("galang dana");
     if(pc) bukaCampaign(Number(pc));
+    else if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true);
 
     // Statistik nyata: hilangkan label "(contoh)" & pakai dana tersalurkan dari database
     const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);
@@ -250,7 +251,7 @@ if (SNAP_AKTIF) {
           nama: sembunyiEl?.checked ? (document.getElementById("dNamaSamaran")?.value || "Hamba Allah") : (namaEl?.value || ""),
           sembunyikan_nama: false,
           pesan: document.getElementById("dPesan")?.value || "",
-          email: await (async()=>{ try{ const {data}=await window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY).auth.getSession(); return data.session?data.session.user.email:null; }catch(e){ return null; } })(),
+          email: await (async()=>{ try{ const {data}=await klienPublik().auth.getSession(); return data.session?data.session.user.email:null; }catch(e){ return null; } })(),
         }),
       });
       const hasil = await r.json();
@@ -419,7 +420,7 @@ function pasangMediaInformasi(daftar){
    supaya tetap tampil walau pemuatan data galang dana gagal. */
 (async function muatHalamanRelawan(){
   try{
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = klienPublik();
     const { data } = await sb.from("settings").select("*")
       .in("kunci",["kegiatan_relawan_gambar","kegiatan_relawan_bergerak","kabar_relawan","kabar_relawan_bergerak","terima_kasih_judul","terima_kasih_isi"]);
     const m={}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);

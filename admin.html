@@ -170,7 +170,7 @@
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
-        <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/#</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"><small id="cSlugKunci" style="color:#5a7182">Link ditetapkan saat pendaftaran dan tidak dapat diganti.</small></div>
+        <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"><small id="cSlugKunci" style="color:#5a7182">Link ditetapkan saat pendaftaran dan tidak dapat diganti.</small></div>
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
         <div class="grid2">
           <div><label>Kategori</label><select id="cKategori"></select></div>
@@ -529,8 +529,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=384"></script>
-<script src="assets/admin-dana.js?v=384"></script>
-<script src="assets/admin-atur.js?v=384"></script>
+<script src="assets/admin.js?v=385"></script>
+<script src="assets/admin-dana.js?v=385"></script>
+<script src="assets/admin-atur.js?v=385"></script>
 </body>
 </html>

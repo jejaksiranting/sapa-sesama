@@ -79,15 +79,36 @@ function tampilHalaman(nama,lewatKembali){
   document.querySelectorAll(".nav-bawah button").forEach(b=>b.classList.toggle("aktif",b.dataset.hal===nama));
   if(nama in ALAMAT_HALAMAN){
     const alamat=ALAMAT_HALAMAN[nama];
-    history.replaceState(null,"",alamat?"#"+alamat:location.pathname+location.search);
+    history.replaceState(null,"",alamat?"/"+alamat:"/"+location.search);
   }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function kembaliSelangkah(){
   const tujuan=riwayatHalaman.pop();
   if(tujuan && tujuan.indexOf("info:")===0){ bukaInfo(tujuan.slice(5),true); return; }
-  if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","#"+campaignAktif.slug); return; }
+  if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","/"+campaignAktif.slug); return; }
   tampilHalaman(tujuan||"beranda",true);
+}
+function selesaikanRuteAwal(hanyaCampaign){
+  const jalur=location.pathname.replace(/^\/+|\/+$/g,"");
+  const h=location.hash.slice(1)||jalur;
+  if(!hanyaCampaign){
+    if(h.includes("ajukan")||h==="akun"||h.includes("access_token")){ bukaAjukan(); return; }
+    if(h==="tentang-kami"){ tampilHalaman("tentang"); return; }
+    if(h==="relawan"){ tampilHalaman("relawan"); return; }
+    if(h==="daftar-galang-dana"){ tampilHalaman("galang"); return; }
+    if(h==="semua-galang-dana"||h==="semua-campaign"||h==="donasi"){ tampilHalaman("daftar"); return; }
+    if(h==="laporan"){ tampilHalaman("laporan"); return; }
+    if(h==="program-mendesak"){ tampilHalaman("mendesak"); return; }
+    if(h==="program-unggulan"){ tampilHalaman("unggulan"); return; }
+    if(h==="program-jangka-panjang"){ tampilHalaman("panjang"); return; }
+    if(["kontak","syarat","privasi","faq"].includes(h)){ bukaInfo(h); return; }
+  }
+  if(h.length>1 && !h.includes("access_token")){
+    const kunci=decodeURIComponent(h);
+    const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci);
+    if(c) bukaCampaign(c.id);
+  }
 }
 function gulirKe(sel){
   const el=document.querySelector(sel); if(!el) return;
@@ -246,8 +267,8 @@ function klienPublik(){
     sbPublik.auth.onAuthStateChange((peristiwa,sesi)=>{
       if(sesi && (peristiwa==="SIGNED_IN"||peristiwa==="INITIAL_SESSION")){
         sessionStorage.setItem("sambutanAkun","1");
-        if(location.hash.includes("access_token")) history.replaceState(null,"",location.pathname+"#akun");
-        segarkanAkun();
+        if(location.hash.includes("access_token")) history.replaceState(null,"","/akun");
+        setTimeout(()=>segarkanAkun(),0);
       }
     });
   }
@@ -272,7 +293,7 @@ async function segarkanAkun(){
       data=(await klienPublik().auth.getSession()).data;
     }
     if(data.session){
-      history.replaceState(null,"",location.pathname+"#akun");
+      history.replaceState(null,"","/akun");
       sessionStorage.setItem("sambutanAkun","1");
     } else {
       const pesan=document.getElementById("akPesan");
@@ -423,8 +444,11 @@ async function hapusSedekahRutin(id){
   muatSedekahRutin();
 }
 function bayarSedekahRutin(id,slug,nominal){
-  if(slug) location.hash=slug;
   tandaiSedekahRutin(id);
+  if(slug){
+    const c=CAMPAIGNS.find(x=>x.slug===slug);
+    if(c) bukaCampaign(c.id); else history.replaceState(null,"","/"+slug);
+  }
 }
 async function muatDonasiSaya(){
   const el=document.getElementById("donasiSaya"); if(!el) return;
@@ -968,7 +992,7 @@ function tampilMasuk(){ document.getElementById("bagianDaftar").style.display="n
 async function bukaMasuk(){ await bukaAjukan(); tampilMasuk(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
-  const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+"#akun"}});
+  const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/akun"}});
   if(error) keteranganHasil(document.getElementById("akPesan"),"gagal","Gagal masuk dengan Google. Coba lagi, atau masuk dengan email dan kata sandi.");
 }
 async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
@@ -1257,7 +1281,7 @@ async function kirimPengajuan(){
   isi.campaign_id=baru.id;
   const {error}=await sb.from("pengajuan").insert(isi);
   keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi. Kamu dibawa ke halaman galang dana kamu.");
-  setTimeout(()=>{ location.hash=baru.slug; location.reload(); },1200);
+  setTimeout(()=>{ location.assign("/"+baru.slug); },1200);
   ["pjNama","pjWa","pjJudul","pjAjakan"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("pjCerita").innerHTML="";
 }
@@ -1485,9 +1509,10 @@ function pindahTabDetail(tab){
   document.getElementById("tabCerita").classList.toggle("aktif",tab==="cerita");
   document.getElementById("tabKabar").classList.toggle("aktif",tab==="kabar");
 }
-function linkCampaign(c){ return location.origin+location.pathname+"#"+(c.slug||c.id); }
+function linkCampaign(c){ return location.origin+"/"+(c.slug||c.id); }
 function bukaCampaign(id){
   campaignAktif = CAMPAIGNS.find(c=>c.id===id);
+  if(!campaignAktif) return;
   const c=campaignAktif, persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
   const sampul=document.getElementById("dSampul");
   sampul.style.background=c.warna;
@@ -1546,7 +1571,7 @@ function bukaCampaign(id){
     :'<p class="teks-doa-kosong">Belum ada doa tercatat. Jadilah orang baik pertama yang membantu dan mendoakan galang dana ini.</p>';
   mulaiGeserDoa(); segarkanReaksiCampaign(); mulaiGulirTeksDoa();
   document.getElementById("dStatusDonasi").textContent="";
-  if(c.slug) history.replaceState(null,"","#"+c.slug);
+  if(c.slug) history.replaceState(null,"","/"+c.slug);
   tampilHalaman("detail");
 }
 

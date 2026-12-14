@@ -86,7 +86,7 @@ function cetakDonasi(){
     </style></head><body>
     <h1>Data Donasi SAPA Sesama</h1>
     <p><b>Campaign:</b> ${judulCampaign}</p>
-    ${data.length && data[0].campaigns?.slug ? `<p><b>Link campaign:</b> sapasesama.github.io/#${data[0].campaigns.slug}</p>` : ""}
+    ${data.length && data[0].campaigns?.slug ? `<p><b>Link campaign:</b> sapasesama.github.io/${data[0].campaigns.slug}</p>` : ""}
     ${data.length && data[0].campaigns?.nama_penerima ? `<p><b>Penerima manfaat:</b> ${data[0].campaigns.nama_penerima}</p>` : ""}
     ${data.length && (data[0].campaigns?.alamat_penerima || data[0].campaigns?.wilayah_tampil) ? `<p><b>Alamat:</b> ${data[0].campaigns.alamat_penerima || data[0].campaigns.wilayah_tampil}</p>` : ""}
     <p>Dicetak ${new Date().toLocaleString("id-ID")} · ${sukses.length} donasi sukses</p>

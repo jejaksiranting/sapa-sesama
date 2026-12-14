@@ -279,14 +279,14 @@ function gambarKelola(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Pencairan</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar Terbaru</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
-        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
+        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${c.slug||c.id}" target="_blank">Lihat di Website</a>
       </div>
     </div>`).join("");
 }
 
 const KOLOM_UNDUH=[
  ["judul","Judul campaign",c=>c.judul],
- ["link","Link campaign",c=>"https://sapasesama.github.io/#"+(c.slug||c.id)],
+ ["link","Link campaign",c=>"https://sapasesama.github.io/"+(c.slug||c.id)],
  ["kategori","Kategori",c=>c.kategori],
  ["status","Status",c=>c.status],
  ["tingkat","Tingkat verifikasi",c=>c.tingkat_verifikasi||""],
@@ -361,7 +361,7 @@ function barisTombolCampaign(id){
     <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'pencairan')">Pencairan</button>
     <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'laporan')">Kabar Terbaru</button>
     <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'donasi')">Donasi Masuk</button>
-    <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
+    <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${c.slug||c.id}" target="_blank">Lihat di Website</a>
   </div>`;
 }
 function gambarTombolSamping(){
@@ -412,7 +412,7 @@ function gambarProgramSapa(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'pencairan')">Ajukan Pencairan</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar Terbaru</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
-        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/#${c.slug||c.id}" target="_blank">Lihat di Website</a>
+        <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${c.slug||c.id}" target="_blank">Lihat di Website</a>
       </div>
     </div>`).join(""):(kata?"Tidak ada campaign SAPA Sesama yang cocok dengan pencarian.":"Belum ada campaign SAPA Sesama.");
 }
@@ -702,7 +702,7 @@ function unduhInstrumen(){
   <p>Arsip lembaga · Dicetak ${new Date().toLocaleString("id-ID")}</p>
   <h2>Data Campaign</h2><table>
   ${baris("Judul campaign",v("cJudul"))}
-  ${baris("Link campaign","sapasesama.github.io/#"+slug)}
+  ${baris("Link campaign","sapasesama.github.io/"+slug)}
   ${baris("Kategori",v("cKategori"))}
   ${baris("Penggalang dana (tampil)",v("cPenggalang"))}
   ${baris("Target / harapan capaian",v("cTarget")?rupiah(Number(v("cTarget"))):"")}
@@ -1085,7 +1085,7 @@ function gambarPengajuan(){
     <p style="white-space:pre-line;margin:6px 0">${(p.cerita||"").replace(/</g,"&lt;")}</p>
     </div></details>
     ${p.foto?`<a href="${p.foto}" target="_blank">Foto</a> `:''}${p.dokumen?`<a href="${p.dokumen}" target="_blank">Dokumen</a>`:''}
-    ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://sapasesama.github.io/#${p.campaign_id}" target="_blank">sapasesama.github.io/#${p.campaign_id}</a></div>`:''}
+    ${p.campaign_id?`<div style="margin-top:8px;font-size:13.5px">Link campaign: <a href="https://sapasesama.github.io/${p.campaign_id}" target="_blank">sapasesama.github.io/${p.campaign_id}</a></div>`:''}
     ${p.status==="menunggu"?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
       ${p.campaign_id?`<button class="btn btn-abu" onclick="asalReview=true;ubahCampaign(${p.campaign_id});pindahTab('campaign')">Edit Campaign</button>`:''}
       <button class="btn" onclick="reviewPengajuan(${p.id},'terverifikasi')">Terverifikasi</button>
@@ -1195,7 +1195,7 @@ function unduhSlipPencairan(id){
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Slip-Pencairan-Tahap-${nomor}-${c.slug||c.id}</title>
   <style>body{font-family:Arial,sans-serif;margin:32px;color:#17303f}h1{font-size:20px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{border:1px solid #cfe0ea;padding:7px 9px;font-size:13.5px;text-align:left}.kanan{text-align:right}.ttd{display:flex;gap:60px;margin-top:48px}.ttd div{flex:1}</style></head><body>
   <h1>Slip Pencairan Dana — Tahap ${nomor}</h1>
-  <p><b>${c.judul}</b><br>Link campaign: sapasesama.github.io/#${c.slug||c.id}<br>
+  <p><b>${c.judul}</b><br>Link campaign: sapasesama.github.io/${c.slug||c.id}<br>
   Penerima manfaat: ${c.nama_penerima||"-"}<br>Penggalang dana: ${c.penggalang||"-"}<br>
   Tanggal pencairan: ${tanggal.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}<br>
   Keperluan: ${(p.keperluan||"").replace(/</g,"&lt;")}</p>
@@ -1235,7 +1235,7 @@ function unduhLaporanPencairan(){
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan-Pencairan-${slug}</title>
   <style>body{font-family:Arial,sans-serif;margin:32px;color:#17303f}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px;color:#0a5a84}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfe0ea;padding:7px 9px;font-size:13.5px;text-align:left;vertical-align:top}.kanan{text-align:right}</style></head><body>
   <h1>Laporan Pencairan Dana SAPA Sesama</h1>
-  <p><b>${c.judul}</b><br>Link campaign: sapasesama.github.io/#${slug}<br>
+  <p><b>${c.judul}</b><br>Link campaign: sapasesama.github.io/${slug}<br>
   ${c.nama_penerima?"Penerima manfaat: <b>"+c.nama_penerima+"</b>"+(c.alamat_penerima?" · "+c.alamat_penerima:"")+"<br>":""}
   Penggalang dana: <b>${c.penggalang||"-"}</b><br>Dicetak ${new Date().toLocaleString("id-ID")}</p>
   <h2>Ringkasan Dana</h2><table>
@@ -1260,7 +1260,7 @@ function unduhLaporanPencairanCSV(){
   const d=dataLaporanPencairan(); if(!d){ alert("Pilih campaign dulu."); return; }
   const c=d.c;
   let sisa=d.boleh;
-  const baris=[["Laporan Pencairan Dana SAPA Sesama"],["Campaign",c.judul],["Link campaign","sapasesama.github.io/#"+(c.slug||c.id)],
+  const baris=[["Laporan Pencairan Dana SAPA Sesama"],["Campaign",c.judul],["Link campaign","sapasesama.github.io/"+(c.slug||c.id)],
   ["Penerima manfaat",c.nama_penerima||""],["Penggalang dana",c.penggalang||""],[],
   ["Total terkumpul",d.terkumpul],["Biaya iklan terpakai",d.iklan],["Biaya admin bank terpotong",d.adminBank],["Dana bersih",d.bersih],
   ["Operasional Yayasan (maks 10%)",d.yayasan],["Platform SAPA Sesama (5%)",d.platform],["Sisa dana bersih yang boleh dicairkan",d.boleh],
@@ -1326,7 +1326,7 @@ async function muatKwitansi(){
       <a href="${k.foto}" target="_blank" rel="noopener"><img src="${k.foto}" alt="Foto kwitansi" style="width:140px;height:140px;object-fit:cover;border-radius:10px"></a>
       <div style="flex:1;min-width:220px;font-size:13.5px">
         <span>${String(k.deskripsi||"Tanpa deskripsi.").replace(/</g,"&lt;")}</span><br>
-        <span style="color:#5a7182">Link campaign: sapasesama.github.io/#${c?(c.slug||c.id):k.campaign_id}</span>
+        <span style="color:#5a7182">Link campaign: sapasesama.github.io/${c?(c.slug||c.id):k.campaign_id}</span>
         ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan:</b> ${String(k.catatan_admin).replace(/</g,"&lt;")}</span>`:""}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <a class="btn btn-abu" href="${k.foto}" download target="_blank" rel="noopener">Unduh Kwitansi</a>
@@ -1367,7 +1367,7 @@ function gambarPencairan(){
     <p style="font-size:13.5px;margin:8px 0">${p.keperluan}</p>
     <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#0a5a84">Lihat detail pengajuan</summary>
     <div style="font-size:13.5px;margin-top:8px;line-height:1.6;display:grid;gap:8px">
-      <span>Link campaign: sapasesama.github.io/#${c?(c.slug||c.id):p.campaign_id}<br>
+      <span>Link campaign: sapasesama.github.io/${c?(c.slug||c.id):p.campaign_id}<br>
       Penerima manfaat: ${(c&&c.nama_penerima)||"-"} · Penggalang: ${(c&&c.penggalang)||"-"}<br>
       Terkumpul: ${c?rupiah(c.terkumpul):"-"} · Sudah dicairkan: ${c?rupiah(c.dicairkan||0):"-"} · Sisa dana bersih: <b>${rupiah(Math.max(0,sisa))}</b></span>
       ${p.status==="menunggu"&&punyaJobdesk("keuangan")?`

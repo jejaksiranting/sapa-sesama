@@ -28,5 +28,5 @@ function bukaInfo(k,lewatKembali){ const h=HALAMAN_INFO[k]; if(!h)return;
  infoAktif=k;
  document.getElementById("infoJudul").textContent=h.judul;
  document.getElementById("infoIsi").innerHTML=h.isi;
- tampilHalaman("info",sebelum==="info"); history.replaceState(null,"","#"+k); window.scrollTo(0,0);
+ tampilHalaman("info",sebelum==="info"); history.replaceState(null,"","/"+k); window.scrollTo(0,0);
 }
