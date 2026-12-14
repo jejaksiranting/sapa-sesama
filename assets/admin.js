@@ -679,7 +679,7 @@ function gambarEditorRincian(){
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
         <b>${i+1}. ${pos[0]} <button type="button" title="Cara pengisian" aria-label="Cara pengisian ${pos[0]}" onclick="infoPos('${pos[0].replace(/'/g,"\\'")}')" style="width:20px;height:20px;border-radius:50%;border:none;background:#0a5a84;color:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer;vertical-align:middle">!</button></b>
         <span style="white-space:nowrap"><b>${rupiah(pos[2].length?pos[2].reduce((a,x)=>a+x[1],0):pos[1])}</b>
-        ${POS_BAKU.includes(pos[0])?"":`<button type="button" class="btn btn-merah btn-kecil" onclick="hapusPosRincian(${i})">Hapus Pos</button>`}</span>
+        ${POS_BAKU.includes(pos[0])?"":`<button type="button" class="btn btn-kecil" onclick="this.nextElementSibling.style.display='inline-flex';this.style.display='none'">Ubah</button><span style="display:none;gap:6px"><button type="button" class="btn btn-merah btn-kecil" onclick="hapusPosRincian(${i})">Hapus</button><button type="button" class="btn btn-kecil" onclick="gambarEditorRincian()">Batal</button></span>`}</span>
       </div>
       <div style="display:grid;gap:8px;margin-top:10px">
       ${pos[2].map((sub,j)=>`<div style="display:flex;gap:8px">
