@@ -674,7 +674,7 @@ function gambarCampaignSaya(){
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
       <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
       <label style="font-size:13px;font-weight:600">Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
-      <input id="sayaAjakan${i}" maxlength="160" value="${(c.ajakan_singkat||"").replace(/"/g,"&quot;")}" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <textarea id="sayaAjakan${i}" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.ajakan_singkat||"").replace(/</g,"&lt;")}</textarea>
       <div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:6px">
         <b style="font-size:13.5px">Rincian Penggunaan Dana</b>
         ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
