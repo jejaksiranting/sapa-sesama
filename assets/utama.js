@@ -644,7 +644,7 @@ function gambarCampaignSaya(){
     const saldo=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
     const persen=c.target?Math.min(100,Math.round((c.terkumpul||0)/c.target*100)):0;
     const tampil=statusTampil(c); const labelStatus=tampil==="selesai"?"Berakhir":tampil==="arsip"?"Arsip":"Aktif";
-    return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
+    return `<div id="kartuSaya${i}" style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
     <div style="display:flex;gap:12px;align-items:flex-start">
       ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
       <div style="flex:1;min-width:0">
@@ -656,12 +656,14 @@ function gambarCampaignSaya(){
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i})">Ubah &amp; Rincian</button>
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cairSaya${i}')">Ajukan Pencairan</button>
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'kwitansiSaya${i}')">Laporan Kwitansi</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'data')">Ubah &amp; Rincian</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cair')">Ajukan Pencairan</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'kwitansi')">Laporan Kwitansi</button>
       <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
     </div>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
+      <div id="kembaliSaya${i}"><button type="button" class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tutupDetailSaya()">&larr; Kembali ke Galang Dana Saya</button></div>
+      <div id="dataSaya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
@@ -680,7 +682,8 @@ function gambarCampaignSaya(){
         <label style="font-size:13px">File diagnosa <input id="perbaikiDiagnosa${i}" type="file" accept="image/*,.pdf"></label>
         <span style="font-size:12.5px;color:#5a7182">Isi hanya berkas yang diminta admin. Berkas lama yang tidak diganti tetap tersimpan dan hanya terlihat admin.</span></div>`:""}
       ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:""}
-      <div id="cairSaya${i}" style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
+      </div>
+      <div id="cairSaya${i}" style="display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
         <label style="font-size:13px;font-weight:600">Nominal per pos yang diajukan (mengikuti jenis galang dana)</label>
@@ -702,7 +705,6 @@ function gambarCampaignSaya(){
         <input id="cairKeperluan${i}" placeholder="Keperluan pencairan" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
         <button type="button" class="tombol tombol-merah" style="padding:12px" onclick="ajukanPencairanSaya(${i})">Ajukan Pencairan</button>
         <p id="cairPesan${i}" style="color:var(--abu);font-size:13px;margin:0"></p>
-      </div>
       <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Pengajuan Pencairan Saya</b>
         ${(()=>{ const daftar=(window.pencairanSayaPer||{})[c.id]||[];
@@ -722,7 +724,8 @@ function gambarCampaignSaya(){
             </div>`;}).join("");
         })()}
       </div>
-      <div id="kwitansiSaya${i}" style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
+      </div>
+      <div id="kwitansiSaya${i}" style="display:grid;gap:8px">
         <b>Laporan Kwitansi</b>
         <span style="font-size:13px;color:#5a7182">Perbarui dulu Kabar Terbaru galang dana ini sendiri, lalu unggah foto kwitansi beserta deskripsinya di sini. Foto kwitansi hanya terlihat admin dan dapat diunduh admin sebagai data pelengkap pengeluaran pencairan.</span>
         ${["Biaya Rumah Sakit","Kebutuhan Penunjang Pengobatan"].map((pos,pi)=>`
@@ -756,11 +759,21 @@ function gambarCampaignSaya(){
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link galang dana tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
 }
-function bukaDetailSaya(i,jangkar){
+function bukaDetailSaya(i,bagian){
+  document.querySelectorAll("[id^='kartuSaya']").forEach(k=>k.style.display="none");
+  const kartu=document.getElementById("kartuSaya"+i); if(kartu) kartu.style.display="";
   const d=document.getElementById("detailSaya"+i); if(!d) return;
   d.style.display="grid";
-  const tujuan=jangkar?document.getElementById(jangkar):d;
-  if(tujuan) setTimeout(()=>tujuan.scrollIntoView({behavior:"smooth",block:"start"}),60);
+  ["data","cair","kwitansi"].forEach(b=>{
+    const el=document.getElementById(b+"Saya"+i);
+    if(el) el.style.display=(b===bagian)?"grid":"none";
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function tutupDetailSaya(){
+  document.querySelectorAll("[id^='kartuSaya']").forEach(k=>k.style.display="");
+  document.querySelectorAll("[id^='detailSaya']").forEach(d=>d.style.display="none");
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function tambahSubCairSaya(tombol){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
