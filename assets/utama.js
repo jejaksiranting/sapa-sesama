@@ -1109,6 +1109,9 @@ function sesuaikanJenisAkun(){
   document.getElementById("akNama").placeholder=lembaga?"Nama penanggung jawab sesuai KTP":"Nama lengkap sesuai KTP";
   document.getElementById("akNik").placeholder=lembaga?"NIK penanggung jawab":"NIK sesuai KTP";
   document.getElementById("akWa").placeholder=lembaga?"WhatsApp penanggung jawab":"Nomor telepon / WhatsApp aktif";
+  const labelRelawan=document.getElementById("akLabelRelawan");
+  if(labelRelawan) labelRelawan.style.display=lembaga?"none":"flex";
+  if(lembaga) document.getElementById("akRelawan").checked=false;
 }
 async function simpanProfil(){
   const nama=document.getElementById("akNama").value.trim(),wa=document.getElementById("akWa").value.trim();
