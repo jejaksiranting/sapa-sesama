@@ -1,5 +1,5 @@
 /* SAPA Sesama — Service Worker (PWA) */
-const CACHE = "sapa-sesama-v391";
+const CACHE = "sapa-sesama-v392";
 const INTI = [
   "./",
   "./index.html",
