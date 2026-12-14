@@ -781,6 +781,11 @@ function sesuaikanJenisCampaignAdmin(){
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
 }
+async function simpanDraftAdmin(){
+  const isi={judul:document.getElementById("cJudul").value,slug:document.getElementById("cSlug").value,kategori:document.getElementById("cKategori").value,subkategori:document.getElementById("cSubkategori").value,jenis_campaign:document.getElementById("cJenisCampaign").value,cerita:document.getElementById("cCerita").innerHTML,ajakan:document.getElementById("cAjakan").value,rincian:rincianAdmin,disimpan:new Date().toISOString()};
+  try{ localStorage.setItem("draftAdminSapa",JSON.stringify(isi)); }catch(e){}
+  alert("Draft campaign tersimpan. Belum tampil publik, lanjutkan nanti lalu Terbitkan bila sudah lengkap.");
+}
 async function simpanCampaign(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
