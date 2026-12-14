@@ -604,14 +604,14 @@ async function muatMilikSaya(){
   const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
-  const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status").eq("email",email);
-  const catatanPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; });
+  const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan").eq("email",email);
+  const catatanPer={}; const aksesPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; if(p.campaign_id&&p.akses_perbaikan) aksesPer[p.campaign_id]=p.akses_perbaikan; });
   const {data:pencairanSaya}=await klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,status,dibuat,tanggal_cair,catatan_admin").eq("email",email).order("id",{ascending:false});
   window.pencairanSayaPer={}; (pencairanSaya||[]).forEach(p=>{ (window.pencairanSayaPer[p.campaign_id]=window.pencairanSayaPer[p.campaign_id]||[]).push(p); });
   const {data:kwitansiSaya}=await klienPublik().from("kwitansi_pencairan").select("id,campaign_id,pencairan_id,pos,foto,deskripsi,status,catatan_admin,dibuat").eq("email",email).order("id",{ascending:false});
   window.kwitansiSayaPer={}; (kwitansiSaya||[]).forEach(k=>{ (window.kwitansiSayaPer[k.campaign_id]=window.kwitansiSayaPer[k.campaign_id]||[]).push(k); });
   if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada galang dana milikmu. Buat pengajuan galang dana di bawah.</p>"; return; }
-  window.catatanSaya=catatanPer;
+  window.catatanSaya=catatanPer; window.aksesPerbaikanSaya=aksesPer;
   el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <input id="cariCampaignSaya" placeholder="Cari nama program…" oninput="gambarCampaignSaya()" style="flex:1;min-width:200px;padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <select id="saringStatusSaya" onchange="gambarCampaignSaya()" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
@@ -625,7 +625,7 @@ function gambarCampaignSaya(){
   const wadah=document.getElementById("daftarCampaignSaya"); if(!wadah) return;
   const kata=(document.getElementById("cariCampaignSaya").value||"").trim().toLowerCase();
   const status=document.getElementById("saringStatusSaya").value;
-  const catatanPer=window.catatanSaya||{};
+  const catatanPer=window.catatanSaya||{}; const aksesPer=window.aksesPerbaikanSaya||{};
   const hariIni=new Date(); hariIni.setHours(0,0,0,0);
   const statusTampil=c=>{
     if(c.status==="arsip") return "arsip";
@@ -655,15 +655,23 @@ function gambarCampaignSaya(){
     <button type="button" class="tombol" style="margin-top:10px;padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="const d=document.getElementById('detailSaya${i}');d.style.display=d.style.display==='none'?'grid':'none'">Kelola Galang Dana</button>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
-      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
-      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
+      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
-      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
-      <textarea id="sayaCerita${i}" rows="6" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
-      <button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>
+      <textarea id="sayaCerita${i}" rows="6" ${["data","keduanya"].includes(aksesPer[c.id])?"":"disabled"} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Data dan berkas galang dana terkunci sesudah terbit. Bila ada data yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
+      ${["berkas","keduanya"].includes(aksesPer[c.id])?`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px"><b>Unggah berkas pengganti</b>
+        <label style="font-size:13px">KTP penggalang/penanggung jawab <input id="perbaikiKtpPenggalang${i}" type="file" accept="image/*,.pdf"></label>
+        <label style="font-size:13px">KK penggalang/penanggung jawab <input id="perbaikiKkPenggalang${i}" type="file" accept="image/*,.pdf"></label>
+        <label style="font-size:13px">KTP penerima manfaat <input id="perbaikiKtpPenerima${i}" type="file" accept="image/*,.pdf"></label>
+        <label style="font-size:13px">KK penerima manfaat <input id="perbaikiKkPenerima${i}" type="file" accept="image/*,.pdf"></label>
+        <label style="font-size:13px">File diagnosa <input id="perbaikiDiagnosa${i}" type="file" accept="image/*,.pdf"></label>
+        <span style="font-size:12.5px;color:#5a7182">Isi hanya berkas yang diminta admin. Berkas lama yang tidak diganti tetap tersimpan dan hanya terlihat admin.</span></div>`:""}
+      ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:""}
       <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
@@ -902,9 +910,22 @@ async function simpanCampaignSaya(i){
     const {data:pakai}=await klienPublik().from("campaigns").select("id").eq("slug",slug).neq("id",c.id).maybeSingle();
     if(pakai){ pesan.textContent="Link itu sudah dipakai galang dana lain. Pilih link lain."; return; }
   }
-  const {error}=await klienPublik().from("campaigns").update({judul:judul,slug:slug,target:target,cerita:cerita}).eq("id",c.id);
-  keteranganHasil(pesan,error?"gagal":"berhasil",error?"Perubahan galang dana gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":"Perubahan galang dana berhasil disimpan.");
-  if(!error){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; }
+  const berkas={};
+  const daftarBerkas=[["ktp_penggalang","perbaikiKtpPenggalang"],["kk_penggalang","perbaikiKkPenggalang"],["ktp_penerima","perbaikiKtpPenerima"],["kk_penerima","perbaikiKkPenerima"],["diagnosa","perbaikiDiagnosa"]];
+  for(const [kunci,idAwal] of daftarBerkas){
+    const kolom=document.getElementById(idAwal+i);
+    if(kolom&&kolom.files&&kolom.files[0]){
+      const berkasAsli=kolom.files[0];
+      const nama="berkas-admin/perbaikan-"+c.id+"-"+kunci+"-"+Date.now()+"-"+berkasAsli.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const {error:salahUnggah}=await klienPublik().storage.from("berkas-pribadi").upload(nama,berkasAsli,{upsert:false});
+      if(salahUnggah){ keteranganHasil(pesan,"gagal","Berkas pengganti gagal diunggah. Periksa berkasnya lalu coba lagi, atau hubungi Admin SAPA Sesama."); return; }
+      berkas[kunci]="pribadi:"+nama;
+    }
+  }
+  const {data:hasil,error}=await klienPublik().rpc("kirim_perbaikan_galang",{p_campaign_id:c.id,p_judul:judul,p_slug:slug,p_target:target,p_cerita:cerita,p_berkas:Object.keys(berkas).length?berkas:null});
+  const berhasil=!error&&String(hasil||"").startsWith("Perbaikan berhasil");
+  keteranganHasil(pesan,berhasil?"berhasil":"gagal",error?"Perbaikan gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":hasil);
+  if(berhasil){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; setTimeout(muatMilikSaya,1200); }
 }
 async function bukaDaftar(){
   await bukaAjukan();

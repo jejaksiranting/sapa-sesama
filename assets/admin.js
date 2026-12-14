@@ -1171,6 +1171,9 @@ function gambarPengajuan(){
       <button class="btn" onclick="reviewPengajuan(${p.id},'optimasi')">Terverifikasi &amp; Dioptimasi</button>
       <button class="btn btn-abu" onclick="tolakPengajuan(${p.id})">Tarik Campaign</button>
       <button class="btn" style="background:#e67e22" onclick="infoKekurangan(${p.id})">Info Kekurangan</button>
+      <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'data')">Beri Akses Perbaikan Data</button>
+      <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'berkas')">Beri Akses Perbaikan Berkas</button>
+      <button class="btn btn-abu" onclick="beriAksesPerbaikan(${p.id},'keduanya')">Beri Akses Data &amp; Berkas</button>
       <button class="btn btn-merah" onclick="tolakHapusPengajuan(${p.id})">Tolak &amp; Hapus</button></div>
       ${p.catatan_admin?`<div style="margin-top:10px;background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info kekurangan untuk pengaju:</b><br>${p.catatan_admin.replace(/</g,"&lt;")}</div>`:''}`:''}
   </div>`).join("");
@@ -1246,6 +1249,19 @@ async function infoKekurangan(id){
   if(p&&isi.trim()) await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
     judul:"Info Kekurangan Galang Dana — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
     pesan:"Ada yang perlu dilengkapi pada galang dana \""+p.judul+"\":\n\n"+isi.trim()+"\n\nCatatan ini juga tampil di akunmu pada menu Galang Dana Saya. Mohon dilengkapi ya."});
+}
+async function beriAksesPerbaikan(id,akses){
+  const {data:p}=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single();
+  const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:",(p&&p.catatan_admin)||"");
+  if(isi===null) return;
+  if(!isi.trim()){ alert("Keterangan perbaikan wajib ditulis agar penggalang dana tahu yang harus diperbaiki."); return; }
+  const {error}=await sb.from("pengajuan").update({akses_perbaikan:akses,catatan_admin:isi.trim(),status:"menunggu"}).eq("id",id);
+  if(error){ alert("Gagal membuka akses perbaikan. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
+  alert("Akses perbaikan "+(akses==="data"?"data":akses==="berkas"?"berkas":"data dan berkas")+" sudah dibuka untuk penggalang dana. Akses tertutup kembali sesudah perbaikan dikirim.");
+  await muatPengajuan();
+  if(p) await tawarkanNotifikasiPenggalang({email:p.email,whatsapp:p.whatsapp,nama:p.nama_pengaju,
+    judul:"Akses Perbaikan Galang Dana Dibuka — SAPA Sesama",campaignId:p.campaign_id,slug:p.campaign_id?String(p.campaign_id):null,
+    pesan:"Admin membuka akses perbaikan "+(akses==="data"?"data":akses==="berkas"?"berkas":"data dan berkas")+" untuk galang dana \""+p.judul+"\".\n\nYang perlu diperbaiki:\n"+isi.trim()+"\n\nBuka akunmu, masuk Galang Dana Saya, lalu Kelola Galang Dana. Sesudah perbaikan dikirim, akses tertutup kembali dan admin mereview ulang."});
 }
 async function tolakHapusPengajuan(id){
   const alasan=prompt("Alasan penolakan (untuk arsip lembaga):","");
