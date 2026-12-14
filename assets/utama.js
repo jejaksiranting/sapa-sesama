@@ -656,7 +656,7 @@ function gambarCampaignSaya(){
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'menu')">Ubah Data Program</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="ubahProgramSaya(${i})">Ubah Data Program</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cair')">Ajukan Pencairan</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'keuangan')">Laporan Keuangan</button>
       <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
@@ -1486,6 +1486,26 @@ function hitungRincianPengajuan(){
 }
 function rapikanSlug(v){ return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,60); }
 function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dataset.manual) s.value=rapikanSlug(document.getElementById("pjJudul").value); }
+async function ubahProgramSaya(i){
+  const c=(window.campaignSaya||[])[i]; if(!c) return;
+  window.ubahCampaignId=c.id;
+  await bukaAjukan();
+  const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
+  isi("pjJenis",c.jenis_pengaju||"lembaga");
+  isi("pjKategori",indukKategori(c.kategori));
+  sesuaikanFormulirPengajuan();
+  isi("pjSubkategori",c.subkategori||c.kategori);
+  isi("pjJudul",c.judul); isi("pjSlug",c.slug);
+  document.getElementById("pjSlug").dataset.manual="1";
+  isi("pjAjakan",c.ajakan_singkat);
+  isi("pjDiagnosa",c.diagnosis||c.diagnosa);
+  isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
+  document.getElementById("pjCerita").innerHTML=c.cerita||"";
+  gambarRincianPengajuan();
+  const tombol=document.querySelector("[onclick='kirimPengajuan()']");
+  if(tombol) tombol.textContent="Simpan Perubahan Program";
+  window.scrollTo(0,0);
+}
 async function kirimPengajuan(){
   const pesan=document.getElementById("pjPesan");
   const {data}=await klienPublik().auth.getSession();
@@ -1564,6 +1584,17 @@ async function kirimPengajuan(){
     }
   }
   let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
+  if(window.ubahCampaignId){
+    if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+    const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
+    if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
+    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,wilayah_tampil:isi.wilayah_tampil||null,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
+    if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+    keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
+    window.ubahCampaignId=null;
+    setTimeout(()=>{ location.assign("/"+slug); },1500);
+    return;
+  }
   const slugDiminta=slug;
   const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
   if(cekSlug) slug=slug+"-"+Date.now().toString(36);
