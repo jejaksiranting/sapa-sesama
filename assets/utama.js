@@ -669,14 +669,26 @@ function gambarCampaignSaya(){
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
-      <div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:6px">
-        <b style="font-size:13.5px">Rincian Penggunaan Dana</b>
+      <div style="display:grid;gap:8px">
+        <b style="font-size:14px">Rencana Kebutuhan Biaya</b>
         ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
+          const kunci=(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":"";
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada rincian penggunaan dana.</span>";
           let total=0;
-          const baris=daftar.map((r,ri)=>{ const nominal=Number(r[1])||0; total+=nominal;
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px"><span>${ri+1}. ${String(r[0]||"").replace(/</g,"&lt;")}</span><input id="sayaRincian${i}-${ri}" type="number" min="0" value="${nominal}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="width:150px;padding:8px;border:1px solid #cfdde6;border-radius:8px;text-align:right"></div>`; }).join("");
-          return baris+`<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px;border-top:1px solid #e3edf3;padding-top:6px"><span><b>Total rincian</b></span><b>${rp(total)}</b></div>`;
+          const kartu=daftar.map((r,ri)=>{ const nominal=Number(r[1])||0; total+=nominal;
+            const subs=Array.isArray(r[2])&&r[2].length?r[2]:[[r[0],nominal]];
+            return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;display:grid;gap:8px">
+              <b style="font-size:14px">${ri+1}. ${String(r[0]||"").replace(/</g,"&lt;")}</b>
+              <div id="subRincianSaya${i}-${ri}" style="display:grid;gap:6px">
+              ${subs.map(sub=>`<div style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center">
+                <input class="namaSubSaya" placeholder="Nama kebutuhan" value="${String(sub[0]||"").replace(/"/g,"&quot;")}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <input class="nominalSubSaya" type="number" min="0" placeholder="Nominal (Rp)" value="${Number(sub[1])||0}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <button type="button" class="tombol" style="padding:8px 11px;background:#e8f2f7;color:var(--biru-gelap)" ${kunci} onclick="this.parentElement.remove()">×</button>
+              </div>`).join("")}
+              </div>
+              <div><button type="button" class="tombol tombol-biru" style="padding:8px 13px" ${kunci} onclick="tambahRincianSaya(${i},${ri})">+ Tambah Rincian</button></div>
+            </div>`; }).join("");
+          return kartu+`<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span><b>Total rincian</b></span><b>${rp(total)}</b></div>`;
         })()}
         <span style="font-size:12.5px;color:#5a7182">Rincian dapat diubah sebelum diiklankan. Sesudah diiklankan terkunci, hanya admin yang dapat mengubah.</span>
       </div>
@@ -777,6 +789,15 @@ async function salinLinkSaya(i){
   const link="https://sapasesama.github.io/"+slug;
   try{ await navigator.clipboard.writeText(link); alert("Link tersalin: "+link); }
   catch(e){ prompt("Salin link galang dana ini:",link); }
+}
+function tambahRincianSaya(i,ri){
+  const wadah=document.getElementById("subRincianSaya"+i+"-"+ri); if(!wadah) return;
+  const baris=document.createElement("div");
+  baris.style.cssText="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center";
+  baris.innerHTML='<input class="namaSubSaya" placeholder="Nama kebutuhan" style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+    +'<input class="nominalSubSaya" type="number" min="0" placeholder="Nominal (Rp)" style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+    +'<button type="button" class="tombol" style="padding:8px 11px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">×</button>';
+  wadah.appendChild(baris);
 }
 function bukaDetailSaya(i,bagian){
   document.querySelectorAll("[id^='kartuSaya']").forEach(k=>k.style.display="none");
@@ -972,7 +993,11 @@ async function simpanCampaignSaya(i){
   const akses=(window.aksesPerbaikanSaya||{})[c.id];
   if(!akses){
     if(sudahIklan){ pesan.textContent="Galang dana sudah diiklankan, data tidak dapat diubah. Hubungi Admin SAPA Sesama."; return; }
-    const rincianBaru=(Array.isArray(c.rincian)?c.rincian:[]).map((r,ri)=>[r[0],Number(document.getElementById("sayaRincian"+i+"-"+ri)?.value||0)]);
+    const rincianBaru=(Array.isArray(c.rincian)?c.rincian:[]).map((r,ri)=>{
+      const wadah=document.getElementById("subRincianSaya"+i+"-"+ri);
+      const subs=wadah?[...wadah.children].map(baris=>[baris.querySelector(".namaSubSaya").value.trim(),Number(baris.querySelector(".nominalSubSaya").value||0)]).filter(sub=>sub[0]||sub[1]):[];
+      return [r[0],subs.reduce((a,sub)=>a+sub[1],0),subs];
+    });
     const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,cerita,ajakan_singkat:ajakan,rincian:rincianBaru}).eq("id",c.id);
     keteranganHasil(pesan,salahSimpan?"gagal":"berhasil",salahSimpan?"Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama.":"Perubahan berhasil disimpan.");
     if(!salahSimpan){ c.judul=judul; c.slug=slug; c.cerita=cerita; c.ajakan_singkat=ajakan; c.rincian=rincianBaru; }
