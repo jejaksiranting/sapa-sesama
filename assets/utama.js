@@ -1086,13 +1086,28 @@ async function bukaAjukan(){
   }
   if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
+function sesuaikanJenisAkun(){
+  const jenis=document.getElementById("akJenisAkun").value;
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  document.getElementById("akBlokLembaga").style.display=lembaga?"grid":"none";
+  document.getElementById("akNama").placeholder=lembaga?"Nama penanggung jawab sesuai KTP":"Nama lengkap sesuai KTP";
+  document.getElementById("akNik").placeholder=lembaga?"NIK penanggung jawab":"NIK sesuai KTP";
+  document.getElementById("akWa").placeholder=lembaga?"WhatsApp penanggung jawab":"Nomor telepon / WhatsApp aktif";
+}
 async function simpanProfil(){
   const nama=document.getElementById("akNama").value.trim(),wa=document.getElementById("akWa").value.trim();
   const relawan=document.getElementById("akRelawan")&&document.getElementById("akRelawan").checked;
   localStorage.setItem("profilTertunda",JSON.stringify({nama,whatsapp:wa,relawan:!!relawan}));
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
-  const isiProfil={email:data.session.user.email,nama:nama||null,whatsapp:wa||null};
+  const jenisAkun=document.getElementById("akJenisAkun")?document.getElementById("akJenisAkun").value:"pribadi";
+  const lembaga=jenisAkun==="lembaga"||jenisAkun==="komunitas";
+  const isiProfil={email:data.session.user.email,nama:nama||null,whatsapp:wa||null,jenis:jenisAkun,
+    nik:document.getElementById("akNik").value.trim()||null,
+    alamat:(lembaga?document.getElementById("akAlamatLembaga").value.trim():document.getElementById("akAlamat").value.trim())||null,
+    nama_lembaga:lembaga?(document.getElementById("akNamaLembaga").value.trim()||null):null,
+    nomor_sk:lembaga?(document.getElementById("akNomorSk").value.trim()||null):null,
+    nama_penanggung_jawab:lembaga?(nama||null):null};
   if(relawan){ isiProfil.jenis="relawan individu"; isiProfil.kuota=999; }
   await klienPublik().from("profil_penggalang").upsert(isiProfil);
   localStorage.removeItem("profilTertunda");

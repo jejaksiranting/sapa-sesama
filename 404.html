@@ -808,7 +808,21 @@ footer li{margin-bottom:6px}
         <button class="tombol" style="padding:12px;background:#fff;color:#333;border:1px solid #cfdde6" onclick="masukGoogle()">Masuk dengan Google</button>
         </div>
         <div id="bagianDaftar" style="display:none;gap:10px">
-          <input id="akNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <label style="font-size:13px;font-weight:600">Jenis akun</label>
+          <select id="akJenisAkun" onchange="sesuaikanJenisAkun()" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+            <option value="pribadi">Pribadi/Personal</option>
+            <option value="lembaga">Lembaga</option>
+            <option value="komunitas">Komunitas</option>
+            <option value="relawan individu">Relawan Individu</option>
+          </select>
+          <div id="akBlokLembaga" style="display:none;gap:10px">
+            <input id="akNamaLembaga" placeholder="Nama lembaga/komunitas" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+            <input id="akNomorSk" placeholder="Nomor SK/Akta pendirian (bila ada)" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+            <input id="akAlamatLembaga" placeholder="Alamat lembaga/komunitas" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          </div>
+          <input id="akNama" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akNik" placeholder="NIK sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+          <input id="akAlamat" placeholder="Alamat lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
           <input id="akEmailDaftar" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
           <input id="akWa" placeholder="Nomor telepon / WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
           <input id="akSandiDaftar" type="password" placeholder="Buat kata sandi (minimal 6 karakter)" oninput="cekSandiDaftar()" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
@@ -1207,13 +1221,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=449"></script>
+<script src="assets/utama.js?v=450"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=449"></script>
-<script src="assets/tahap2.js?v=449"></script>
+<script src="assets/info.js?v=450"></script>
+<script src="assets/tahap2.js?v=450"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
