@@ -1509,9 +1509,25 @@ async function ubahProgramSaya(i){
   document.getElementById("pjSlug").dataset.manual="1";
   isi("pjAjakan",c.ajakan_singkat);
   isi("pjDiagnosa",c.diagnosis||c.diagnosa);
+  if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); try{ sesuaikanFormulirPengajuan(); }catch(e){} }
   isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
   document.getElementById("pjCerita").innerHTML=c.cerita||"";
-  try{ gambarRincianPengajuan(); }catch(e){}
+  try{ gambarRincianPengajuan();
+    (c.rincian||[]).forEach(pos=>{
+      document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
+        const judul=wadah.querySelector("b");
+        if(!judul||judul.textContent.replace(/^\d+\.\s*/,"")!==pos[0]) return;
+        const sub=(pos[2]&&pos[2].length)?pos[2]:[[pos[0],pos[1]]];
+        const kotak=wadah.querySelector("[id^='pjPos']"); if(!kotak) return;
+        kotak.innerHTML="";
+        sub.forEach(x=>{ tambahBarisRincian(Number(kotak.id.replace("pjPos","")));
+          const baris=kotak.lastElementChild;
+          baris.querySelector(".pjSubNama").value=x[0]||pos[0];
+          baris.querySelector(".pjSubNominal").value=x[1]||0; });
+      });
+    });
+    hitungRincianPengajuan();
+  }catch(e){}
   const tombol=document.querySelector("[onclick='kirimPengajuan()']");
   if(tombol) tombol.textContent="Simpan Perubahan Program";
   const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
