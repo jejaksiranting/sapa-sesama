@@ -293,6 +293,9 @@ function gambarKelola(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'laporan')">Kabar Terbaru</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'donasi')">Donasi Masuk</button>
         <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${c.slug||c.id}" target="_blank">Lihat di Website</a>
+        <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'data')">Akses Perbaikan Data</button>
+        <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'berkas')">Akses Perbaikan Berkas</button>
+        <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${c.id},'keduanya')">Akses Data &amp; Berkas</button>
       </div>
     </div>`).join("");
 }
@@ -375,6 +378,9 @@ function barisTombolCampaign(id){
     <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'laporan')">Kabar Terbaru</button>
     <button class="btn btn-kecil" onclick="kelolaCampaign(${id},'donasi')">Donasi Masuk</button>
     <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${c.slug||c.id}" target="_blank">Lihat di Website</a>
+    <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${id},'data')">Akses Perbaikan Data</button>
+    <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${id},'berkas')">Akses Perbaikan Berkas</button>
+    <button class="btn btn-abu btn-kecil" onclick="beriAksesCampaign(${id},'keduanya')">Akses Data &amp; Berkas</button>
   </div>`;
 }
 function gambarTombolSamping(){
