@@ -1423,6 +1423,8 @@ function sesuaikanFormulirPengajuan(){
   document.getElementById("pjBlokOrangLain").style.display=untuk==="orang-lain"?"grid":"none";
   document.getElementById("pjBlokProgram").style.display=untuk==="program"?"grid":"none";
   document.getElementById("pjBlokDiagnosa").style.display=kategori==="Kesehatan"?"grid":"none";
+  const blokBpjs=document.getElementById("pjBlokBpjs");
+  if(blokBpjs) blokBpjs.style.display=(kategori==="Kesehatan"&&untuk==="orang-lain")?"grid":"none";
   gambarRincianPengajuan();
 }
 function gambarRincianPengajuan(){
@@ -1612,10 +1614,10 @@ async function kirimPengajuan(){
     isi.alamat_penerima=document.getElementById("pjLokasiProgram").value.trim()||null;
   }
   isi.diagnosa=isi.kategori==="Kesehatan"?(document.getElementById("pjDiagnosa").value.trim()||null):null;
-  isi.bpjs_status=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsStatus").value||null):null;
-  isi.bpjs_kelas=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsKelas").value.trim()||null):null;
-  isi.bpjs_nomor=isi.kategori==="Kesehatan"?(document.getElementById("pjBpjsNomor").value.trim()||null):null;
-  isi.bpjs_iuran=isi.kategori==="Kesehatan"?(Number(document.getElementById("pjBpjsIuran").value)||0):0;
+  isi.bpjs_status=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsStatus").value||null):null;
+  isi.bpjs_kelas=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsKelas").value.trim()||null):null;
+  isi.bpjs_nomor=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsNomor").value.trim()||null):null;
+  isi.bpjs_iuran=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(Number(document.getElementById("pjBpjsIuran").value)||0):0;
   const berkas={...(window.berkasAdminPengajuan||{})};
   const pelengkap=[...document.querySelectorAll("#pjPelengkap > div")];
   if(pelengkap.length){
