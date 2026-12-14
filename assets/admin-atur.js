@@ -192,6 +192,12 @@ async function ubahJenisPengguna(email,jenis){
   if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
   muatPengguna();
 }
+async function kunciProfil(email,terkunci){
+  if(!confirm((terkunci?"Kunci profil ":"Buka akses perbaikan profil ")+email+"?")) return;
+  const {error}=await sb.from("profil_penggalang").update({profil_terkunci:terkunci}).eq("email",email);
+  if(error) alert("Gagal. Coba lagi.");
+  muatPengguna();
+}
 async function naikkanRelawan(email){
   if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
   const {error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email);
@@ -266,7 +272,7 @@ function saringPengguna(f){
   if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
   if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
   if(f==="relawan-bergabung") daftar=daftar.filter(u=>!u.pernahGalang&&(u.jenis||"").includes("relawan"));
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle'><button style='padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button></span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle'><button style='padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil('"+u.email+"',"+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
 
