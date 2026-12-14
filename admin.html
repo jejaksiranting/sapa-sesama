@@ -168,9 +168,9 @@
           <div><label>No telepon/WhatsApp penggalang</label><input id="cTeleponPenggalang" inputmode="tel"></div>
           <div><label>Hubungan penggalang dengan penerima</label><select id="cHubunganPilih" onchange="document.getElementById('cHubungan').classList.toggle('sembunyi',this.value!=='Lainnya')"><option>Diri sendiri</option><option>Keluarga</option><option>Tetangga</option><option>Relawan</option><option>Lembaga/Yayasan</option><option>Komunitas</option><option>Lainnya</option></select><input id="cHubungan" class="sembunyi" placeholder="Tulis hubungan lainnya" style="margin-top:6px"></div>
         </div>
-        <h4 style="margin:18px 0 4px;color:#0a5a84">4. Rencana Kebutuhan Biaya & Data Campaign</h4>
+        <h4 style="margin:18px 0 4px;color:#0a5a84">4. Rencana Kebutuhan Biaya</h4>
         <div class="grid2">
-          <div><label>Foto sampul landscape maks 1 MB (otomatis dimampatkan 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
+          <div><label>Foto sampul / banner campaign (langkah 5)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
         </div>
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
@@ -545,8 +545,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=460"></script>
-<script src="assets/admin-dana.js?v=460"></script>
-<script src="assets/admin-atur.js?v=460"></script>
+<script src="assets/admin.js?v=461"></script>
+<script src="assets/admin-dana.js?v=461"></script>
+<script src="assets/admin-atur.js?v=461"></script>
 </body>
 </html>
