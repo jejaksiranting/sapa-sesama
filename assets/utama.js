@@ -1344,7 +1344,8 @@ const POS_PENGAJUAN_NONKESEHATAN=[
  ["Operasional Lembaga/Relawan Pendamping","Biaya pendampingan dan penyaluran oleh lembaga/relawan. Tidak boleh lebih besar dari total kebutuhan penerima manfaat."]];
 function posPengajuan(){
   const kategori=document.getElementById("pjKategori").value;
-  return kategori==="Kesehatan"?POS_PENGAJUAN_KESEHATAN:POS_PENGAJUAN_NONKESEHATAN;
+  const untuk=document.getElementById("pjJenisCampaign")?document.getElementById("pjJenisCampaign").value:"";
+  return (kategori==="Kesehatan"&&untuk!=="program")?POS_PENGAJUAN_KESEHATAN:POS_PENGAJUAN_NONKESEHATAN;
 }
 window.berkasAdminPengajuan={};
 async function unggahBerkasAdmin(input,kunci,statusId){
