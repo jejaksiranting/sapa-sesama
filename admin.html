@@ -138,13 +138,13 @@
         </div>
         <div id="hasilPerubahan" style="margin-bottom:12px"></div>
         <p style="color:#5a7182;font-size:14px;margin:4px 0 10px">Formulir kosong untuk pengajuan penggalangan dana SAPA Sesama baru. Untuk mengubah campaign yang sudah ada, cari di Kelola Campaign di atas lalu klik Ubah &amp; Rincian.</p>
-        <input type="hidden" id="cId">
-        <h4 style="margin:14px 0 4px;color:#0a5a84">DATA PENGAJUAN</h4>
+        <input type="hidden" id="cId"><p id="cStatusKunci" style="background:#fff8e6;border:1px solid #f0d9a0;border-radius:10px;padding:10px 12px;font-size:13.5px">Pengunci data penggalang: sebelum diiklankan penggalang dapat mengubah data programnya; sesudah diiklankan data terkunci untuk penggalang dan hanya admin yang dapat mengganti, atau admin membuka akses perbaikan.</p>
+        <h4 style="margin:14px 0 4px;color:#0a5a84">1. Jenis Pengaju & 2. Identitas</h4>
         <div class="grid2">
           <div><label>Jenis pengaju</label><select id="cJenisPengaju" onchange="sesuaikanPengaju()"><option value="pribadi">Pribadi</option><option value="lembaga">Lembaga</option><option value="relawan individu">Relawan individu</option><option value="komunitas">Komunitas</option></select></div>
           <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
         </div>
-        <b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
+        <h4 style="margin:14px 0 4px;color:#0a5a84">3. Kategori dan Galang Dana untuk Siapa</h4><b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
         <div class="grid2">
           <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima" oninput="salinPenggalang()"></div>
           <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16" oninput="salinPenggalang()"></div>
@@ -168,7 +168,7 @@
           <div><label>No telepon/WhatsApp penggalang</label><input id="cTeleponPenggalang" inputmode="tel"></div>
           <div><label>Hubungan penggalang dengan penerima</label><select id="cHubunganPilih" onchange="document.getElementById('cHubungan').classList.toggle('sembunyi',this.value!=='Lainnya')"><option>Diri sendiri</option><option>Keluarga</option><option>Tetangga</option><option>Relawan</option><option>Lembaga/Yayasan</option><option>Komunitas</option><option>Lainnya</option></select><input id="cHubungan" class="sembunyi" placeholder="Tulis hubungan lainnya" style="margin-top:6px"></div>
         </div>
-        <h4 style="margin:18px 0 4px;color:#0a5a84">DATA CAMPAIGN</h4>
+        <h4 style="margin:18px 0 4px;color:#0a5a84">4. Rencana Kebutuhan Biaya & Data Campaign</h4>
         <div class="grid2">
           <div><label>Foto sampul landscape maks 1 MB (otomatis dimampatkan 16:9)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
@@ -192,7 +192,7 @@
         <label>Rincian penggunaan dana — isi sub rincian per pos, total pos dan harapan capaian terhitung otomatis.</label>
         <div id="editorRincian"></div>
         <div id="totalRincianAdmin" style="margin-top:10px;font-weight:700;color:var(--biru-gelap)"></div>
-        <label>Cerita &amp; Latar Belakang Program</label>
+        <h4 style="margin:14px 0 4px;color:#0a5a84">5. Cerita & Latar Belakang Program</h4><label>Cerita &amp; Latar Belakang Program</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
           <button type="button" class="btn btn-kecil" onclick="formatCerita('**','**')" title="Tebal"><b>B</b></button>
           <button type="button" class="btn btn-kecil" onclick="formatCerita('*','*')" title="Miring"><i>I</i></button>
@@ -536,8 +536,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=444"></script>
-<script src="assets/admin-dana.js?v=444"></script>
-<script src="assets/admin-atur.js?v=444"></script>
+<script src="assets/admin.js?v=445"></script>
+<script src="assets/admin-dana.js?v=445"></script>
+<script src="assets/admin-atur.js?v=445"></script>
 </body>
 </html>
