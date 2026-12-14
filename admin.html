@@ -144,7 +144,12 @@
           <div><label>Jenis pengaju</label><select id="cJenisPengaju" onchange="sesuaikanPengaju()"><option value="pribadi">Pribadi</option><option value="lembaga">Lembaga</option><option value="relawan individu">Relawan individu</option><option value="komunitas">Komunitas</option></select></div>
           <div><label>Jenis campaign</label><select id="cJenisCampaign"><option value="diri-sendiri">Untuk diri sendiri</option><option value="orang-lain">Untuk orang lain</option><option value="program">Program (banyak penerima)</option></select></div>
         </div>
-        <h4 style="margin:14px 0 4px;color:#0a5a84">3. Kategori dan Galang Dana untuk Siapa</h4><b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
+        <h4 style="margin:14px 0 4px;color:#0a5a84">3. Kategori dan Galang Dana untuk Siapa</h4>
+        <div class="grid2">
+          <div><label>Kategori</label><select id="cKategori"></select></div>
+          <div><label>Subkategori</label><input id="cSubkategori" placeholder="mis. Pengobatan Bayi &amp; Anak"></div>
+        </div>
+<b style="display:block;margin:12px 0 2px">Penerima Manfaat</b>
         <div class="grid2">
           <div><label>Nama penerima manfaat / nama program</label><input id="cNamaPenerima" oninput="salinPenggalang()"></div>
           <div><label>NIK penerima manfaat (hanya admin)</label><input id="cNikPenerima" inputmode="numeric" maxlength="16" oninput="salinPenggalang()"></div>
@@ -169,6 +174,10 @@
           <div><label>Hubungan penggalang dengan penerima</label><select id="cHubunganPilih" onchange="document.getElementById('cHubungan').classList.toggle('sembunyi',this.value!=='Lainnya')"><option>Diri sendiri</option><option>Keluarga</option><option>Tetangga</option><option>Relawan</option><option>Lembaga/Yayasan</option><option>Komunitas</option><option>Lainnya</option></select><input id="cHubungan" class="sembunyi" placeholder="Tulis hubungan lainnya" style="margin-top:6px"></div>
         </div>
         <h4 style="margin:18px 0 4px;color:#0a5a84">4. Rencana Kebutuhan Biaya</h4>
+        <label>Rincian penggunaan dana — isi sub rincian per pos, total pos dan harapan capaian terhitung otomatis.</label>
+        <div id="editorRincian"></div>
+        <div id="totalRincianAdmin" style="margin-top:10px;font-weight:700;color:var(--biru-gelap)"></div>
+        <h4 style="margin:14px 0 4px;color:#0a5a84">5. Cerita & Latar Belakang Program</h4>
         <div class="grid2">
           <div><label>Foto sampul / banner campaign (langkah 5)</label><input id="cFotoFile" type="file" accept="image/*" onchange="pratinjauFoto(this)"></div>
           <div><label>atau alamat foto (URL)</label><input id="cFotoUrl" placeholder="https://..." oninput="pratinjauFotoUrl(this.value)"></div>
@@ -176,25 +185,7 @@
         <img id="pratinjauSampul" class="sembunyi" style="width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px" alt="Pratinjau foto sampul">
         <label>Link campaign (bagian belakang, huruf kecil tanpa spasi)</label><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/</span><input id="cSlug" style="flex:1;min-width:160px" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/, '').slice(0,60)"><small id="cSlugKunci" style="color:#5a7182">Link ditetapkan saat pendaftaran dan tidak dapat diganti.</small></div>
         <label>Judul campaign (maksimal 80 karakter)</label><input id="cJudul" maxlength="80" oninput="hitungJudul(this)"><small id="hitungJudul" style="color:#6b7f8d"></small>
-        <div class="grid2">
-          <div><label>Kategori</label><select id="cKategori"></select></div>
-          <div><label>Subkategori</label><input id="cSubkategori" placeholder="mis. Pengobatan Bayi &amp; Anak"></div>
-          <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
-          <div><label>Target (Rp)</label><input id="cTarget" type="number" min="0"></div>
-          <div><label>Tanggal berakhir penggalangan</label><input id="cBerakhir" type="date"><input id="cSisa" type="hidden" value="90"></div>
-          <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
-          <div><label>Prioritas (masuk Program Prioritas)</label><select id="cPrioritas"><option value="false">Tidak</option><option value="true">Ya</option></select></div>
-          <div><label>Biaya iklan terpakai (Rp)</label><input id="cIklanTerpakai" type="number" min="0" value="0"></div>
-          <div><label>Pixel Meta campaign ini (ID Pixel)</label><input id="cPixelMeta" placeholder="Pixel khusus campaign ini"></div>
-          <div><label>Tag Google campaign ini (ID tag)</label><input id="cTagGoogle" placeholder="mis. AW-123456789"></div>
-          <div><label>Biaya admin bank manual di luar potongan Midtrans (Rp)</label><input id="cAdminBank" type="number" min="0" value="0"></div>
-          <div><label>Dana sudah dicairkan (Rp)</label><input id="cDicairkan" type="number" min="0" value="0"></div>
-          <div><label>Tingkat verifikasi (disclaimer di akhir cerita)</label><select id="cTerverifikasi"><option value="belum">Belum terverifikasi</option><option value="terverifikasi">Terverifikasi</option><option value="optimasi">Terverifikasi &amp; Dioptimasi</option></select></div>
-        </div>
-        <label>Rincian penggunaan dana — isi sub rincian per pos, total pos dan harapan capaian terhitung otomatis.</label>
-        <div id="editorRincian"></div>
-        <div id="totalRincianAdmin" style="margin-top:10px;font-weight:700;color:var(--biru-gelap)"></div>
-        <h4 style="margin:14px 0 4px;color:#0a5a84">5. Cerita & Latar Belakang Program</h4><label>Cerita &amp; Latar Belakang Program</label>
+<label>Cerita &amp; Latar Belakang Program</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
           <button type="button" class="btn btn-kecil" onclick="formatCerita('**','**')" title="Tebal"><b>B</b></button>
           <button type="button" class="btn btn-kecil" onclick="formatCerita('*','*')" title="Miring"><i>I</i></button>
@@ -207,6 +198,20 @@
         </div>
         <div id="cCerita" contenteditable="true" style="min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:15px;line-height:1.6;overflow-y:auto"></div>
         <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
+        <h4 style="margin:18px 0 4px;color:#0a5a84">Khusus Admin</h4>
+        <div class="grid2">
+          <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
+          <div><label>Target (Rp)</label><input id="cTarget" type="number" min="0"></div>
+          <div><label>Tanggal berakhir penggalangan</label><input id="cBerakhir" type="date"><input id="cSisa" type="hidden" value="90"></div>
+          <div><label>Status</label><select id="cStatus"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="arsip">Arsip</option></select></div>
+          <div><label>Prioritas (masuk Program Prioritas)</label><select id="cPrioritas"><option value="false">Tidak</option><option value="true">Ya</option></select></div>
+          <div><label>Biaya iklan terpakai (Rp)</label><input id="cIklanTerpakai" type="number" min="0" value="0"></div>
+          <div><label>Pixel Meta campaign ini (ID Pixel)</label><input id="cPixelMeta" placeholder="Pixel khusus campaign ini"></div>
+          <div><label>Tag Google campaign ini (ID tag)</label><input id="cTagGoogle" placeholder="mis. AW-123456789"></div>
+          <div><label>Biaya admin bank manual di luar potongan Midtrans (Rp)</label><input id="cAdminBank" type="number" min="0" value="0"></div>
+          <div><label>Dana sudah dicairkan (Rp)</label><input id="cDicairkan" type="number" min="0" value="0"></div>
+          <div><label>Tingkat verifikasi (disclaimer di akhir cerita)</label><select id="cTerverifikasi"><option value="belum">Belum terverifikasi</option><option value="terverifikasi">Terverifikasi</option><option value="optimasi">Terverifikasi &amp; Dioptimasi</option></select></div>
+        </div>
         <div style="margin-top:16px;display:flex;gap:8px">
           <label>Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
           <textarea id="cAjakan" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya"></textarea>
@@ -545,8 +550,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=461"></script>
-<script src="assets/admin-dana.js?v=461"></script>
-<script src="assets/admin-atur.js?v=461"></script>
+<script src="assets/admin.js?v=462"></script>
+<script src="assets/admin-dana.js?v=462"></script>
+<script src="assets/admin-atur.js?v=462"></script>
 </body>
 </html>
