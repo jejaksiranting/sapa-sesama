@@ -246,7 +246,7 @@ function rincianCampaign(c){
   if(c.rincian && c.rincian.length) daftar=kelompokkanRincian(c.rincian);
   else for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)){ daftar=kelompokkanRincian(RINCIAN_BAWAAN[k]); break; }
   if(!daftar.length) return [];
-  const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const kesehatan=indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
   const pribadi=String(c.jenisPengaju||"").toLowerCase()==="pribadi";
   const baku=kesehatan
     ? ["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"]
@@ -719,7 +719,6 @@ function gambarCampaignSaya(){
         <label style="font-size:13px">File diagnosa <input id="perbaikiDiagnosa${i}" type="file" accept="image/*,.pdf"></label>
         <span style="font-size:12.5px;color:#5a7182">Isi hanya berkas yang diminta admin. Berkas lama yang tidak diganti tetap tersimpan dan hanya terlihat admin.</span></div>`:""}
       ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"":`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>`}
-      </div>
       <div id="cairSaya${i}" style="display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
