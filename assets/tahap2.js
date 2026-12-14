@@ -11,6 +11,11 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
   if (SUPABASE_ANON_KEY.startsWith("ISI_")) return; // belum dikonfigurasi
   try {
     const sb = klienPublik();
+    try{
+      const {data:videoSetelan}=await sb.from("settings").select("kunci,nilai").in("kunci",["video_daftar","video_url","video_sumber","video_file","video_poster"]);
+      const videoMap={}; (videoSetelan||[]).forEach(x=>videoMap[x.kunci]=x.nilai);
+      pasangVideo(videoMap);
+    }catch(e){}
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
       sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
