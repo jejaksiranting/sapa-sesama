@@ -512,8 +512,11 @@ async function simpanPengaturan(){
   const alamat=document.getElementById("pgAlamat").value.trim();
   if(!nama||!whatsapp){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nama lengkap dan nomor WhatsApp wajib diisi."); return; }
   if(nik&&!/^\d{16}$/.test(nik)){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."); return; }
+  const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(whatsapp,data.session.user.email);
+  if(nomorSudahTerdaftar===null){ keteranganHasil(pesan,"gagal","Pengaturan belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
+  if(nomorSudahTerdaftar){ keteranganHasil(pesan,"gagal","Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain."); return; }
   const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null});
-  if(error) keteranganHasil(pesan,"gagal","Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+  if(error) keteranganHasil(pesan,"gagal",error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
 }
@@ -945,6 +948,11 @@ async function hapusFotoProfilSaya(){
   document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
   pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
 }
+async function nomorWhatsAppSudahTerdaftar(nomor,email){
+  const {data,error}=await klienPublik().rpc("nomor_whatsapp_terdaftar",{p_nomor:nomor,p_email:email||null});
+  if(error) return null;
+  return data===true;
+}
 async function daftarAkun(){
   const pesan=document.getElementById("akPesan");
   const tombol=document.getElementById("tombolDaftarAkun");
@@ -953,6 +961,9 @@ async function daftarAkun(){
     keteranganHasil(pesan,"belum","Belum bisa daftar: lengkapi nama lengkap dan nomor telepon/WhatsApp aktif. NIK dan alamat lengkap baru wajib saat menggalang dana."); return;
   }
   if(!email){ keteranganHasil(pesan,"belum","Belum bisa daftar: isi email aktifmu dulu."); return; }
+  const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(document.getElementById("akWa").value.trim(),email);
+  if(nomorSudahTerdaftar===null){ keteranganHasil(pesan,"gagal","Pendaftaran belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
+  if(nomorSudahTerdaftar){ keteranganHasil(pesan,"gagal","Pendaftaran belum bisa dilakukan: nomor telepon/WhatsApp ini sudah terdaftar. Masuk dengan akun yang sudah ada, atau pakai nomor lain."); return; }
   tombol.disabled=true; tombol.style.opacity=".6"; tombol.textContent="Mendaftarkan akun…";
   keteranganHasil(pesan,"berhasil","Sedang mendaftarkan akunmu, tunggu sebentar…");
   const nama=document.getElementById("akNama").value.trim();
@@ -992,7 +1003,10 @@ async function simpanProfilLengkap(){
   const nama=document.getElementById("lpNama").value.trim(),wa=document.getElementById("lpWa").value.trim();
   if(!nama||!wa){ alert("Lengkapi nama dan nomor telepon/WhatsApp aktif."); return; }
   const {data}=await klienPublik().auth.getSession();
-  await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,whatsapp:wa});
+  const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(wa,data.session.user.email);
+  if(nomorSudahTerdaftar!==false){ alert(nomorSudahTerdaftar?"Nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,whatsapp:wa});
+  if(error){ alert(error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data gagal disimpan. Coba lagi."); return; }
   segarkanAkun();
 }
 

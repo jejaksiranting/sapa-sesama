@@ -239,7 +239,7 @@ async function simpanPengguna(){
     const isi2={...isi}; delete isi2.alamat_lengkap;
     ({error}=await sb.from("profil_penggalang").update(isi2).eq("email",penggunaDiedit));
   }
-  if(error){ pesanEl.style.color="#9c1f1f"; pesanEl.textContent="Data pengguna gagal disimpan. Coba lagi, atau periksa apakah email baru sudah dipakai pengguna lain."; return; }
+  if(error){ pesanEl.style.color="#9c1f1f"; pesanEl.textContent=error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data pengguna gagal disimpan. Coba lagi, atau periksa apakah email baru sudah dipakai pengguna lain."; return; }
   penggunaDiedit=null;
   await muatPengguna();
 }
