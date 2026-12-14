@@ -93,8 +93,13 @@ function selesaikanRuteAwal(hanyaCampaign){
   const jalur=location.pathname.replace(/^\/+|\/+$/g,"");
   const h=location.hash.slice(1)||jalur;
   if(!hanyaCampaign){
+    if(h.includes("access_token")||h.includes("error=")||h.includes("error_description")){
+      bukaAjukan();
+      if(jalur==="daftar") history.replaceState(null,"","/daftar");
+      return;
+    }
     if(h==="daftar"){ bukaDaftar(); return; }
-    if(h.includes("ajukan")||h==="akun"||h.includes("access_token")){ bukaAjukan(); return; }
+    if(h.includes("ajukan")||h==="akun"){ bukaAjukan(); return; }
     if(h==="tentang-kami"){ tampilHalaman("tentang"); return; }
     if(h==="relawan"){ tampilHalaman("relawan"); return; }
     if(h==="daftar-galang-dana"){ tampilHalaman("galang"); return; }
@@ -105,7 +110,7 @@ function selesaikanRuteAwal(hanyaCampaign){
     if(h==="program-jangka-panjang"){ tampilHalaman("panjang"); return; }
     if(["kontak","syarat","privasi","faq"].includes(h)){ bukaInfo(h); return; }
   }
-  if(h.length>1 && !h.includes("access_token")){
+  if(h.length>1 && !h.includes("access_token") && !h.includes("error=") && !h.includes("error_description")){
     const kunci=decodeURIComponent(h);
     const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci);
     if(c) bukaCampaign(c.id);
@@ -262,6 +267,7 @@ function keteranganHasil(el,jenis,teks){
   el.textContent=teks;
 }
 let sbPublik=null;
+let gagalGoogleAwal=location.hash.includes("error=")||location.hash.includes("error_description");
 function klienPublik(){
   if(!sbPublik){
     sbPublik=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC");
@@ -276,6 +282,7 @@ function klienPublik(){
   return sbPublik;
 }
 async function segarkanAkun(){
+  let gagalGoogle=gagalGoogleAwal; gagalGoogleAwal=false;
   let {data}=await klienPublik().auth.getSession();
   if(!data.session && location.hash.includes("access_token")){
     const p=new URLSearchParams(location.hash.slice(1));
@@ -297,8 +304,8 @@ async function segarkanAkun(){
       history.replaceState(null,"","/akun");
       sessionStorage.setItem("sambutanAkun","1");
     } else {
-      const pesan=document.getElementById("akPesan");
-      if(pesan) keteranganHasil(pesan,"gagal","Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
+      gagalGoogle=true;
+      history.replaceState(null,"",location.pathname==="/daftar"?"/daftar":"/akun");
     }
   }
   const masuk=document.getElementById("akunMasuk"), formulir=document.getElementById("akunFormulir");
@@ -353,7 +360,12 @@ async function segarkanAkun(){
     document.getElementById("bagianMasuk").style.display=diDaftar?"none":"grid";
     document.getElementById("bagianDaftar").style.display=diDaftar?"grid":"none";
     const pesan=document.getElementById("akPesan");
-    if(pesan){ pesan.textContent=""; pesan.style.display="none"; }
+    if(pesan){
+      if(gagalGoogle){
+        history.replaceState(null,"",diDaftar?"/daftar":"/akun");
+        keteranganHasil(pesan,"gagal",diDaftar?"Pendaftaran dengan Google belum berhasil. Coba lagi, atau daftar dengan email dan kata sandi.":"Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
+      } else { pesan.textContent=""; pesan.style.display="none"; }
+    }
     const tombolDaftarAkun=document.getElementById("tombolDaftarAkun");
     if(tombolDaftarAkun){ tombolDaftarAkun.disabled=false; tombolDaftarAkun.style.opacity="1"; tombolDaftarAkun.textContent="Daftar Akun"; }
   }
@@ -1002,8 +1014,9 @@ function tampilMasuk(){ history.replaceState(null,"","/akun"); document.getEleme
 async function bukaMasuk(){ await bukaAjukan(); tampilMasuk(); }
 async function lupaSandi(){ const e=document.getElementById("akEmail").value.trim(); const pesan=document.getElementById("akPesan"); if(!e){keteranganHasil(pesan,"belum","Belum bisa dikirim: isi alamat email dulu, lalu tekan Lupa kata sandi.");return;} const {error}=await klienPublik().auth.resetPasswordForEmail(e); keteranganHasil(pesan,error?"gagal":"berhasil",error?"Tautan atur ulang kata sandi gagal dikirim. Periksa alamat emailmu, lalu coba lagi.":"Berhasil. Tautan atur ulang kata sandi sudah dikirim ke emailmu. Periksa kotak masukmu."); }
 async function masukGoogle(){
-  const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/akun"}});
-  if(error) keteranganHasil(document.getElementById("akPesan"),"gagal","Gagal masuk dengan Google. Coba lagi, atau masuk dengan email dan kata sandi.");
+  const dariDaftar=location.pathname==="/daftar";
+  const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+(dariDaftar?"/daftar":"/akun")}});
+  if(error) keteranganHasil(document.getElementById("akPesan"),"gagal",dariDaftar?"Pendaftaran dengan Google belum berhasil. Coba lagi, atau daftar dengan email dan kata sandi.":"Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
 }
 async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
 
