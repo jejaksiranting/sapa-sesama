@@ -529,6 +529,10 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     document.getElementById("pgEmail").value=data.session.user.email;
     document.getElementById("pgWa").value=profil.whatsapp||"";
     document.getElementById("pgNik").value=profil.nik||"";
+    document.getElementById("pgJenisAkun").value=profil.jenis||"pribadi";
+    document.getElementById("pgNamaLembaga").value=profil.nama_lembaga||"";
+    document.getElementById("pgNomorSk").value=profil.nomor_sk||"";
+    sesuaikanJenisAkunPengaturan();
     document.getElementById("pgAlamat").value=profil.alamat||"";
   }
   const {data:daftar,error}=await klienPublik().from("donations")
@@ -543,6 +547,12 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
       <b style="white-space:nowrap">${rp(d.jumlah)}</b></div>`).join("")
     :"<p style='color:var(--abu)'>Belum ada donasi dari akun ini. Donasi yang dilakukan saat masuk akun akan tercatat di sini.</p>";
 }
+function sesuaikanJenisAkunPengaturan(){
+  const jenis=document.getElementById("pgJenisAkun").value;
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  document.getElementById("pgBlokLembaga").style.display=lembaga?"grid":"none";
+  document.getElementById("pgLabelNama").textContent=lembaga?"Nama penanggung jawab sesuai KTP":"Nama lengkap";
+}
 async function simpanPengaturan(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const pesan=document.getElementById("pgPesan");
@@ -556,7 +566,12 @@ async function simpanPengaturan(){
   const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(whatsapp,data.session.user.email);
   if(nomorSudahTerdaftar===null){ keteranganHasil(pesan,"gagal","Pengaturan belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
   if(nomorSudahTerdaftar){ keteranganHasil(pesan,"gagal","Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain."); return; }
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null});
+  const jenisAkun=document.getElementById("pgJenisAkun").value;
+  const lembaga=jenisAkun==="lembaga"||jenisAkun==="komunitas";
+  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null,jenis:jenisAkun,
+    nama_lembaga:lembaga?(document.getElementById("pgNamaLembaga").value.trim()||null):null,
+    nomor_sk:lembaga?(document.getElementById("pgNomorSk").value.trim()||null):null,
+    nama_penanggung_jawab:lembaga?nama:null});
   if(error) keteranganHasil(pesan,"gagal",error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
