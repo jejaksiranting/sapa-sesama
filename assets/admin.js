@@ -287,7 +287,6 @@ function gambarKelola(){
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       <label style="display:flex;align-items:center"><input type="checkbox" class="pilihUnduh" value="${c.id}"></label>
       ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
-      ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;flex:none;justify-content:flex-end">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
@@ -427,6 +426,7 @@ function gambarProgramSapa(){
   if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" #"+(c.slug||"")).toLowerCase().includes(kata));
   document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
+      ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
       <div style="flex:1;min-width:0"><b>${c.judul}</b><br><small style="color:#6b7f8d">${c.kategori} · ${c.status} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;flex:none;justify-content:flex-end">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${c.id},'ubah')">Ubah &amp; Rincian</button>
