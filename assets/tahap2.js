@@ -57,6 +57,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }
 
     (window.PROGRAM_SAPA||[]).forEach(c=>{ if(c.sisaHari>=365) c.tanpaBatas=true; if(!CAMPAIGNS.some(x=>x.judul===c.judul)) CAMPAIGNS.push(c); });
+    try{ if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true); }catch(e){}
     // Real-time: donasi sukses baru langsung tampil tanpa reload
     sb.channel("donasi-live")
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"donations", filter:"status=eq.sukses" }, async (payload)=>{
@@ -75,7 +76,6 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     renderSlider(); renderLaporan(); renderProgram();
     const pc=new URLSearchParams(location.search).get("galang dana");
     if(pc) bukaCampaign(Number(pc));
-    else if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true);
 
     // Statistik nyata: hilangkan label "(contoh)" & pakai dana tersalurkan dari database
     const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);

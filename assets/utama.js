@@ -346,7 +346,15 @@ async function segarkanAkun(){
       +menu("Keluar","keluarAkun()","#c0392b")
       +"</div>";
     muatDonasiSaya(); muatSedekahRutin();
-  } else { masuk.style.display="none"; formulir.style.display="grid"; }
+  } else {
+    masuk.style.display="none"; formulir.style.display="grid";
+    document.getElementById("bagianMasuk").style.display="grid";
+    document.getElementById("bagianDaftar").style.display="none";
+    const pesan=document.getElementById("akPesan");
+    if(pesan){ pesan.textContent=""; pesan.style.display="none"; }
+    const tombolDaftarAkun=document.getElementById("tombolDaftarAkun");
+    if(tombolDaftarAkun){ tombolDaftarAkun.disabled=false; tombolDaftarAkun.style.opacity="1"; tombolDaftarAkun.textContent="Daftar Akun"; }
+  }
 }
 
 function bukaBagianAkun(id){
