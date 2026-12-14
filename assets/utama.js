@@ -335,7 +335,7 @@ async function segarkanAkun(){
       +"<div><b id='akunNamaSaya' style='font-size:17px'>"+emailSaya+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+emailSaya+"</span></div></div>"
       +"<div style='display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3edf3;border-radius:12px;margin-top:16px;overflow:hidden'>"
       +"<div style='padding:14px;border-right:1px solid #e3edf3'><b id='akunKaliDonasi' style='font-size:18px'>0x</b><br><span style='color:var(--abu);font-size:13px'>Berdonasi</span></div>"
-      +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Donasi tersalurkan</span></div></div>"
+      +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Total Donasi Saya</span></div></div>"
       +"<h3 style='margin:20px 0 4px;font-size:16px'>Akun Saya</h3>"
       +"<div style='display:grid'>"
       +menu("Donasi Saya","bukaBagianAkun('kotakDonasiSaya')")
