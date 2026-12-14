@@ -630,8 +630,10 @@ const POS_BAKU=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjan
 let rincianAdmin=[];
 let asalReview=false;
 function rincianBaku(terisi){
+  const program=document.getElementById("cJenisCampaign")&&document.getElementById("cJenisCampaign").value==="program";
+  const pos=program?POS_BAKU.filter(n=>!["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(n)):POS_BAKU;
   const peta={}; (terisi||[]).forEach(x=>{ peta[x[0]]=[x[0],x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]; });
-  const hasil=POS_BAKU.map(nama=>peta[nama]||[nama,0,[]]);
+  const hasil=pos.map(nama=>peta[nama]||[nama,0,[]]);
   (terisi||[]).forEach(x=>{ if(!POS_BAKU.includes(x[0])) hasil.push(peta[x[0]]); });
   return hasil;
 }
@@ -774,7 +776,7 @@ function sesuaikanJenisCampaignAdmin(){
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
   if(program){ document.getElementById("cJenisPengaju").value="platform"; }
-  ["cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cHubungan"].forEach(id=>{
+  ["cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cHubungan","cNamaLembaga","cSamaPenggalang"].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
@@ -933,7 +935,7 @@ function ubahCampaign(id){
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
   document.getElementById("cWilayah").value = c.wilayah_tampil || "";
   document.getElementById("cDiagnosis").value = c.diagnosis || c.diagnosa || "";
-  document.getElementById("cSubkategori").value = c.subkategori || "";
+  document.getElementById("cSubkategori").value = c.subkategori || c.kategori || "";
   document.getElementById("cBpjsStatus").value = c.bpjs_status || "";
   document.getElementById("cBpjsKelas").value = c.bpjs_kelas || "";
   document.getElementById("cBpjsNomor").value = c.bpjs_nomor || "";
