@@ -675,7 +675,7 @@ function gambarCampaignSaya(){
         <b style="font-size:14px">Rencana Kebutuhan Biaya</b>
         ${(()=>{ let daftar=Array.isArray(c.rincian)?c.rincian:[];
           if(!daftar.length){
-            const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan");
+            const kesehatan=indukKategori(c.kategori)==="Kesehatan"||String(c.kategori||"").toLowerCase().includes("kesehatan");
             const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
             daftar=(kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"])
               .filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
