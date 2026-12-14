@@ -656,20 +656,47 @@ function gambarCampaignSaya(){
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'data')">Ubah Galang Dana</button>
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'rincian')">Rencana Kebutuhan Biaya</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'menu')">Ubah Data Program</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cair')">Ajukan Pencairan</button>
-      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'kwitansi')">Laporan Kwitansi</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'keuangan')">Laporan Keuangan</button>
       <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
     </div>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <div id="kembaliSaya${i}"><button type="button" class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tutupDetailSaya()">&larr; Kembali ke Galang Dana Saya</button></div>
+      <div id="menuSaya${i}" style="display:grid;gap:8px">
+        <b>Ubah Data Program</b>
+        <button type="button" class="tombol tombol-biru" style="padding:12px;text-align:left" onclick="bukaDetailSaya(${i},'data')">Ubah Galang Dana</button>
+        <button type="button" class="tombol tombol-biru" style="padding:12px;text-align:left" onclick="bukaDetailSaya(${i},'rincian')">Rencana Kebutuhan Biaya</button>
+      </div>
+      <div id="keuanganSaya${i}" style="display:grid;gap:8px">
+        <b>Laporan Keuangan</b>
+        ${(()=>{ const kotor=c.terkumpul||0, iklan=c.iklan_terpakai||0, bank=c.admin_bank_terpotong||0;
+          const bersih=Math.max(0,kotor-iklan-bank);
+          const baris=(label,nilai)=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px"><span>${label}</span><b>${rp(nilai)}</b></div>`;
+          return baris("Total dana terkumpul",kotor)+baris("Biaya optimasi/iklan terpakai",iklan)+baris("Biaya admin bank & pembayaran terpotong",bank)
+            +baris("Operasional yayasan/lembaga pendamping (10% dana bersih)",Math.round(bersih*0.10))
+            +baris("Pengembangan & pemeliharaan platform SAPA Sesama (5% dana bersih)",Math.round(bersih*0.05))
+            +baris("Sudah dicairkan",c.dicairkan||0)+baris("Saldo bisa dicairkan",saldo);
+        })()}
+        <span style="font-size:12.5px;color:#5a7182">Riwayat pencairan dan Laporan Kwitansi ada di bawah ini.</span>
+      </div>
       <div id="dataSaya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">https://sapasesama.github.io/</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:120px;padding:11px;border:1px solid #cfdde6;border-radius:10px"><button type="button" class="tombol tombol-biru" style="padding:10px 14px" onclick="salinLinkSaya(${i})">Salin Link</button></div>
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
       <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
+      <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
+      <select id="sayaKategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} onchange="isiSubSaya(${i})" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        ${Object.keys(POHON_KATEGORI).map(k=>`<option value="${k}" ${indukKategori(c.kategori)===k?"selected":""}>${k}</option>`).join("")}
+      </select>
+      <label style="font-size:13px;font-weight:600">Subkategori</label>
+      <select id="sayaSubkategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        ${(POHON_KATEGORI[indukKategori(c.kategori)]||[]).map(k=>`<option value="${k}" ${(c.subkategori||c.kategori)===k?"selected":""}>${k}</option>`).join("")}
+      </select>
+      ${indukKategori(c.kategori)==="Kesehatan"?`<label style="font-size:13px;font-weight:600">Diagnosa (tampil publik)</label>
+      <textarea id="sayaDiagnosa${i}" rows="3" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px;font:inherit" placeholder="Mis. Ensefalokel (benjolan di dahi sejak lahir)">${String(c.diagnosis||c.diagnosa||"").replace(/</g,"&lt;")}</textarea>`:""}
+      ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Kategori, subkategori, dan diagnosa terkunci: sudah diiklankan. Hanya admin yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Kategori, subkategori, dan diagnosa masih dapat diganti sebelum diiklankan.</small>"}
       </div>
       <div id="rincianSaya${i}" style="display:grid;gap:8px">
         <b style="font-size:14px">Rencana Kebutuhan Biaya</b>
@@ -801,6 +828,10 @@ async function salinLinkSaya(i){
   try{ await navigator.clipboard.writeText(link); alert("Link tersalin: "+link); }
   catch(e){ prompt("Salin link galang dana ini:",link); }
 }
+function isiSubSaya(i){
+  const kat=document.getElementById("sayaKategori"+i).value;
+  document.getElementById("sayaSubkategori"+i).innerHTML=(POHON_KATEGORI[kat]||[]).map(k=>'<option value="'+k+'">'+k+'</option>').join("");
+}
 function tambahRincianSaya(i,ri){
   const wadah=document.getElementById("subRincianSaya"+i+"-"+ri); if(!wadah) return;
   const baris=document.createElement("div");
@@ -815,10 +846,12 @@ function bukaDetailSaya(i,bagian){
   const kartu=document.getElementById("kartuSaya"+i); if(kartu) kartu.style.display="";
   const d=document.getElementById("detailSaya"+i); if(!d) return;
   d.style.display="grid";
-  ["data","data2","rincian","cair","kwitansi"].forEach(b=>{
+  ["menu","keuangan","data","data2","rincian","cair","kwitansi"].forEach(b=>{
     const el=document.getElementById(b+"Saya"+i);
     if(!el) return;
-    const tampil=bagian==="data"?(b==="data"||b==="data2"):b===bagian;
+    const tampil=bagian==="data"?(b==="data"||b==="data2")
+      :bagian==="keuangan"?(b==="keuangan"||b==="kwitansi")
+      :b===bagian;
     el.style.display=tampil?"grid":"none";
   });
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1011,7 +1044,9 @@ async function simpanCampaignSaya(i){
       const subs=wadah?[...wadah.children].map(baris=>[baris.querySelector(".namaSubSaya").value.trim(),Number(baris.querySelector(".nominalSubSaya").value||0)]).filter(sub=>sub[0]||sub[1]):[];
       return [r[0],subs.reduce((a,sub)=>a+sub[1],0),subs];
     });
-    const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,cerita,ajakan_singkat:ajakan,rincian:rincianBaru}).eq("id",c.id);
+    const kategoriBaru=document.getElementById("sayaSubkategori"+i)?.value||c.kategori;
+    const diagnosaBaru=document.getElementById("sayaDiagnosa"+i)?.value.trim()??(c.diagnosis||c.diagnosa||"");
+    const {error:salahSimpan}=await klienPublik().from("campaigns").update({judul,slug,cerita,ajakan_singkat:ajakan,rincian:rincianBaru,kategori:kategoriBaru,subkategori:kategoriBaru,diagnosis:diagnosaBaru,diagnosa:diagnosaBaru}).eq("id",c.id);
     keteranganHasil(pesan,salahSimpan?"gagal":"berhasil",salahSimpan?"Perubahan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama.":"Perubahan berhasil disimpan.");
     if(!salahSimpan){ c.judul=judul; c.slug=slug; c.cerita=cerita; c.ajakan_singkat=ajakan; c.rincian=rincianBaru; }
     return;
