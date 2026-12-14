@@ -655,7 +655,12 @@ function gambarCampaignSaya(){
       </div>
       <span style="background:#e8f2f7;color:var(--biru-gelap);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;flex:none">${labelStatus}</span>
     </div>
-    <button type="button" class="tombol" style="margin-top:10px;padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="const d=document.getElementById('detailSaya${i}');d.style.display=d.style.display==='none'?'grid':'none'">Kelola Galang Dana</button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i})">Ubah &amp; Rincian</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cairSaya${i}')">Ajukan Pencairan</button>
+      <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'kwitansiSaya${i}')">Laporan Kwitansi</button>
+      <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
+    </div>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">#</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(!["data","keduanya"].includes(aksesPer[c.id])||c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:160px;padding:11px;border:1px solid #cfdde6;border-radius:10px"></div>
@@ -675,7 +680,7 @@ function gambarCampaignSaya(){
         <label style="font-size:13px">File diagnosa <input id="perbaikiDiagnosa${i}" type="file" accept="image/*,.pdf"></label>
         <span style="font-size:12.5px;color:#5a7182">Isi hanya berkas yang diminta admin. Berkas lama yang tidak diganti tetap tersimpan dan hanya terlihat admin.</span></div>`:""}
       ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:""}
-      <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
+      <div id="cairSaya${i}" style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
         <label style="font-size:13px;font-weight:600">Nominal per pos yang diajukan (mengikuti jenis galang dana)</label>
@@ -717,7 +722,7 @@ function gambarCampaignSaya(){
             </div>`;}).join("");
         })()}
       </div>
-      <div style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
+      <div id="kwitansiSaya${i}" style="border-top:1px solid #e3edf3;padding-top:12px;display:grid;gap:8px">
         <b>Laporan Kwitansi</b>
         <span style="font-size:13px;color:#5a7182">Perbarui dulu Kabar Terbaru galang dana ini sendiri, lalu unggah foto kwitansi beserta deskripsinya di sini. Foto kwitansi hanya terlihat admin dan dapat diunduh admin sebagai data pelengkap pengeluaran pencairan.</span>
         ${["Biaya Rumah Sakit","Kebutuhan Penunjang Pengobatan"].map((pos,pi)=>`
@@ -750,6 +755,12 @@ function gambarCampaignSaya(){
       ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar galang dana-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link galang dana tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
+}
+function bukaDetailSaya(i,jangkar){
+  const d=document.getElementById("detailSaya"+i); if(!d) return;
+  d.style.display="grid";
+  const tujuan=jangkar?document.getElementById(jangkar):d;
+  if(tujuan) setTimeout(()=>tujuan.scrollIntoView({behavior:"smooth",block:"start"}),60);
 }
 function tambahSubCairSaya(tombol){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
