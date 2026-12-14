@@ -774,7 +774,10 @@ function sesuaikanJenisCampaignAdmin(){
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
   if(program){ document.getElementById("cJenisPengaju").value="platform"; }
-  document.querySelectorAll("#tab-pengajuan-program b").forEach(b=>{ if(b.textContent.trim()==="Penggalang Dana") b.style.display=program?"none":""; });
+  ["cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cHubungan"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
+  });
 }
 async function simpanCampaign(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
@@ -943,7 +946,7 @@ function ubahCampaign(id){
   document.getElementById("cHubunganPilih").value=opsiHub.includes(hub)?hub:"Lainnya";
   document.getElementById("cHubungan").value=opsiHub.includes(hub)?"":hub;
   document.getElementById("cHubungan").classList.toggle("sembunyi",opsiHub.includes(hub));
-  document.getElementById("cJenisPengaju").value=c.jenis_pengaju||"pribadi"; sesuaikanPengaju();
+  document.getElementById("cJenisPengaju").value=(c.jenis_campaign==="program"?"platform":(c.jenis_pengaju||"pribadi")); sesuaikanPengaju(); sesuaikanJenisCampaignAdmin();
   document.getElementById("cTeleponPenerima").value=c.telepon_penerima||"";
   document.getElementById("cTeleponPenggalang").value=c.telepon_penggalang||"";
   document.getElementById("cNamaLembaga").value=c.nama_lembaga||"";
