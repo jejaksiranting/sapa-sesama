@@ -232,6 +232,8 @@ async function tampilPanel(){
   document.getElementById("layarPanel").classList.remove("sembunyi");
   document.getElementById("btnKeluar").classList.remove("sembunyi"); document.getElementById("btnSandi").classList.remove("sembunyi"); document.getElementById("btnAkunAdmin").classList.remove("sembunyi"); document.getElementById("menuKelompok").style.display="flex";
   const sel = document.getElementById("cKategori");
+  document.getElementById("cSubkategori").innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
+    `<optgroup label="${induk}">` + subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
@@ -798,7 +800,7 @@ async function simpanCampaign(){
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
       diagnosis: document.getElementById("cDiagnosis").value.trim()||null,
       diagnosa: document.getElementById("cDiagnosis").value.trim()||null,
-      subkategori: document.getElementById("cSubkategori").value.trim()||null,
+      subkategori: document.getElementById("cSubkategori").value||null,
       bpjs_status: document.getElementById("cBpjsStatus").value||null,
       bpjs_kelas: document.getElementById("cBpjsKelas").value.trim()||null,
       bpjs_nomor: document.getElementById("cBpjsNomor").value.trim()||null,
