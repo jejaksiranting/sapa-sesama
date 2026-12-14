@@ -1278,7 +1278,7 @@ function gambarRincianPengajuan(){
     </div>`;}).join("");
   daftarPos.forEach((pos,i)=>{
     if(pos[0]==="Operasional Lembaga/Relawan Pendamping"&&jenis==="pribadi") return;
-    const lama=isianLama[pos[0]]||isianPerUrutan[i]||[];
+    const lama=(isianLama[pos[0]]&&isianLama[pos[0]].length)?isianLama[pos[0]]:(isianPerUrutan[i]||[]);
     if(!lama.length){ tambahBarisRincian(i); return; }
     lama.forEach(x=>{
       tambahBarisRincian(i);
