@@ -267,6 +267,7 @@ function keteranganHasil(el,jenis,teks){
     gagal:"background:#fde8e8;border:1px solid #f0b4b4;color:#9c1f1f"
   };
   el.style.cssText=(gaya[jenis]||gaya.berhasil)+";border-radius:10px;padding:11px 13px;font-size:14px;margin:0;display:block";
+  el.scrollIntoView({behavior:"smooth",block:"center"});
   el.textContent=teks;
 }
 let sbPublik=null;
@@ -1764,7 +1765,7 @@ async function kirimPengajuan(){
   isi.berkas_admin=Object.keys(berkas).length?berkas:null;
   if(isi.jenis_campaign==="orang-lain" && (!isi.nama_penerima||!isi.alamat_penerima||(!isi.nik_penerima&&isi.jenis_pengaju==="pribadi"))){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: menggalang untuk orang lain wajib mengisi nama dan alamat penerima manfaat; penggalang pribadi juga wajib NIK penerima."); return; }
   if(isi.kategori==="Kesehatan" && !isi.diagnosa){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: kategori Kesehatan wajib mengisi diagnosa."); return; }
-  if(!isi.nik_penggalang||!isi.alamat_penggalang){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi, hanya terlihat admin."); return; }
+  if(!window.ubahCampaignId&&(!isi.nik_penggalang||!isi.alamat_penggalang)){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi, hanya terlihat admin."); return; }
   if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."); return; }
   const sb=klienPublik();
   const {data:sesi}=await sb.auth.getSession();
