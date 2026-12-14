@@ -1,3 +1,17 @@
+function pasangPixelIklan(daftar){
+  const m={}; (daftar||[]).forEach(r=>m[r.kunci]=r.nilai);
+  if(m.pixel_meta&&!window.fbq){
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init',m.pixel_meta); fbq('track','PageView');
+  }
+  if(m.tag_google&&!window.gtag){
+    const sc=document.createElement('script'); sc.async=true;
+    sc.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(m.tag_google);
+    document.head.appendChild(sc);
+    window.dataLayer=window.dataLayer||[]; window.gtag=function(){dataLayer.push(arguments);};
+    gtag('js',new Date()); gtag('config',m.tag_google);
+  }
+}
 /* ============================================================
    SAPA Sesama — Integrasi Tahap 2 (Supabase)
    Dimuat SETELAH script utama situs. Bila database belum aktif
@@ -20,7 +34,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
       sb.from("banners").select("*").eq("aktif",true).order("urutan"),
       sb.from("reports").select("*").order("id",{ascending:false}),
-      sb.from("settings").select("*"),
+      sb.from("settings").select("*").then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
       sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300),
       sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%"),
     ]);

@@ -3,7 +3,7 @@ async function muatPengaturan(){
   const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
   if (m.dana_tersalurkan !== undefined) document.getElementById("sTersalurkan").value = m.dana_tersalurkan;
   const isi=(id,nilai)=>{ if(nilai) document.getElementById(id).value=nilai; };
-  isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
+  isi("sPixelMeta",m.pixel_meta); isi("sTagGoogle",m.tag_google); isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
   isi("sFacebook",m.sosial_facebook); isi("sInstagram",m.sosial_instagram);
   isi("sTiktok",m.sosial_tiktok); isi("sYoutube",m.sosial_youtube);
   isi("sPengumuman",m.pengumuman); isi("sPengumumanAktif",m.pengumuman_aktif);
@@ -44,6 +44,13 @@ function tambahBarisVideo(nilai){
   baris.querySelector("input").value=nilai||"";
   baris.querySelector("button").onclick=()=>{ if(wadah.children.length>1) baris.remove(); else baris.querySelector("input").value=""; };
   wadah.appendChild(baris);
+}
+async function simpanPixel(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  const {error}=await sb.from("settings").upsert([
+    {kunci:"pixel_meta",nilai:document.getElementById("sPixelMeta").value.trim()},
+    {kunci:"tag_google",nilai:document.getElementById("sTagGoogle").value.trim()}]);
+  pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Pixel iklan tersimpan dan terpasang di website.",!error);
 }
 async function simpanVideoYoutube(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
