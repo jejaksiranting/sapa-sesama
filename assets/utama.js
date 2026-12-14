@@ -1076,6 +1076,12 @@ async function bukaAjukan(){
     if(profil){
       const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el&&!el.value&&nilai) el.value=nilai; };
       isi("pjNama",profil.nama); isi("pjWa",profil.whatsapp); isi("pjNikPenggalang",profil.nik); isi("pjAlamatPenggalang",profil.alamat);
+      if(profil.nama&&profil.whatsapp&&profil.nik&&profil.alamat){
+        const langkah=document.getElementById("pjLangkahIdentitas");
+        const catatan=document.getElementById("pjIdentitasTerverifikasi");
+        if(langkah) langkah.style.display="none";
+        if(catatan) catatan.style.display="block";
+      }
     }
   }
   if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();

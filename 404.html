@@ -864,6 +864,8 @@ footer li{margin-bottom:6px}
       <h3 style="margin:0">Buat Galang Dana Baru</h3>
       <p style="color:var(--abu);font-size:14px;margin:0">Isi lima langkah di bawah ini. Data bertanda hanya terlihat admin tidak tampil publik.</p>
 
+      <div id="pjIdentitasTerverifikasi" style="display:none;background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px">Akunmu sudah terverifikasi, identitas penggalang tidak perlu diisi lagi. Langsung isi data penerima manfaat di bawah.</div>
+      <div id="pjLangkahIdentitas" style="display:grid;gap:10px">
       <h4 style="margin:10px 0 0">1. Jenis Pengaju</h4>
       <label style="font-size:13px;font-weight:600">Jenis pengaju</label>
       <select id="pjJenis" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()">
@@ -907,6 +909,7 @@ footer li{margin-bottom:6px}
       <label style="font-size:13px;font-weight:600">Email</label>
       <input id="pjEmail" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
 
+      </div>
       <h4 style="margin:10px 0 0">3. Kategori dan Galang Dana untuk Siapa</h4>
       <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
       <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()"></select>
@@ -1170,13 +1173,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=434"></script>
+<script src="assets/utama.js?v=435"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=434"></script>
-<script src="assets/tahap2.js?v=434"></script>
+<script src="assets/info.js?v=435"></script>
+<script src="assets/tahap2.js?v=435"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
