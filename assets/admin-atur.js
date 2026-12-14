@@ -227,7 +227,12 @@ async function editPengguna(email){
   const kolom=(label,id,nilai)=>"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>"+label+"<input id='"+id+"' value='"+String(nilai||"").replace(/'/g,"&#39;")+"' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'></label>";
   el.innerHTML="<div style='display:grid;gap:7px'>"
     +"<b>Ubah Data Pengguna</b>"
-    +kolom("Nama lengkap","epNama",u.nama)
+    +((u.jenis==="lembaga"||u.jenis==="komunitas")
+      ? kolom("Nama lembaga/komunitas","epNamaLembaga",u.nama_lembaga||u.nama_tampil)
+        +kolom("Nomor SK/Akta pendirian","epNomorSk",u.nomor_sk)
+        +"<b style='margin-top:6px'>Penanggung jawab</b>"
+        +kolom("Nama lengkap penanggung jawab","epNama",u.nama_penanggung_jawab||u.nama)
+      : kolom("Nama lengkap","epNama",u.nama))
     +kolom("Nama tampil publik","epNamaTampil",u.nama_tampil)
     +kolom("Email","epEmail",u.email)
     +kolom("Nomor telepon / WhatsApp","epWa",u.whatsapp)
@@ -252,7 +257,8 @@ async function simpanPengguna(){
   const nik=ambil("epNik");
   if(nik&&!/^\d{16}$/.test(nik)){ pesanEl.style.color="#8a5a12"; pesanEl.textContent="Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."; return; }
   const jenis=document.getElementById("epJenis").value;
-  const isi={nama,nama_tampil:ambil("epNamaTampil")||null,whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,jenis,kuota:jenis==="pribadi"?1:999};
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  const isi={nama,nama_lembaga:lembaga?(ambil("epNamaLembaga")||null):null,nomor_sk:lembaga?(ambil("epNomorSk")||null):null,nama_penanggung_jawab:lembaga?nama:null,nama_tampil:lembaga?(ambil("epNamaLembaga")||null):(ambil("epNamaTampil")||null),whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,jenis,kuota:jenis==="pribadi"?1:999};
   if(emailBaru!==penggunaDiedit) isi.email=emailBaru;
   let {error}=await sb.from("profil_penggalang").update(isi).eq("email",penggunaDiedit);
   if(error){
