@@ -92,7 +92,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       }));
     }
 
-    (window.PROGRAM_SAPA||[]).forEach(c=>{ if(c.sisaHari>=365) c.tanpaBatas=true; if(!CAMPAIGNS.some(x=>x.judul===c.judul)) CAMPAIGNS.push(c); });
+    (window.PROGRAM_SAPA||[]).forEach(c=>{ if(c.sisaHari>=365) c.tanpaBatas=true; c.donatur=c.donatur||[]; if(!CAMPAIGNS.some(x=>x.judul===c.judul)) CAMPAIGNS.push(c); });
     try{ if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true); }catch(e){}
     // Real-time: donasi sukses baru langsung tampil tanpa reload
     sb.channel("donasi-live")

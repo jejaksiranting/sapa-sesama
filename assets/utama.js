@@ -131,7 +131,7 @@ function kartuHTML(c){
       <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
       <div class="bar"><i style="width:${persen}%"></i></div>
       <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-      <div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)==="∞"?"∞":labelSisaHari(c)}</span></div>
+      <div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)==="∞"?"∞":labelSisaHari(c)}</span></div>
     </div></article>`;
 }
 let timerKatalog=[];
@@ -209,7 +209,7 @@ function renderCampaign(filterTeks=""){
         <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
         <div class="bar"><i style="width:${persen}%"></i></div>
         <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-        <div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)}</span></div>
+        <div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)}</span></div>
       </div></article>`;
   };
   grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
@@ -1999,7 +1999,7 @@ function lihatProgramSapa(){
   const gridSemua=document.getElementById("gridSemua");
   if(gridSemua && daftar.length) gridSemua.innerHTML=daftar.map(c=>{
     const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-    return `<article class="kartu" onclick="bukaCampaign(${c.id})"><div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div><div class="isi"><h3>${c.judul}</h3><div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div><div class="bar"><i style="width:${persen}%"></i></div><div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div><div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)}</span></div></div></article>`;
+    return `<article class="kartu" onclick="bukaCampaign(${c.id})"><div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div><div class="isi"><h3>${c.judul}</h3><div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div><div class="bar"><i style="width:${persen}%"></i></div><div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div><div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)}</span></div></div></article>`;
   }).join("");
 }
 function bukaDetailPenerima(){
