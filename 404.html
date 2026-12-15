@@ -891,7 +891,7 @@ footer li{margin-bottom:6px}
       </select>
 
       <h4 style="margin:10px 0 0">2. Identitas</h4>
-      <label style="font-size:13px;font-weight:600" id="pjLabelNama">Nama lengkap</label>
+      <label style="font-size:13px;font-weight:600" id="pjLabelNama">Nama lengkap <span style="color:#c0392b">(wajib diisi)</span></label>
       <input id="pjNama" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <div id="pjBlokLembaga" style="display:none;gap:10px">
         <label style="font-size:13px;font-weight:600">Nomor SK/Akta pendirian (bila ada)</label>
@@ -919,25 +919,25 @@ footer li{margin-bottom:6px}
       <input id="pjTempatLahir" placeholder="mis. Tasikmalaya" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600" id="pjLabelTanggalLahir">Tanggal lahir</label>
       <input id="pjTanggalLahir" type="date" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">Nomor telepon/WhatsApp aktif</label>
+      <label style="font-size:13px;font-weight:600">Nomor telepon/WhatsApp aktif <span style="color:#c0392b">(wajib diisi)</span></label>
       <input id="pjWa" placeholder="mis. 0821-1120-2220" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Email</label>
       <input id="pjEmail" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
 
       </div>
       <h4 style="margin:10px 0 0">3. Kategori dan Galang Dana untuk Siapa</h4>
-      <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
+      <label style="font-size:13px;font-weight:600">Kategori galang dana <span style="color:#c0392b">(wajib diisi)</span></label>
       <select id="pjKategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()"></select>
-      <label style="font-size:13px;font-weight:600">Subkategori</label>
+      <label style="font-size:13px;font-weight:600">Subkategori <span style="color:#c0392b">(wajib diisi)</span></label>
       <select id="pjSubkategori" style="padding:12px;border:1px solid #cfdde6;border-radius:10px"></select>
-      <label style="font-size:13px;font-weight:600">Galang dana untuk siapa</label>
+      <label style="font-size:13px;font-weight:600">Galang dana untuk siapa <span style="color:#c0392b">(wajib diisi)</span></label>
       <select id="pjJenisCampaign" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" onchange="sesuaikanFormulirPengajuan()">
         <option value="diri-sendiri">Galang Dana untuk diri sendiri</option>
         <option value="orang-lain">Galang Dana untuk orang lain</option>
         <option value="program">Galang Dana program (banyak penerima)</option>
       </select>
       <div id="pjBlokOrangLain" style="display:none;gap:10px">
-        <label style="font-size:13px;font-weight:600">Nama penerima manfaat</label>
+        <label style="font-size:13px;font-weight:600">Nama penerima manfaat <span style="color:#c0392b">(wajib diisi)</span></label>
         <input id="pjNamaPenerima" placeholder="Nama penerima manfaat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <label style="font-size:13px;font-weight:600">NIK penerima manfaat (hanya terlihat admin)</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -951,7 +951,7 @@ footer li{margin-bottom:6px}
           <label class="tombol" style="padding:11px 16px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Unggah KK<input type="file" accept="image/*,.pdf" style="display:none" onchange="unggahBerkasAdmin(this,'kk_penerima','pjKkPenerimaStatus')"></label>
           <span id="pjKkPenerimaStatus" style="color:var(--abu);font-size:13px"></span>
         </div>
-        <label style="font-size:13px;font-weight:600">Alamat lengkap penerima (hanya terlihat admin)</label>
+        <label style="font-size:13px;font-weight:600">Alamat lengkap penerima (hanya terlihat admin) <span style="color:#c0392b">(wajib diisi)</span></label>
         <input id="pjAlamatPenerima" placeholder="Alamat lengkap penerima" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
         <label style="font-size:13px;font-weight:600">Wilayah yang ditampilkan</label>
         <input id="pjWilayah" placeholder="mis. Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
@@ -1001,7 +1001,7 @@ footer li{margin-bottom:6px}
       </div>
 
       <h4 style="margin:10px 0 0">4. Rencana Kebutuhan Biaya</h4>
-      <div id="pjRincian" style="display:grid;gap:14px"></div>
+      <p style="color:#c0392b;font-weight:700;margin:0">Rincian kebutuhan wajib diisi, minimal satu nominal lebih dari Rp0.</p><div id="pjRincian" style="display:grid;gap:14px"></div>
       <div id="pjTotal" style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:14px"></div>
 
       <h4 style="margin:10px 0 0">5. Cerita &amp; Latar Belakang Program</h4>
@@ -1009,12 +1009,12 @@ footer li{margin-bottom:6px}
       <img id="pjSampulPratinjau" style="display:none;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px">
       <input id="pjSampulFile" type="file" accept="image/*" onchange="pratinjauSampulPengajuan()" style="padding:10px;border:1px solid #cfdde6;border-radius:10px">
       <small style="color:#6b7f8d">Foto sampul dapat diubah sebelum galang dana diiklankan. Sesudah diiklankan terkunci, hanya admin yang dapat mengganti.</small>
-      <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
+      <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter) <span style="color:#c0392b">(wajib diisi)</span></label>
       <input id="pjJudul" maxlength="80" placeholder="Judul galang dana" style="padding:12px;border:1px solid #cfdde6;border-radius:10px" oninput="isiLinkOtomatis()">
-      <label style="font-size:13px;font-weight:600">Link galang dana kamu</label>
+      <label style="font-size:13px;font-weight:600">Link galang dana kamu <span style="color:#c0392b">(wajib diisi)</span></label>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13.5px">sapasesama.github.io/</span><input id="pjSlug" placeholder="contoh: peduli-wahyu" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfdde6;border-radius:10px" oninput="this.dataset.manual=1;this.value=rapikanSlug(this.value)"></div>
       <small style="color:#6b7f8d">Bagian belakang link bebas kamu tentukan, otomatis huruf kecil tanpa spasi.</small>
-      <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
+      <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program <span style="color:#c0392b">(wajib diisi)</span></label>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('bold')"><b>B</b></button>
         <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="formatCeritaPengajuan('italic')"><i>I</i></button>
@@ -1241,13 +1241,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=493"></script>
+<script src="assets/utama.js?v=494"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=493"></script>
-<script src="assets/tahap2.js?v=493"></script>
+<script src="assets/info.js?v=494"></script>
+<script src="assets/tahap2.js?v=494"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
