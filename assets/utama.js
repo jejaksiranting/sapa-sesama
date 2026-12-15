@@ -41,10 +41,10 @@ function cocokKategori(c, aktif){
 const KATEGORI = ["Semua", ...Object.keys(POHON_KATEGORI)];
 
 const CAMPAIGNS = [
- {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:0, sisaHari:90, darurat:true, warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
-  donatur:[]},
-{id:8, judul:"Perjuangan Noval: Bayi 4 Bulan Menanti Operasi Lanjutan di Bandung", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:103500000, terkumpul:0, sisaHari:180, warna:"linear-gradient(120deg,#0a5a84,#14aec2)", foto:"assets/noval.jpg", cerita:"Cerita galang dana.", donatur:[]},
- {id:9, judul:"Selamatkan Penglihatan Givar: Operasi Mata & Bola Mata Palsu Baru", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:0, sisaHari:90, warna:"linear-gradient(120deg,#0a5a84,#1faa6b)", foto:"assets/givar.jpg", cerita:"Cerita galang dana.", donatur:[]},
+ {id:7, judul:"Perjuangan Wahyu Belum Selesai: Bantu Lanjutkan Pengobatan & Kaki Palsu", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:5000, sisaHari:90, darurat:true, warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)", foto:"assets/wahyu.jpg", galeri:["assets/wahyu-keluarga.jpg"],
+  donatur:[["Sahabat SAPA",5000,""]]},
+{id:8, judul:"Perjuangan Noval: Bayi 4 Bulan Menanti Operasi Lanjutan di Bandung", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:5000, sisaHari:180, warna:"linear-gradient(120deg,#0a5a84,#14aec2)", foto:"assets/noval.jpg", cerita:"Cerita galang dana.", donatur:[["Sahabat SAPA",5000,""]]},
+ {id:9, judul:"Selamatkan Penglihatan Givar: Operasi Mata & Bola Mata Palsu Baru", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:1000, sisaHari:90, warna:"linear-gradient(120deg,#0a5a84,#1faa6b)", foto:"assets/givar.jpg", cerita:"Cerita galang dana.", donatur:[["Sahabat SAPA",1000,""]]},
  {id:10, judul:"Perjuangan Aulia Belum Selesai: Bantu Lanjutkan Pengobatan & Kemoterapi Berkala", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:50000000, terkumpul:0, sisaHari:365, warna:"linear-gradient(120deg,#7b2ff7,#14aec2)", foto:"assets/aulia.jpg", cerita:"Cerita galang dana.", donatur:[]},
  {id:11, judul:"22 Tahun Perjuangan Ibu Irpa untuk Rehan: Bantu Pengobatan & Perawatannya", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:30000000, terkumpul:0, sisaHari:90, warna:"linear-gradient(120deg,#33566b,#0aa6bd)", foto:"assets/rehan.jpg", galeri:["assets/rehan-2.jpg","assets/rehan-3.jpg"], cerita:"Cerita galang dana.", donatur:[]},
  {id:12, judul:"Bantu Putri Berobat: Operasi Bayi 8 Bulan dengan Pembesaran Kepala", kategori:"Kesehatan", penggalang:"SAPA Tasikmalaya", target:230000000, terkumpul:0, sisaHari:180, warna:"linear-gradient(120deg,#c2185b,#e07b00)", foto:"assets/putri.jpg", cerita:"Cerita galang dana.", donatur:[]},
@@ -2089,7 +2089,7 @@ function bukaCampaign(id){
     c.tingkatVerifikasi==="optimasi" ? "✓ Terverifikasi & Dioptimasi" :
     c.tingkatVerifikasi==="terverifikasi" ? "✓ Terverifikasi" : "";
   const barisPenerima=document.getElementById("barisPenerimaManfaat");
-  if (c.namaPenerima) { barisPenerima.style.display="flex"; document.getElementById("infoPenerima").textContent=c.namaPenerima; }
+  if (c.namaPenerima && c.penggalang!=="SAPA Sesama" && c.jenisCampaign!=="program") { barisPenerima.style.display="flex"; document.getElementById("infoPenerima").textContent=c.namaPenerima; }
   else barisPenerima.style.display="none";
   document.getElementById("dBar").style.width=persen+"%";
   document.getElementById("dTerkumpul").textContent=rp(c.terkumpul);
@@ -2195,7 +2195,7 @@ function buatKarosel(jalurId, titikId, daftar){
   const jalur=document.getElementById(jalurId);
   const titik=document.getElementById(titikId);
   const kartu=daftar.map(c=>kartuHTML(c).replace('class="kartu"','class="kartu kartu-darurat"')).join("");
-  jalur.innerHTML=kartu+kartu; /* duplikat untuk putaran mulus */
+  jalur.innerHTML=daftar.length>=4?kartu+kartu:kartu; /* duplikat putaran hanya bila kartu cukup, agar tidak tampil dobel */
   titik.innerHTML=daftar.map((_,i)=>`<button class="${i===0?'aktif':''}" aria-label="Slide ${i+1}"></button>`).join("");
   const K={idx:0, n:daftar.length, timer:null};
   const langkah=()=>{ const k=jalur.querySelector(".kartu-darurat"); return k? k.offsetWidth+16 : 0; };

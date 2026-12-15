@@ -379,7 +379,43 @@ function geserTahap(i){
 }
 
 function renderCerita(teks){
-  return (teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  let t=String(teks||"");
+  // Cerita lama tersimpan dalam beberapa format: teks biasa, markdown
+  // ([[foto:url]], [teks](url), ![alt](url)), dan HTML dari editor
+  // (<p>, <div>, <img>, <a>). Semuanya dinormalkan dulu ke teks+markdown,
+  // baru di-escape dan dirender, supaya tidak ada kode mentah yang tampil.
+  if(/&lt;(div|p|img|br|a|b|strong|span|h3|blockquote|li)[\s&gt;]/.test(t)){
+    t=t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+  }
+  t=t.replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,"\n\n[[foto:$1]]\n\n");
+  t=t.replace(/<img[^>]*\ssrc=["']([^"']+)["'][^>]*>/gi,"\n\n[[foto:$1]]\n\n");
+  t=t.replace(/<a[^>]*\shref=["'](https?:[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,function(m,url,isi){
+    const label=isi.replace(/<[^>]+>/g,"").trim()||url;
+    return "["+label+"]("+url+")";
+  });
+  t=t.replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi,"**$2**")
+     .replace(/<(i|em)>([\s\S]*?)<\/\1>/gi,"*$2*")
+     .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi,"\n\n## $1\n\n")
+     .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi,"\n\n> $1\n\n")
+     .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi,"\n- $1")
+     .replace(/<br\s*\/?>/gi,"\n")
+     .replace(/<\/(p|div|ul|ol)>/gi,"\n\n")
+     .replace(/<[^>]+>/g,"");
+  t=t.replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+  // URL foto telanjang sebaris menjadi gambar; URL lain menjadi tautan.
+  // Tautan/foto markdown yang sudah jadi dilindungi dulu agar URL di
+  // dalamnya tidak diubah lagi.
+  const terlindung=[];
+  t=t.replace(/\[\[foto:[^\]]+\]\]|\[[^\]]+\]\(https?:[^)]+\)/g,function(m){
+    terlindung.push(m); return "\u0001"+(terlindung.length-1)+"\u0002";
+  });
+  t=t.replace(/^\s*(https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif)(?:\?\S*)?)\s*$/gim,"\n\n[[foto:$1]]\n\n");
+  t=t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,function(m,awal,url){
+    return awal+"["+url+"]("+url+")";
+  });
+  t=t.replace(/\u0001(\d+)\u0002/g,function(m,i){ return terlindung[Number(i)]; });
+  t=t.replace(/\n{3,}/g,"\n\n").trim();
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")
     .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi galang dana" loading="lazy" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>')
     .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:14px 0 4px">$1</span>')

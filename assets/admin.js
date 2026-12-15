@@ -607,7 +607,17 @@ function ceritaKeTeks(){
 }
 function teksKeCerita(teks){
   const ed=document.getElementById("cCerita");
+  // Cerita yang tersimpan sebagai HTML editor dibuka apa adanya (dibersihkan
+  // dari script/atribut on*), bukan ditampilkan sebagai kode mentah.
+  if(/<(div|p|img|br|a|b|strong|h3|blockquote|li)[\s>]/i.test(teks||"")){
+    ed.innerHTML=String(teks).replace(/<script[\s\S]*?<\/script>/gi,"")
+      .replace(/\son\w+="[^"]*"/gi,"").replace(/\son\w+='[^']*'/gi,"")
+      .replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
+      .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>');
+    return;
+  }
   ed.innerHTML=(teks||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
     .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2">$1</a>')
     .replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
