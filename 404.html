@@ -160,7 +160,7 @@ nav.menu a:hover{color:var(--biru)}
 .slide .slide-foto{min-height:200px}
 /* ===== Laporan penyaluran ===== */
 .laporan-jalur{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.laporan-jalur::-webkit-scrollbar{display:none}
-.laporan-kartu{min-width:320px;max-width:320px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(7,42,64,.09);scroll-snap-align:start;cursor:pointer}
+.laporan-kartu{flex:0 0 calc((100% - 32px)/3);min-width:0;max-width:none;box-sizing:border-box;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(7,42,64,.09);scroll-snap-align:start;cursor:pointer}
 .laporan-kartu .lap-foto{height:180px;background-size:cover;background-position:center;position:relative}
 .laporan-kartu .lap-tgl{position:absolute;left:12px;bottom:12px;background:rgba(7,42,64,.82);color:#fff;font-size:12px;padding:4px 10px;border-radius:12px}
 .laporan-kartu .lap-isi{padding:10px 16px 16px}
@@ -168,7 +168,7 @@ nav.menu a:hover{color:var(--biru)}
 .laporan-kartu h3{font-size:16px;margin:4px 0 6px;line-height:1.35}
 .laporan-kartu p{color:#3c4f5e;font-size:14px;overflow-wrap:break-word;word-break:normal}
 .laporan-kartu .lap-link{color:var(--biru-gelap);font-weight:700;font-size:14px;margin-top:10px;display:inline-block}
-@media(max-width:640px){.laporan-kartu{min-width:82vw;max-width:82vw}}
+@media(max-width:640px){.laporan-kartu{flex-basis:82vw;min-width:82vw;max-width:82vw}}
 /* ===== Kartu profil yayasan ===== */
 .kartu-profil{background:#fff;border-radius:20px;box-shadow:0 4px 18px rgba(7,42,64,.09);padding:20px 26px;text-align:center;width:100%}
 .kartu-profil img{width:92px;height:92px;object-fit:contain}
@@ -363,7 +363,6 @@ footer li{margin-bottom:6px}
 <main id="hal-beranda" class="halaman tampil">
   <div class="bungkus" style="padding-top:16px">
     <div class="banner" id="bannerUtama">
-      <div class="banner-slide aktif" style="background-image:url('assets/wahyu.jpg')" onclick="bukaCampaign(8)"></div>
       <div class="banner-titik sembunyi" id="bannerTitik"></div>
     </div>
 
@@ -1241,13 +1240,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=496"></script>
+<script src="assets/utama.js?v=497"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=496"></script>
-<script src="assets/tahap2.js?v=496"></script>
+<script src="assets/info.js?v=497"></script>
+<script src="assets/tahap2.js?v=497"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>

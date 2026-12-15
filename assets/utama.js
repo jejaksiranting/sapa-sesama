@@ -2325,16 +2325,19 @@ const LAPORAN=[
 ];
 function renderLaporan(){
   const daftar=LAPORAN.length>1?LAPORAN.concat(LAPORAN):LAPORAN;
-  const isi=daftar.map(l=>`
+  const isi=daftar.map(l=>{
+    const fotoLaporan=String(l.foto||"").replace("https://jejaksiranting.github.io/sapa-sesama/","")
+      || (CAMPAIGNS.find(c=>Number(c.id)===Number(l.campaign))||{}).foto || "assets/logo.png";
+    return `
    <article class="laporan-kartu" onclick="bukaCampaign(${l.campaign})">
-     <div class="lap-foto" style="background-image:url('${l.foto}')"><span class="lap-tgl">${l.tanggal}</span></div>
+     <div class="lap-foto" style="background-image:url('${fotoLaporan}')"><span class="lap-tgl">${l.tanggal}</span></div>
      <div class="lap-isi">
        <span class="lap-kat">${l.kategori}</span>
        <h3>${l.judul}</h3>
        <p>${l.ringkas}</p>
        <span class="lap-link">Lihat Galang Dana &rarr;</span>
      </div>
-   </article>`).join("");
+   </article>`;}).join("");
   ["jalurLaporan","jalurLaporanHalaman"].forEach(id=>{
     const el=document.getElementById(id);
     if(el){ el.innerHTML=isi; geserOtomatisLaporan(el); }
