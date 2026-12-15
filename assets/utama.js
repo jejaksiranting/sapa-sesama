@@ -1788,7 +1788,6 @@ async function kirimPengajuanDalam(){
   }
   let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
   if(window.ubahCampaignId){
-    if(!confirm("Apakah perubahan data ini sudah benar?")) return;
     const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
     if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
     const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,nik_penerima:isi.nik_penerima||null,nomor_kk_penerima:isi.nomor_kk_penerima||null,alamat_penerima:isi.alamat_penerima||null,hubungan_penggalang:isi.hubungan_penggalang||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,foto:isi.gambar||undefined,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
