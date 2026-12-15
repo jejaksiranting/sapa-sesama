@@ -51,7 +51,8 @@ header .tombol{padding:9px 18px;font-size:14px;white-space:nowrap;border-radius:
   .cari input{font-size:12.5px;padding:8px 10px}
   header .tombol{padding:8px 13px;font-size:13px}
 }
-nav.menu{display:flex;gap:20px;font-size:15px;font-weight:600;color:#39505f}
+nav.menu{display:flex;gap:20px;font-size:15px;font-weight:600;color:#39505f;white-space:nowrap}
+@media(max-width:1100px){nav.menu{gap:12px;font-size:14px}.header-dalam{gap:10px}.cari{min-width:150px}}
 nav.menu a:hover{color:var(--biru)}
 .tombol{display:inline-block;padding:10px 20px;border-radius:24px;font-weight:700;cursor:pointer;border:none;font-size:15px}
 .tombol-merah{background:var(--merah);color:#fff}
@@ -331,10 +332,24 @@ footer ul{list-style:none}
 footer li{margin-bottom:6px}
 .bawah{border-top:1px solid rgba(255,255,255,.15);padding:16px 0;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.bawah{justify-content:center;text-align:center}}
+#muatAwal{display:none}
+html.muat-campaign #muatAwal{display:flex;position:fixed;inset:0;z-index:200;background:var(--latar);flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--biru-gelap);font-weight:700}
+#muatAwal img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+#muatAwal .putar{width:34px;height:34px;border:4px solid #cfe6ef;border-top-color:var(--biru);border-radius:50%;animation:putarMuat .8s linear infinite}
+@keyframes putarMuat{to{transform:rotate(360deg)}}
 .sembunyi{display:none!important}
 </style>
+<script>
+(function(){var jalur=location.pathname.replace(/^\/+|\/+$/g,"");
+var dikenal=["","daftar","akun","tentang-kami","relawan","daftar-galang-dana","semua-galang-dana","semua-campaign","donasi","laporan","program-mendesak","program-unggulan","program-jangka-panjang","kontak","syarat","privasi","faq","index.html","admin.html","kanal-admin.html"];
+if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_token")===-1){
+ document.documentElement.classList.add("muat-campaign");
+ setTimeout(function(){document.documentElement.classList.remove("muat-campaign");},12000);
+}})();
+</script>
 </head>
 <body>
+<div id="muatAwal" role="status" aria-label="Memuat galang dana"><img src="assets/logo.png" alt="Logo SAPA Sesama"><div class="putar"></div><div>Memuat galang dana…</div></div>
 
 <header>
   <div class="bungkus header-dalam">
@@ -343,7 +358,7 @@ footer li{margin-bottom:6px}
       <span>SAPA <b>Sesama</b></span>
     </a>
     <div class="cari">
-      <input id="kotakCari" type="text" placeholder="Ingin bantu siapa?" onkeydown="if(event.key==='Enter')cariCampaign()">
+      <input id="kotakCari" type="text" placeholder="Cari galang dana" onkeydown="if(event.key==='Enter')cariCampaign()">
       <button onclick="cariCampaign()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>Cari</span></button>
     </div>
     <nav class="menu">
@@ -1240,13 +1255,13 @@ footer li{margin-bottom:6px}
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=506"></script>
+<script src="assets/utama.js?v=507"></script>
 <script src="assets/program1.js"></script>
 <script src="assets/program2.js"></script>
 <script src="assets/program3.js"></script>
 <script src="assets/program4.js"></script>
-<script src="assets/info.js?v=506"></script>
-<script src="assets/tahap2.js?v=506"></script>
+<script src="assets/info.js?v=507"></script>
+<script src="assets/tahap2.js?v=507"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
