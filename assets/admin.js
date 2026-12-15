@@ -815,6 +815,7 @@ async function simpanCampaign(){
       jenis_campaign: document.getElementById("cJenisCampaign").value,
       nama_penerima: document.getElementById("cNamaPenerima").value.trim()||null,
       nik_penerima: document.getElementById("cNikPenerima").value.trim()||null,
+      nomor_kk_penerima: document.getElementById("cKkPenerima").value.trim()||null,
       alamat_penerima: document.getElementById("cAlamatPenerima").value.trim()||null,
       wilayah_tampil: document.getElementById("cWilayah").value.trim()||null,
       diagnosis: document.getElementById("cDiagnosis").value.trim()||null,
@@ -851,7 +852,7 @@ async function simpanCampaign(){
       else if(data.tingkat_verifikasi!=="optimasi"&&lamaC.tingkat_verifikasi==="optimasi"&&data.status!=="selesai") await kabarOtomatisSapa(Number(id),"iklanBerakhir");
       if(data.status==="selesai"&&lamaC.status!=="selesai") await kabarOtomatisSapa(Number(id),"berakhir");
     }
-    pesan("panelPesan", "Campaign tersimpan."); resetFormCampaign(true); muatCampaign();
+    resetFormCampaign(true); pesan("panelPesan", "Berhasil diterbitkan dan tersimpan."); muatCampaign();
     if(asalReview){ asalReview=false; muatPengajuan(); pindahTab("pengajuan"); }
   }catch(e){ pesan("panelPesan", e.message, false); }
 }
@@ -937,6 +938,7 @@ function ubahCampaign(id){
   teksKeCerita(c.cerita || "");
   document.getElementById("cNamaPenerima").value = c.nama_penerima || "";
   document.getElementById("cNikPenerima").value = c.nik_penerima || "";
+  document.getElementById("cKkPenerima").value = c.nomor_kk_penerima || "";
   document.getElementById("cAlamatPenerima").value = c.alamat_penerima || "";
   document.getElementById("cWilayah").value = c.wilayah_tampil || "";
   document.getElementById("cDiagnosis").value = c.diagnosis || c.diagnosa || "";
@@ -1101,7 +1103,7 @@ async function hapusCampaign(id){
 function resetFormCampaign(tanpaTanya){
   if(!tanpaTanya && document.getElementById("cJudul").value.trim() && !confirm("Kosongkan formulir untuk Pengajuan Program Baru? Isian yang belum disimpan akan hilang.")) return;
   document.getElementById("judulFormCampaign").textContent = "Pengajuan Program Baru";
-  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cSubkategori","cAjakan","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
+  ["cId","cJudul","cTarget","cFotoUrl","cNamaPenerima","cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cSubkategori","cAjakan","cUsia","cHubungan","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang","cariPerubahan"].forEach(i=>{const el=document.getElementById(i); if(el) el.value="";});
   document.getElementById("hasilPerubahan").innerHTML=""; document.getElementById("cCerita").innerHTML="";
   document.getElementById("pratinjauSampul").classList.add("sembunyi");
   document.getElementById("cFotoFile").value=""; document.getElementById("cSisa").value=90; document.getElementById("cBerakhir").value=new Date(Date.now()+90*86400000).toISOString().slice(0,10);
