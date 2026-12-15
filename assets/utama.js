@@ -134,23 +134,44 @@ function kartuHTML(c){
       <div class="angka"><span>${c.donatur.length} Donatur</span><span>${labelSisaHari(c)==="∞"?"∞":labelSisaHari(c)}</span></div>
     </div></article>`;
 }
+let timerKatalog=[];
 function renderDaftar(){
   const w=document.getElementById("daftarKatalog");
   if(!w) return;
-  w.innerHTML=KATEGORI.filter(k=>k!=="Semua").map(k=>{
-    const isi=CAMPAIGNS.filter(c=>indukKategori(c.kategori)===k);
-    if(!isi.length) return "";
-    return `<div class="katalog-baris">
+  timerKatalog.forEach(t=>clearInterval(t)); timerKatalog=[];
+  const perKategori=KATEGORI.filter(k=>k!=="Semua").map(k=>CAMPAIGNS.filter(c=>indukKategori(c.kategori)===k)).filter(a=>a.length);
+  const tercampur=[];
+  for(let i=0;tercampur.length<CAMPAIGNS.length;i++){
+    let ada=false;
+    perKategori.forEach(a=>{ if(a[i]){ tercampur.push(a[i]); ada=true; } });
+    if(!ada) break;
+  }
+  const baris=[[],[],[]];
+  tercampur.forEach((c,i)=>baris[i%3].push(c));
+  w.innerHTML=`<div class="katalog-baris" style="margin-top:0">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <h3 style="margin:0">Katalog ${k} <small>${isi.length} galang dana</small></h3>
-        <span style="display:flex;gap:8px">
-          <button type="button" class="katalog-panah" aria-label="Geser kiri" onclick="geserKatalog(this,-1)">‹</button>
-          <button type="button" class="katalog-panah" aria-label="Geser kanan" onclick="geserKatalog(this,1)">›</button>
-        </span>
+        <h3 style="margin:0">Semua Galang Dana <small>${CAMPAIGNS.length} galang dana</small></h3>
       </div>
-      <div class="katalog-jalur">${isi.map(kartuHTML).join("")}</div>
-    </div>`;
-  }).join("");
+    </div>`+baris.map((isi,i)=>isi.length?`<div class="katalog-baris" style="margin-top:${i?8:14}px">
+      <div class="katalog-jalur katalog-otomatis" data-baris="${i}">${isi.map(kartuHTML).join("")}</div>
+    </div>`:"").join("");
+  w.querySelectorAll(".katalog-otomatis").forEach((jalur,i)=>{
+    let berhenti=false;
+    const jeda=()=>{berhenti=true;};
+    const jalan=()=>{berhenti=false;};
+    jalur.addEventListener("pointerdown",jeda);
+    jalur.addEventListener("pointerup",jalan);
+    jalur.addEventListener("pointercancel",jalan);
+    jalur.addEventListener("mouseenter",jeda);
+    jalur.addEventListener("mouseleave",jalan);
+    timerKatalog.push(setInterval(()=>{
+      if(berhenti || !document.body.contains(jalur) || jalur.offsetParent===null) return;
+      const kartu=jalur.querySelector(".kartu");
+      const langkah=kartu?kartu.offsetWidth+16:288;
+      if(jalur.scrollLeft+jalur.clientWidth>=jalur.scrollWidth-8) jalur.scrollTo({left:0,behavior:"smooth"});
+      else jalur.scrollBy({left:langkah,behavior:"smooth"});
+    },3000+i*700));
+  });
 }
 
 function geserKatalog(tombol,arah){
