@@ -2278,7 +2278,7 @@ function renderSlider(){
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
   const gridU=document.getElementById("gridUnggulan");
   if(gridU) gridU.innerHTML=unggulan.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program unggulan saat ini.</p>';
-  const panjang=[...CAMPAIGNS].filter(c=>c.sisaHari>=30).sort((a,b)=>b.sisaHari-a.sisaHari).slice(0,6);
+  const panjang=[...CAMPAIGNS].filter(c=>c.tanpaBatas||c.sisaHari>120).sort((a,b)=>(b.tanpaBatas?1e9:b.sisaHari)-(a.tanpaBatas?1e9:a.sisaHari)).slice(0,6);
   const seksiP=document.getElementById("seksi-panjang");
   if(!panjang.length){ seksiP.classList.add("sembunyi"); }
   else { seksiP.classList.remove("sembunyi"); karoselP=buatKarosel("panjangJalur","panjangTitik",panjang); }
