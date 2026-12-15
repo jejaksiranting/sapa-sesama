@@ -30,13 +30,21 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       const videoMap={}; (videoSetelan||[]).forEach(x=>videoMap[x.kunci]=x.nilai);
       pasangVideo(videoMap);
     }catch(e){}
+    const batasWaktu=(janji,ms=8000)=>Promise.race([Promise.resolve(janji),new Promise(r=>setTimeout(()=>r({data:null,error:new Error("timeout")}),ms))]);
+    const ambilCampaign=async()=>{
+      const hasil=await batasWaktu(sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),8000);
+      if(hasil.data&&hasil.data.length) return hasil;
+      const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select=*&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
+      if(!resp.ok) throw new Error("campaign gagal dimuat");
+      return {data:await resp.json(),error:null};
+    };
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
-      sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
-      sb.from("banners").select("*,campaigns(foto)").eq("aktif",true).order("urutan"),
-      sb.from("reports").select("*").order("id",{ascending:false}),
-      sb.from("settings").select("*").then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
-      sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300),
-      sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%"),
+      ambilCampaign(),
+      batasWaktu(sb.from("banners").select("*,campaigns(foto)").eq("aktif",true).order("urutan")),
+      batasWaktu(sb.from("reports").select("*").order("id",{ascending:false})),
+      batasWaktu(sb.from("settings").select("*")).then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
+      batasWaktu(sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300)),
+      batasWaktu(sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%")),
     ]);
     // Banner dari database dipasang lebih dulu agar tetap bergerak
     // walaupun bagian lain gagal.
@@ -192,10 +200,11 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
     }
     try{ pasangVideo(setMap); }catch(e){}
-    if(setMap.program_sapa_manual!==undefined){
-      window.programSapaManual=String(setMap.program_sapa_manual||"").split(",").map(x=>x.trim()).filter(Boolean);
-      if(typeof renderSlider==="function") renderSlider();
-    }
+    window.berandaAtur={urutan:String(setMap.beranda_urutan||"prioritas,sapa,unggulan,panjang").split(",").map(x=>x.trim()).filter(Boolean)};
+    ["prioritas","sapa","unggulan","panjang"].forEach(k=>{
+      window.berandaAtur[k]={mode:setMap["beranda_"+k+"_mode"]||"otomatis",manual:String(setMap["beranda_"+k+"_manual"]||(k==="sapa"?setMap.program_sapa_manual||"":"")).split(",").map(x=>x.trim()).filter(Boolean)};
+    });
+    if(typeof renderSlider==="function") renderSlider();
     if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
       window.batasUnggulan=Number(setMap.unggulan_batas)||0;
       if(typeof renderSlider==="function") renderSlider();

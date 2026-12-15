@@ -187,7 +187,7 @@ function renderKategori(){
   w.value = kategoriAktif;
 }
 function pilihKategori(k,tanpaGulir){
-  kategoriAktif=k; renderKategori(); renderCampaign();
+  kategoriAktif=k; renderKategori(); renderCampaign(); if(k==="Semua") renderDaftar();
   const judul=document.getElementById("judulJembatan");
   if(judul) judul.textContent = k==="Semua" ? "Jembatan Kebaikan" : "Jembatan Kebaikan — "+k;
   if(tanpaGulir) return;
@@ -2265,24 +2265,44 @@ function geserSlideD(arah){ if(karoselD) karoselD.geser(arah); }
 function geserSlideU(arah){ if(karoselU) karoselU.geser(arah); }
 function geserSlideP(arah){ if(karoselP) karoselP.geser(arah); }
 function geserSlideS(arah){ if(karoselS) karoselS.geser(arah); }
+function daftarBagianBeranda(kunci,otomatis){
+  const atur=(window.berandaAtur||{})[kunci]||{};
+  if(atur.mode==="nonaktif") return [];
+  const manual=Array.isArray(atur.manual)?atur.manual:[];
+  if(atur.mode==="manual"&&manual.length){
+    const dipilih=manual.map(k=>CAMPAIGNS.find(c=>c.slug===k||String(c.id)===String(k))).filter(Boolean);
+    if(dipilih.length) return dipilih;
+  }
+  return otomatis;
+}
+function urutkanBagianBeranda(){
+  const urutan=(window.berandaAtur||{}).urutan;
+  if(!Array.isArray(urutan)||!urutan.length) return;
+  const peta={prioritas:"seksi-darurat",sapa:"seksi-program-sapa",unggulan:"seksi-unggulan",panjang:"seksi-panjang"};
+  const seksi=urutan.map(k=>document.getElementById(peta[k])).filter(Boolean);
+  if(seksi.length<2) return;
+  const induk=seksi[0].parentElement;
+  const sesudah=seksi[seksi.length-1].nextSibling;
+  seksi.forEach(el=>induk.insertBefore(el,sesudah));
+}
 function renderSlider(){
-  const darurat=CAMPAIGNS.filter(c=>c.darurat);
+  urutkanBagianBeranda();
+  const darurat=daftarBagianBeranda("prioritas",CAMPAIGNS.filter(c=>c.darurat));
   const seksiD=document.getElementById("seksi-darurat");
   if(!darurat.length){ seksiD.classList.add("sembunyi"); }
   else { seksiD.classList.remove("sembunyi"); karoselD=buatKarosel("daruratJalur","sliderTitik",darurat); }
   const gridM=document.getElementById("gridMendesak");
   if(gridM) gridM.innerHTML=darurat.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program mendesak saat ini.</p>';
-  const manualSapa=Array.isArray(window.programSapaManual)?window.programSapaManual:[];
-  const semuaSapa=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
-  const programSapa=manualSapa.length?manualSapa.map(k=>semuaSapa.find(c=>c.slug===k||String(c.id)===String(k))).filter(Boolean):semuaSapa;
+  const programSapa=daftarBagianBeranda("sapa",CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama"));
   const seksiS=document.getElementById("seksi-program-sapa");
   if(!programSapa.length){ seksiS.classList.add("sembunyi"); }
   else { seksiS.classList.remove("sembunyi"); karoselS=buatKarosel("programSapaJalur","programSapaTitik",programSapa); }
   const batasUnggulan=Number(window.batasUnggulan||0);
-  const unggulan=[...CAMPAIGNS].filter(c=>c.terkumpul>=batasUnggulan && c.terkumpul>0 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6);
+  const unggulan=daftarBagianBeranda("unggulan",[...CAMPAIGNS].filter(c=>c.terkumpul>=batasUnggulan && c.terkumpul>0 && c.sisaHari>0).sort((a,b)=>b.terkumpul-a.terkumpul).slice(0,6));
   const seksiU=document.getElementById("seksi-unggulan");
   if(!unggulan.length){
-    seksiU.classList.remove("sembunyi");
+    if(((window.berandaAtur||{}).unggulan||{}).mode==="nonaktif"){ seksiU.classList.add("sembunyi"); }
+    else seksiU.classList.remove("sembunyi");
     const jU=document.getElementById("unggulanJalur");
     if(jU._karTimer) clearInterval(jU._karTimer);
     jU.style.transition="none"; jU.style.transform="none";
@@ -2302,7 +2322,7 @@ function renderSlider(){
   else { seksiU.classList.remove("sembunyi"); karoselU=buatKarosel("unggulanJalur","unggulanTitik",unggulan); }
   const gridU=document.getElementById("gridUnggulan");
   if(gridU) gridU.innerHTML=unggulan.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program unggulan saat ini.</p>';
-  const panjang=[...CAMPAIGNS].filter(c=>c.tanpaBatas||c.sisaHari>120).sort((a,b)=>(b.tanpaBatas?1e9:b.sisaHari)-(a.tanpaBatas?1e9:a.sisaHari)).slice(0,6);
+  const panjang=daftarBagianBeranda("panjang",[...CAMPAIGNS].filter(c=>c.tanpaBatas||c.sisaHari>120).sort((a,b)=>(b.tanpaBatas?1e9:b.sisaHari)-(a.tanpaBatas?1e9:a.sisaHari)).slice(0,6));
   const seksiP=document.getElementById("seksi-panjang");
   if(!panjang.length){ seksiP.classList.add("sembunyi"); }
   else { seksiP.classList.remove("sembunyi"); karoselP=buatKarosel("panjangJalur","panjangTitik",panjang); }

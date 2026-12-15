@@ -395,14 +395,12 @@
           <button class="btn" style="margin-top:16px" onclick="simpanPengaturan()">Simpan</button>
         </div>
         <div class="kartu">
-          <h3>Program SAPA Sesama di Beranda</h3>
-          <p style="font-size:13px;color:#5a7182">Pilih campaign akun SAPA Sesama yang tampil manual di beranda. Bila tidak ada yang dipilih, tampil otomatis semua campaign SAPA Sesama.</p>
-          <label>Cari campaign</label>
-          <input id="cariProgramSapaManual" placeholder="Ketik judul atau link campaign" oninput="gambarPilihanProgramSapaManual()">
-          <div id="daftarProgramSapaManual" style="max-height:320px;overflow:auto;border:1px solid #e0edf1;border-radius:12px;padding:10px;margin-top:12px"></div>
-          <p id="jumlahProgramSapaManual" style="font-size:13px;color:#5a7182"></p>
-          <button class="btn" style="margin-top:12px" onclick="simpanProgramSapaManual()">Simpan Pilihan Manual</button>
-          <button class="btn" style="margin-top:12px;background:#fff;color:#0a5a84;border:1px solid #cfdde6" onclick="kosongkanProgramSapaManual()">Pakai Otomatis</button>
+          <h3>Bagian Beranda</h3>
+          <p style="font-size:13px;color:#5a7182">Atur tiap bagian beranda: Otomatis, Manual, atau Nonaktif. Manual dapat memilih campaign dan urutannya. Bila manual belum ada pilihan, tampil otomatis.</p>
+          <h4>Urutan Bagian Beranda</h4>
+          <div id="urutanBagianBeranda"></div>
+          <div id="pengaturanBagianBeranda"></div>
+          <button class="btn" style="margin-top:16px" onclick="simpanBagianBeranda()">Simpan Pengaturan Bagian Beranda</button>
           <hr style="margin:24px 0;border:none;border-top:1px solid #e0edf1">
           <h3>Program Unggulan</h3>
           <p style="font-size:13px;color:#5a7182">Program Unggulan menampilkan campaign dengan donasi terkumpul terbesar saat ini. Atur batas terkumpul terkecil agar campaign masuk Program Unggulan. Isi 0 bila campaign dengan donasi berapa pun boleh tampil.</p>
@@ -564,8 +562,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=502"></script>
-<script src="assets/admin-dana.js?v=502"></script>
-<script src="assets/admin-atur.js?v=502"></script>
+<script src="assets/admin.js?v=504"></script>
+<script src="assets/admin-dana.js?v=504"></script>
+<script src="assets/admin-atur.js?v=504"></script>
 </body>
 </html>

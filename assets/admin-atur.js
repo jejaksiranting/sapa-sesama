@@ -27,7 +27,7 @@ async function muatPengaturan(){
   isi("sTerimaKasihJudul",m.terima_kasih_judul); isi("sTerimaKasihIsi",m.terima_kasih_isi);
   isi("sKegiatanBergerak",m.kegiatan_relawan_bergerak); isi("sKabarBergerak",m.kabar_relawan_bergerak);
   isi("sBatasUnggulan",m.unggulan_batas);
-  await muatPilihanProgramSapaManual(m.program_sapa_manual||"");
+  await muatBagianBeranda(m);
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
@@ -469,4 +469,79 @@ async function kosongkanProgramSapaManual(){
   pilihanProgramSapaManual=[];
   gambarPilihanProgramSapaManual();
   await simpanProgramSapaManual();
+}
+
+const BAGIAN_BERANDA=[
+ {kunci:"prioritas",nama:"Program Prioritas"},
+ {kunci:"sapa",nama:"Program SAPA Sesama"},
+ {kunci:"unggulan",nama:"Program Unggulan"},
+ {kunci:"panjang",nama:"Program Jangka Panjang"}
+];
+let aturBagianBeranda={urutan:["prioritas","sapa","unggulan","panjang"]};
+let campaignBagianBeranda=[];
+async function muatBagianBeranda(m){
+  aturBagianBeranda={urutan:String(m.beranda_urutan||"prioritas,sapa,unggulan,panjang").split(",").map(x=>x.trim()).filter(x=>BAGIAN_BERANDA.some(b=>b.kunci===x))};
+  BAGIAN_BERANDA.forEach(b=>{ if(!aturBagianBeranda.urutan.includes(b.kunci)) aturBagianBeranda.urutan.push(b.kunci);
+    aturBagianBeranda[b.kunci]={mode:m["beranda_"+b.kunci+"_mode"]||"otomatis",manual:String(m["beranda_"+b.kunci+"_manual"]||(b.kunci==="sapa"?m.program_sapa_manual||"":"")).split(",").map(x=>x.trim()).filter(Boolean),cari:""};
+  });
+  const {data}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("status","aktif").order("id");
+  campaignBagianBeranda=data||[];
+  gambarBagianBeranda();
+}
+function amanBagian(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function gambarBagianBeranda(){
+  const wadahUrutan=document.getElementById("urutanBagianBeranda");
+  if(wadahUrutan) wadahUrutan.innerHTML=aturBagianBeranda.urutan.map((k,i)=>{
+    const b=BAGIAN_BERANDA.find(x=>x.kunci===k);
+    return '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eef3f6"><b style="flex:1">'+(i+1)+'. '+b.nama+'</b><button class="btn btn-kecil" onclick="geserUrutanBagianBeranda('+i+',-1)">Naik</button><button class="btn btn-kecil" onclick="geserUrutanBagianBeranda('+i+',1)">Turun</button></div>';
+  }).join("");
+  const wadah=document.getElementById("pengaturanBagianBeranda"); if(!wadah) return;
+  wadah.innerHTML=BAGIAN_BERANDA.map(b=>{
+    const atur=aturBagianBeranda[b.kunci];
+    const sumber=b.kunci==="sapa"?campaignBagianBeranda.filter(c=>c.penggalang==="SAPA Sesama"):campaignBagianBeranda;
+    const daftar=sumber.filter(c=>!atur.cari||(c.judul+" "+(c.slug||"")).toLowerCase().includes(atur.cari.toLowerCase()));
+    const terpilih=atur.manual.map(k=>campaignBagianBeranda.find(c=>String(c.slug||c.id)===k)).filter(Boolean);
+    return '<div style="border:1px solid #e0edf1;border-radius:12px;padding:14px;margin-top:16px">'
+      +'<h4 style="margin-top:0">'+b.nama+'</h4>'
+      +'<label>Mode tampil</label><select onchange="aturBagianBeranda.'+b.kunci+'.mode=this.value;gambarBagianBeranda()">'
+      +[["otomatis","Otomatis"],["manual","Manual"],["nonaktif","Nonaktif"]].map(o=>'<option value="'+o[0]+'"'+(atur.mode===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>'
+      +(atur.mode==="manual"
+        ? '<label>Cari campaign</label><input value="'+amanBagian(atur.cari)+'" placeholder="Ketik judul atau link campaign" oninput="aturBagianBeranda.'+b.kunci+'.cari=this.value;gambarBagianBeranda()">'
+          +'<p style="font-size:13px;color:#5a7182">'+(terpilih.length?terpilih.length+" campaign dipilih manual. Urutan tampil sesuai urutan terpilih di bawah.":"Belum ada pilihan manual: tampil otomatis.")+'</p>'
+          +(terpilih.length?'<div style="margin:10px 0">'+terpilih.map((c,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eef3f6"><span style="flex:1"><b>'+(i+1)+'.</b> '+amanBagian(c.judul)+'</span><button class="btn btn-kecil" onclick="geserManualBagianBeranda(\''+b.kunci+'\','+i+',-1)">Naik</button><button class="btn btn-kecil" onclick="geserManualBagianBeranda(\''+b.kunci+'\','+i+',1)">Turun</button></div>').join("")+'</div>':"")
+          +'<div style="max-height:280px;overflow:auto;border:1px solid #e0edf1;border-radius:12px;padding:10px">'
+          +(daftar.length?daftar.map(c=>'<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #eef3f6;font-weight:400"><input type="checkbox" value="'+amanBagian(c.slug||c.id)+'" '+(atur.manual.includes(String(c.slug||c.id))?"checked":"")+' onchange="ubahManualBagianBeranda(\''+b.kunci+'\',this)" style="margin-top:3px"><span><b>'+amanBagian(c.judul)+'</b><br><small style="color:#5a7182">/'+amanBagian(c.slug||c.id)+' · '+amanBagian(c.penggalang)+'</small></span></label>').join(""):"Tidak ada campaign yang cocok.")
+          +'</div>'
+        : '<p style="font-size:13px;color:#5a7182">'+(atur.mode==="nonaktif"?"Bagian ini tidak tampil di beranda.":"Bagian ini tampil otomatis sesuai aturan beranda.")+'</p>')
+      +'</div>';
+  }).join("");
+}
+function geserUrutanBagianBeranda(i,arah){
+  const j=i+arah; if(j<0||j>=aturBagianBeranda.urutan.length) return;
+  [aturBagianBeranda.urutan[i],aturBagianBeranda.urutan[j]]=[aturBagianBeranda.urutan[j],aturBagianBeranda.urutan[i]];
+  gambarBagianBeranda();
+}
+function ubahManualBagianBeranda(kunci,el){
+  const manual=aturBagianBeranda[kunci].manual;
+  if(el.checked&&!manual.includes(el.value)) manual.push(el.value);
+  if(!el.checked) aturBagianBeranda[kunci].manual=manual.filter(x=>x!==el.value);
+  gambarBagianBeranda();
+}
+function geserManualBagianBeranda(kunci,i,arah){
+  const manual=aturBagianBeranda[kunci].manual,j=i+arah;
+  if(j<0||j>=manual.length) return;
+  [manual[i],manual[j]]=[manual[j],manual[i]];
+  gambarBagianBeranda();
+}
+async function simpanBagianBeranda(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  const baris=[{kunci:"beranda_urutan",nilai:aturBagianBeranda.urutan.join(",")}];
+  BAGIAN_BERANDA.forEach(b=>{
+    baris.push({kunci:"beranda_"+b.kunci+"_mode",nilai:aturBagianBeranda[b.kunci].mode});
+    baris.push({kunci:"beranda_"+b.kunci+"_manual",nilai:aturBagianBeranda[b.kunci].manual.join(",")});
+  });
+  baris.push({kunci:"program_sapa_manual",nilai:aturBagianBeranda.sapa.manual.join(",")});
+  const {error}=await sb.from("settings").upsert(baris);
+  pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Pengaturan bagian beranda tersimpan.",!error);
+  muatPengaturan();
 }
