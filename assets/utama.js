@@ -1643,7 +1643,8 @@ function kumpulDraftGalang(){
     rincian.push([pos,sub]);
   });
   return {jenis:ambil("pjJenis"),kategori:ambil("pjKategori"),subkategori:ambil("pjSubkategori"),
-    untuk:ambil("pjJenisCampaign"),namaPenerima:ambil("pjNamaPenerima"),wilayah:ambil("pjWilayah"),
+    untuk:ambil("pjJenisCampaign"),namaPenerima:ambil("pjNamaPenerima"),nikPenerima:ambil("pjNikPenerima"),
+    kkPenerima:ambil("pjKkPenerima"),alamatPenerima:ambil("pjAlamatPenerima"),hubungan:ambil("pjHubungan"),wilayah:ambil("pjWilayah"),
     diagnosa:ambil("pjDiagnosa"),bpjsStatus:ambil("pjBpjsStatus"),bpjsKelas:ambil("pjBpjsKelas"),
     bpjsNomor:ambil("pjBpjsNomor"),bpjsIuran:ambil("pjBpjsIuran"),judul:ambil("pjJudul"),slug:ambil("pjSlug"),
     ajakan:ambil("pjAjakan"),cerita:document.getElementById("pjCerita").innerHTML,rincian,
@@ -1670,7 +1671,9 @@ async function muatDraftGalang(){
   try{ sesuaikanFormulirPengajuan(); }catch(e){}
   isi("pjSubkategori",draft.subkategori); isi("pjJenisCampaign",draft.untuk);
   try{ sesuaikanFormulirPengajuan(); }catch(e){}
-  isi("pjNamaPenerima",draft.namaPenerima); isi("pjWilayah",draft.wilayah);
+  isi("pjNamaPenerima",draft.namaPenerima); isi("pjNikPenerima",draft.nikPenerima);
+  isi("pjKkPenerima",draft.kkPenerima); isi("pjAlamatPenerima",draft.alamatPenerima);
+  isi("pjHubungan",draft.hubungan); isi("pjWilayah",draft.wilayah);
   isi("pjDiagnosa",draft.diagnosa); isi("pjBpjsStatus",draft.bpjsStatus);
   isi("pjBpjsKelas",draft.bpjsKelas); isi("pjBpjsNomor",draft.bpjsNomor); isi("pjBpjsIuran",draft.bpjsIuran);
   isi("pjJudul",draft.judul); isi("pjSlug",draft.slug); isi("pjAjakan",draft.ajakan);
