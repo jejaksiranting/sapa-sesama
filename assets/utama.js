@@ -1086,7 +1086,7 @@ async function bukaAjukan(){
   tampilHalaman("ajukan"); segarkanAkun();
   try{ sesuaikanFormulirPengajuan(); }catch(e){}
   const {data:sesi}=await klienPublik().auth.getSession();
-  if(sesi.session){
+  if(sesi.session&&!window.ubahCampaignId){
     const emailEl=document.getElementById("pjEmail"); if(emailEl&&!emailEl.value) emailEl.value=sesi.session.user.email;
     const {data:barisProfil}=await klienPublik().rpc("profil_saya");
     const profil=(barisProfil||[])[0]||null;
