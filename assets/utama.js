@@ -621,7 +621,7 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,wilayah_tampil,bpjs_status,bpjs_kelas,bpjs_nomor,bpjs_iuran,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,nik_penerima,nomor_kk_penerima,alamat_penerima,hubungan_penggalang,wilayah_tampil,bpjs_status,bpjs_kelas,bpjs_nomor,bpjs_iuran,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
   const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan").eq("email",email);
@@ -1587,7 +1587,7 @@ async function ubahProgramSaya(i){
   isi("pjDiagnosa",c.diagnosis||c.diagnosa);
   isi("pjBpjsStatus",c.bpjs_status); isi("pjBpjsKelas",c.bpjs_kelas); isi("pjBpjsNomor",c.bpjs_nomor); isi("pjBpjsIuran",c.bpjs_iuran||"");
   if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); try{ sesuaikanFormulirPengajuan(); }catch(e){} }
-  isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
+  isi("pjNamaPenerima",c.nama_penerima); isi("pjNikPenerima",c.nik_penerima); isi("pjKkPenerima",c.nomor_kk_penerima); isi("pjAlamatPenerima",c.alamat_penerima); isi("pjHubungan",c.hubungan_penggalang); isi("pjWilayah",c.wilayah_tampil);
   document.getElementById("pjCerita").innerHTML=c.cerita||"";
   try{ gambarRincianPengajuan();
     (c.rincian||[]).forEach(pos=>{
@@ -1611,7 +1611,7 @@ async function ubahProgramSaya(i){
   if(judulForm) judulForm.textContent="Ubah Data Program";
   setTimeout(()=>{ isi("pjJudul",c.judul); isi("pjSlug",c.slug); isi("pjAjakan",c.ajakan_singkat);
     if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); const blok=document.getElementById("pjBlokOrangLain"); if(blok) blok.style.display="grid"; }
-    isi("pjNamaPenerima",c.nama_penerima); isi("pjWilayah",c.wilayah_tampil);
+    isi("pjNamaPenerima",c.nama_penerima); isi("pjNikPenerima",c.nik_penerima); isi("pjKkPenerima",c.nomor_kk_penerima); isi("pjAlamatPenerima",c.alamat_penerima); isi("pjHubungan",c.hubungan_penggalang); isi("pjWilayah",c.wilayah_tampil);
     (c.rincian||[]).forEach(pos=>{
       document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
         const judul=wadah.querySelector("b");
@@ -1791,7 +1791,7 @@ async function kirimPengajuanDalam(){
     if(!confirm("Apakah perubahan data ini sudah benar?")) return;
     const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
     if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
-    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,foto:isi.gambar||undefined,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
+    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,nik_penerima:isi.nik_penerima||null,nomor_kk_penerima:isi.nomor_kk_penerima||null,alamat_penerima:isi.alamat_penerima||null,hubungan_penggalang:isi.hubungan_penggalang||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,foto:isi.gambar||undefined,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
     if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal diterbitkan: "+(errU.message||"kesalahan sistem")+"."); return; }
     keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
     pesan.scrollIntoView({behavior:"smooth",block:"center"});
