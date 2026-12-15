@@ -27,6 +27,7 @@ async function muatPengaturan(){
   isi("sTerimaKasihJudul",m.terima_kasih_judul); isi("sTerimaKasihIsi",m.terima_kasih_isi);
   isi("sKegiatanBergerak",m.kegiatan_relawan_bergerak); isi("sKabarBergerak",m.kabar_relawan_bergerak);
   isi("sBatasUnggulan",m.unggulan_batas);
+  await muatPilihanProgramSapaManual(m.program_sapa_manual||"");
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
@@ -433,4 +434,39 @@ async function simpanTerimaKasih(){
     pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Ucapan terima kasih tersimpan.",!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
+}
+
+let pilihanProgramSapaManual=[];
+let campaignProgramSapaManual=[];
+async function muatPilihanProgramSapaManual(nilai){
+  pilihanProgramSapaManual=String(nilai||"").split(",").map(x=>x.trim()).filter(Boolean);
+  const {data}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("penggalang","SAPA Sesama").eq("status","aktif").order("id");
+  campaignProgramSapaManual=data||[];
+  gambarPilihanProgramSapaManual();
+}
+function gambarPilihanProgramSapaManual(){
+  const wadah=document.getElementById("daftarProgramSapaManual"); if(!wadah) return;
+  const cari=(document.getElementById("cariProgramSapaManual")?.value||"").toLowerCase();
+  const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const daftar=campaignProgramSapaManual.filter(c=>!cari||(c.judul+" "+(c.slug||"")).toLowerCase().includes(cari));
+  wadah.innerHTML=daftar.length?daftar.map(c=>'<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #eef3f6;font-weight:400"><input type="checkbox" class="pilihan-program-sapa-manual" value="'+aman(c.slug||c.id)+'" '+(pilihanProgramSapaManual.includes(String(c.slug||c.id))?"checked":"")+' onchange="ubahPilihanProgramSapaManual(this)" style="margin-top:3px"><span><b>'+aman(c.judul)+'</b><br><small style="color:#5a7182">/'+aman(c.slug||c.id)+'</small></span></label>').join(""):"Tidak ada campaign yang cocok.";
+  const jumlah=document.getElementById("jumlahProgramSapaManual");
+  if(jumlah) jumlah.textContent=pilihanProgramSapaManual.length?pilihanProgramSapaManual.length+" campaign dipilih manual.":"Belum ada pilihan manual: beranda memakai otomatis semua campaign SAPA Sesama.";
+}
+function ubahPilihanProgramSapaManual(el){
+  if(el.checked && !pilihanProgramSapaManual.includes(el.value)) pilihanProgramSapaManual.push(el.value);
+  if(!el.checked) pilihanProgramSapaManual=pilihanProgramSapaManual.filter(x=>x!==el.value);
+  gambarPilihanProgramSapaManual();
+}
+async function simpanProgramSapaManual(){
+  if(!confirm("Apakah perubahan data ini sudah benar?")) return;
+  const nilai=pilihanProgramSapaManual.join(",");
+  const {error}=await sb.from("settings").upsert([{kunci:"program_sapa_manual",nilai}]);
+  pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(nilai?"Pilihan manual Program SAPA Sesama tersimpan ("+pilihanProgramSapaManual.length+" campaign).":"Pilihan manual kosong, beranda memakai otomatis semua campaign SAPA Sesama."),!error);
+  muatPengaturan();
+}
+async function kosongkanProgramSapaManual(){
+  pilihanProgramSapaManual=[];
+  gambarPilihanProgramSapaManual();
+  await simpanProgramSapaManual();
 }

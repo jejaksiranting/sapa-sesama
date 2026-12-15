@@ -192,6 +192,10 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
     }
     try{ pasangVideo(setMap); }catch(e){}
+    if(setMap.program_sapa_manual!==undefined){
+      window.programSapaManual=String(setMap.program_sapa_manual||"").split(",").map(x=>x.trim()).filter(Boolean);
+      if(typeof renderSlider==="function") renderSlider();
+    }
     if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
       window.batasUnggulan=Number(setMap.unggulan_batas)||0;
       if(typeof renderSlider==="function") renderSlider();

@@ -2169,7 +2169,8 @@ function kirimDonasi(){
 
 
 function renderProgram(){
-  document.getElementById("gridProgram").innerHTML = PROGRAM.map(p=>`
+  const gridProgram=document.getElementById("gridProgram"); if(!gridProgram) return;
+  gridProgram.innerHTML = PROGRAM.map(p=>`
     <div class="kotak"><h4>${p[0]}</h4><p>${p[1]}</p></div>`).join("");
 }
 
@@ -2271,7 +2272,9 @@ function renderSlider(){
   else { seksiD.classList.remove("sembunyi"); karoselD=buatKarosel("daruratJalur","sliderTitik",darurat); }
   const gridM=document.getElementById("gridMendesak");
   if(gridM) gridM.innerHTML=darurat.map(kartuHTML).join("")||'<p style="color:var(--abu)">Belum ada program mendesak saat ini.</p>';
-  const programSapa=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
+  const manualSapa=Array.isArray(window.programSapaManual)?window.programSapaManual:[];
+  const semuaSapa=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
+  const programSapa=manualSapa.length?manualSapa.map(k=>semuaSapa.find(c=>c.slug===k||String(c.id)===String(k))).filter(Boolean):semuaSapa;
   const seksiS=document.getElementById("seksi-program-sapa");
   if(!programSapa.length){ seksiS.classList.add("sembunyi"); }
   else { seksiS.classList.remove("sembunyi"); karoselS=buatKarosel("programSapaJalur","programSapaTitik",programSapa); }
