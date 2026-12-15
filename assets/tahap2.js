@@ -32,7 +32,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }catch(e){}
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
       sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),
-      sb.from("banners").select("*").eq("aktif",true).order("urutan"),
+      sb.from("banners").select("*,campaigns(foto)").eq("aktif",true).order("urutan"),
       sb.from("reports").select("*").order("id",{ascending:false}),
       sb.from("settings").select("*").then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
       sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300),
@@ -222,7 +222,7 @@ function pasangBannerDB(daftar){
   daftar.forEach((b,i)=>{
     const d = document.createElement("div");
     d.className = "banner-slide" + (i===0 ? " aktif" : "");
-    d.style.backgroundImage = `url('${b.foto}')`;
+    d.style.backgroundImage = `url('${b.campaigns?.foto||b.foto}')`;
     if (b.campaign_id) d.onclick = ()=>bukaCampaign(b.campaign_id);
     wadah.insertBefore(d, titik);
     const t = document.createElement("button");
