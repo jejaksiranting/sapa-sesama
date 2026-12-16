@@ -141,13 +141,15 @@ let riwayatHalaman=[];
 let modeDaftarKhusus=null; /* {jenis:"sapa"} untuk Lihat Semua Program SAPA */
 let bukaDaftarKhususSesaat=false;
 let urutanRiwayatBrowser=0;
-const RUTE_DIKENAL=new Set(["","daftar","akun","tentang-kami","relawan","daftar-galang-dana","semua-galang-dana","semua-campaign","donasi","laporan","program-mendesak","program-unggulan","program-jangka-panjang","kontak","syarat","privasi","faq","index.html"]);
+const RUTE_DIKENAL=new Set(["","daftar","akun","tentang-kami","relawan","daftar-galang-dana","semua-galang-dana","semua-campaign","donasi","laporan","program-mendesak","program-unggulan","program-jangka-panjang","gerbang-pelosok","rumah-singgah-sapa","layanan-ambulans-sapa","santunan-sapa","kontak","syarat","privasi","faq","index.html"]);
 const JUDUL_TAB_BAKU="SAPA Sesama \u2014 Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya";
 function alamatHalaman(nama){
   if(["detail","rincian","penggalang"].includes(nama))
     return campaignAktif?"/"+(campaignAktif.slug||campaignAktif.id):"/";
   if(nama==="donasi")
     return campaignAktif?"/"+(campaignAktif.slug||campaignAktif.id)+"?donasi=1":"/";
+  if(nama==="program")
+    return programAktif?"/"+programAktif:"/tentang-kami";
   if(nama in ALAMAT_HALAMAN){
     const alamat=ALAMAT_HALAMAN[nama];
     return alamat?"/"+alamat:"/";
@@ -204,6 +206,7 @@ window.addEventListener("popstate",e=>{
     "relawan":"relawan","program-mendesak":"mendesak","program-unggulan":"unggulan",
     "program-jangka-panjang":"panjang"};
   if(jalur==="daftar"){ tampilHalaman("ajukan",true); tampilDaftar(); return; }
+  if(PROGRAM_SAPA[jalur]){ bukaProgram(jalur,true); return; }
   if(["kontak","syarat","privasi","faq"].includes(jalur)){ bukaInfo(jalur,true); return; }
   if(jalur in peta){ tampilHalaman(peta[jalur],true); if(peta[jalur]==="ajukan") segarkanAkun(); return; }
   let kunci=jalur; try{ kunci=decodeURIComponent(jalur); }catch(err){}
@@ -229,6 +232,7 @@ function selesaikanRuteAwal(hanyaCampaign){
     if(h==="daftar"){ bukaDaftar(true); return; }
     if(h.includes("ajukan")||h==="akun"){ bukaAjukan(true); return; }
     if(h==="tentang-kami"){ tampilHalaman("tentang",true); return; }
+    if(PROGRAM_SAPA[h]){ bukaProgram(h,true); return; }
     if(h==="relawan"){ tampilHalaman("relawan",true); return; }
     if(h==="daftar-galang-dana"){ tampilHalaman("galang",true); return; }
     if(h==="semua-galang-dana"||h==="semua-campaign"||h==="donasi"){ tampilHalaman("daftar",true); return; }
@@ -286,6 +290,123 @@ async function periksaSlugTakDikenal(kunci){
     pengumuman.classList.remove("sembunyi");
   }
 }
+
+/* ===== Program Kemanusiaan SAPA =====
+   Halaman program khusus di bawah Tentang Kami. Isi ringkas (garis
+   besar), dokumentasi memakai foto Kegiatan Relawan yang sama dengan
+   halaman Relawan, donasi terhubung ke galang dana terkait yang sudah
+   berjalan. Struktur/menu utama tidak berubah. */
+let programAktif=null;
+let timerProgram=null;
+const FOTO_PROGRAM=n=>"https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-"+String(n).padStart(2,"0")+".jpg";
+const PROGRAM_SAPA={
+"gerbang-pelosok":{
+  judul:"#GERBANGPELOSOK",
+  sub:"Bantu Warga Pelosok Melanjutkan Perjalanan Pengobatannya",
+  logo:"/assets/logo-relawan-sapa.svg",logoAlt:"Logo Volunteer SAPA Foundation",
+  foto:[2,3,4,6],
+  isi:`<p>#SahabatSAPA, bagi sebagian warga dhuafa di pelosok, berobat bukan hanya soal sampai ke rumah sakit. Ada perjalanan puluhan bahkan ratusan kilometer, rujukan berjenjang dari rumah sakit daerah hingga rumah sakit rujukan nasional, kendaraan dan pendamping, serta kebutuhan hidup selama jauh dari rumah. Memiliki BPJS pun bukan berarti seluruh kebutuhan perjalanan pengobatan itu terpenuhi.</p>
+  <p>Di titik inilah relawan SAPA hadir melalui <b>Gerakan Bantu Warga Pelosok #GERBANGPELOSOK</b>: mengiringi warga yang membutuhkan agar perjalanan menuju, menjalani, dan melanjutkan pengobatan tidak berhenti hanya karena mereka tidak mampu melanjutkannya seorang diri. Sebagian sudah kami dampingi sejak sebelum Yayasan SAPA berdiri formal, dan pendampingan itu berlanjut sampai hari ini.</p>`,
+  kisah:[
+    ["wahyu","8 Tahun Perjuangan Wahyu","Didampingi relawan sejak sekitar 2018, dari rumah sakit daerah hingga RSUP Dr. Hasan Sadikin Bandung, melewati beberapa operasi hingga amputasi pada 2025. Ibunya yang sepuh berjualan sapu lidi dan bakul keliling."],
+    ["givar","Givar dan Kelainan Matanya","Mengalami masalah mata sejak lahir, dirujuk dari Tasikmalaya ke RS Cicendo Bandung. Satu matanya harus diangkat dan kini memakai mata prostetik yang perlu diganti seiring pertumbuhannya."],
+    ["putri","Putri Berobat Sejak Lahir","Ditinggal ayah sejak lahir dan diperjuangkan ibunya seorang diri. Jarak ke rumah sakit daerah saja sekitar 170 km, dan pengobatannya membutuhkan pendampingan berkelanjutan."]
+  ],
+  bantuan:["Pendampingan perjalanan dan proses pengobatan, dari daerah hingga rujukan nasional","Dukungan transportasi menuju fasilitas kesehatan atau rumah sakit rujukan","Penempatan di Rumah Singgah SAPA selama pengobatan","Alat bantu kesehatan dan kebutuhan pendukung sesuai hasil asesmen relawan","Dukungan nutrisi atau kebutuhan khusus sesuai rekomendasi tenaga kesehatan","Menghubungkan pasien dan keluarga dengan relawan, donatur, fasilitas, atau mitra yang dapat membantu"],
+  penutup:`<p>Wahyu, Givar, dan Putri hanyalah sebagian dari warga yang sedang berjuang. Donasi melalui program ini tidak hanya untuk satu orang, melainkan untuk warga rentan yang sedang dalam pendampingan kami, disalurkan sesuai kebutuhan, urgensi, dan ketersediaan dana, lalu dilaporkan terbuka.</p>
+  <p><b>Karena mereka tidak meminta untuk dikasihani. Mereka hanya membutuhkan dukungan agar perjalanan mereka tidak berhenti di tengah jalan.</b></p>`,
+  donasiSlug:"antar-jemput-pasien",donasiLabel:"Donasi Sekarang",
+  waTeks:"Halo Admin SAPA, saya ingin bertanya tentang program #GERBANGPELOSOK.",
+  terkait:[["antar-jemput-pasien","Antar Jemput Pasien"],["biaya-pengobatan","Biaya Pengobatan untuk Sesama"],["rumah-singgah-pasien","Rumah Singgah Pasien"]]
+},
+"rumah-singgah-sapa":{
+  judul:"Rumah Singgah SAPA",
+  sub:"Berteduh, Berjuang, Sehat Bersama",
+  logo:"/assets/logo-rumah-singgah.svg",logoAlt:"Logo Rumah Singgah SAPA",
+  foto:[7,8,9,10],
+  isi:`<p>Pasien dari pelosok yang dirujuk ke rumah sakit kota sering harus menunggu jadwal pemeriksaan atau tindakan berhari-hari, jauh dari rumah dan tanpa tempat menginap yang terjangkau. Keluarga pun ikut mendampingi dengan biaya yang tidak sedikit.</p>
+  <p><b>Rumah Singgah SAPA</b> menjadi tempat berteduh sementara bagi pasien dan keluarganya selama menjalani pengobatan, agar mereka bisa beristirahat dengan layak, tetap dekat dengan rumah sakit, dan tidak putus di tengah jalan hanya karena tidak punya tempat tinggal sementara.</p>`,
+  bantuan:["Tempat tinggal sementara bagi pasien dan keluarga pendamping","Dapur dan kebutuhan makan selama singgah","Pendampingan relawan selama proses pengobatan","Informasi dan bantuan administrasi rujukan","Koneksi ke program #GERBANGPELOSOK dan Layanan Ambulans SAPA bila dibutuhkan"],
+  penutup:`<p>Donasi untuk Rumah Singgah SAPA membantu biaya sewa, operasional, dan kebutuhan harian pasien yang singgah. Penyalurannya dilaporkan terbuka di SAPA Sesama.</p>`,
+  donasiSlug:"rumah-singgah-pasien",donasiLabel:"Donasi Sekarang",
+  waTeks:"Halo Admin SAPA, saya ingin bertanya tentang Rumah Singgah SAPA.",
+  terkait:[["rumah-singgah-pasien","Rumah Singgah Pasien"],["antar-jemput-pasien","Antar Jemput Pasien"]]
+},
+"layanan-ambulans-sapa":{
+  judul:"Layanan Ambulans SAPA",
+  sub:"Siaga 24 Jam untuk Sesama",
+  logo:"/assets/logo-ambulans-tamu.svg",logoAlt:"Logo Tasikmalaya Ambulance Medical Utama",
+  foto:[11,12,13,14],
+  isi:`<p>Dalam keadaan darurat, kecepatan sampai ke rumah sakit bisa menentukan segalanya. <b>Layanan Ambulans SAPA</b> bersama Tasikmalaya Ambulance Medical Utama siaga 24 jam untuk mengantar pasien dari rumah atau kampung menuju fasilitas kesehatan dan rumah sakit rujukan.</p>
+  <p>Layanan ini <b>gratis bagi yang tidak mampu</b>. Bagi yang mampu, kontribusi sukarela sangat membantu agar bahan bakar, perawatan, dan kesiagaan ambulans tetap berjalan untuk warga berikutnya yang membutuhkan.</p>`,
+  bantuan:["Antar jemput pasien darurat menuju fasilitas kesehatan","Pengantaran pasien rujukan antar rumah sakit","Pendampingan relawan selama perjalanan","Prioritas bagi warga dhuafa dan pelosok yang tidak mampu"],
+  penutup:`<p>Butuh ambulans sekarang? Hubungi Admin SAPA melalui WhatsApp. Ingin ikut menjaga layanan ini tetap siaga? Titipkan donasi melalui galang dana terkait di bawah ini.</p>`,
+  donasiSlug:"ambulans",donasiLabel:"Donasi Sekarang",
+  waTeks:"Halo Admin SAPA, saya membutuhkan Layanan Ambulans SAPA.",
+  waLabel:"Panggil Ambulans via WhatsApp",
+  terkait:[["ambulans","Ambulans Siaga untuk Sesama"],["perawatan-ambulans","Perawatan Ambulans"],["antar-jemput-pasien","Antar Jemput Pasien"]]
+},
+"santunan-sapa":{
+  judul:"Santunan SAPA",
+  sub:"Berbagi untuk Yatim, Lansia, dan Keluarga Rentan",
+  logo:"",logoAlt:"",
+  foto:[5,15,16,17],
+  isi:`<p>Di sekitar kita ada anak yatim yang kehilangan sandaran, lansia yang hidup sendiri di usia senja, dan keluarga rentan yang berjuang memenuhi kebutuhan sehari-hari. <b>Santunan SAPA</b> menyalurkan bantuan langsung kepada mereka melalui relawan, dari pintu ke pintu.</p>
+  <p>Setiap santunan disesuaikan dengan kebutuhan penerima, baik berupa uang santunan, paket sembako, maupun kebutuhan khusus lainnya, dan penyalurannya dilaporkan terbuka agar donatur tahu ke mana kebaikannya sampai.</p>`,
+  bantuan:["Santunan anak yatim dan yatim piatu","Paket sembako dan santunan lansia dhuafa","Bantuan kebutuhan mendesak keluarga rentan","Penyaluran langsung oleh relawan dengan dokumentasi dan laporan terbuka"],
+  penutup:`<p>Satu santunan dari kita bisa menjadi alasan mereka tersenyum hari ini. Bila berkenan, titipkan donasi terbaikmu melalui galang dana terkait di bawah ini.</p>`,
+  donasiSlug:"santunan-yatim",donasiLabel:"Donasi Sekarang",
+  waTeks:"Halo Admin SAPA, saya ingin bertanya tentang Santunan SAPA.",
+  terkait:[["santunan-yatim","Santunan Yatim Piatu"],["sembakolansia","Paket Sembako untuk Lansia Dhuafa"],["santunan-lebaran","Santunan Lebaran"]]
+}};
+function bukaCampaignSlug(slug){
+  const c=CAMPAIGNS.find(x=>x.slug===slug);
+  if(c){ bukaCampaign(c.id); return; }
+  history.pushState(null,"","/"+slug);
+  selesaikanRuteAwal(true);
+}
+function bukaProgram(slug,lewatKembali){
+  const p=PROGRAM_SAPA[slug];
+  if(!p){ tampilHalaman("tentang",lewatKembali); return; }
+  programAktif=slug;
+  const wadah=document.getElementById("programIsi");
+  if(!wadah) return;
+  const slides=p.foto.map((n,i)=>`<img class="relawan-slide${i===0?" aktif":""}" loading="lazy" decoding="async" src="${FOTO_PROGRAM(n)}" alt="Dokumentasi ${escHTML(p.judul)}">`).join("");
+  const kisah=p.kisah?`<h3 style="margin:24px 0 4px">Kisah yang Sedang Kami Iringi</h3><div class="program-kisah">${p.kisah.map(k=>`<button type="button" onclick="bukaCampaignSlug('${k[0]}')"><b>${escHTML(k[1])}</b><span>${escHTML(k[2])}</span><span class="program-tautan" style="display:block;margin-top:8px">Lihat Galang Dananya &rsaquo;</span></button>`).join("")}</div>`:"";
+  const galeri=`<h3 style="margin:24px 0 4px">Dokumentasi Kegiatan</h3><div class="program-galeri">${p.foto.map(n=>`<img loading="lazy" decoding="async" src="${FOTO_PROGRAM(n)}" alt="Dokumentasi kegiatan ${escHTML(p.judul)}">`).join("")}</div>`;
+  const terkait=`<h3 style="margin:24px 0 4px">Galang Dana Terkait</h3><div class="program-chip-baris" style="margin-top:10px">${p.terkait.map(t=>`<button class="program-chip" onclick="bukaCampaignSlug('${t[0]}')">${escHTML(t[1])}</button>`).join("")}<button class="program-chip" onclick="tampilHalaman('laporan')">Lihat Laporan Penyaluran</button></div>`;
+  wadah.innerHTML=`
+    <h2 class="judul-bagian">${escHTML(p.judul)}</h2>
+    <p class="subjudul">${escHTML(p.sub)}</p>
+    <div class="relawan-banner" id="programBanner" aria-label="Foto kegiatan ${escHTML(p.judul)}">${slides}</div>
+    <div class="kotak-putih" style="margin-top:22px;line-height:1.75;color:#3c4f5e">
+      ${p.logo?`<img class="program-logo" loading="lazy" decoding="async" src="${p.logo}" alt="${escHTML(p.logoAlt)}">`:""}
+      ${p.isi}
+      ${kisah}
+      <h3 style="margin:24px 0 8px">Bentuk Bantuan</h3>
+      <ul style="padding-left:20px;margin:0">${p.bantuan.map(b=>`<li>${escHTML(b)}</li>`).join("")}</ul>
+      <div style="margin-top:16px">${p.penutup}</div>
+      ${galeri}
+      ${terkait}
+      <div class="program-aksi">
+        <button type="button" class="tombol tombol-merah" style="padding:13px 28px;border-radius:99px" onclick="bukaCampaignSlug('${p.donasiSlug}')">${escHTML(p.donasiLabel)}</button>
+        <a class="tombol" style="padding:13px 28px;border-radius:99px;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700" href="https://wa.me/6281214444922?text=${encodeURIComponent(p.waTeks)}" target="_blank" rel="noopener">${escHTML(p.waLabel||"Hubungi Admin SAPA")}</a>
+      </div>
+    </div>`;
+  tampilHalaman("program",lewatKembali);
+  document.title=p.judul+" | SAPA Sesama";
+  if(timerProgram) clearInterval(timerProgram);
+  const banner=document.getElementById("programBanner");
+  if(banner&&p.foto.length>1){
+    let urut=0,jeda=false,awalX=null;
+    const gambar=[...banner.querySelectorAll(".relawan-slide")];
+    const tampil=i=>{ gambar[urut]?.classList.remove("aktif"); urut=(i+gambar.length)%gambar.length; gambar[urut]?.classList.add("aktif"); };
+    timerProgram=setInterval(()=>{ if(!jeda&&!document.hidden&&document.getElementById("hal-program").classList.contains("tampil")) tampil(urut+1); },3000);
+    banner.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
+    banner.addEventListener("pointerup",e=>{ if(awalX===null) return; const g=e.clientX-awalX; awalX=null; if(Math.abs(g)>40) tampil(urut+(g<0?1:-1)); setTimeout(()=>{jeda=false;},3000); });
+  }
+}
+
 function gulirKe(sel){
   const el=document.querySelector(sel); if(!el) return;
   if(el.style.display==="none") el.style.display="grid";
