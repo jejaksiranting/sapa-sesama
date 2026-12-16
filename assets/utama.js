@@ -6,7 +6,7 @@
    Kosongkan dulu tidak apa-apa; website tetap tampil penuh.
    ============================================================ */
 const TAUTAN_MIDTRANS = "https://app.midtrans.com/payment-links/donasi-sapa-sesama-xI0mBH8w";
-const NOMOR_WA_YAYASAN = "6282111202220";
+const NOMOR_WA_YAYASAN = "6281214444922";
 const DANA_TERSALURKAN = 0; // total dana yang sudah disalurkan yayasan (diperbarui manual lewat Juno)
 /* Client Key Midtrans (kunci publik, aman tampil di website) — dipakai pada Tahap 2 untuk pembayaran Snap per galang dana. */
 const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
@@ -2331,7 +2331,7 @@ async function kirimPengajuanDalam(){
         (sudah||[]).forEach(x=>{ if(x.campaign_id) unik.add(x.campaign_id); });
         (aktif||[]).forEach(x=>unik.add(x.id));
         if(unik.size>=kuota){
-          pesan.innerHTML="Kuota galang dana akun pribadimu sudah terpakai ("+kuota+"). Untuk menggalang lagi, hubungi Admin SAPA melalui WhatsApp <a href='https://wa.me/6282111202220' target='_blank' rel='noopener'>0821-1120-2220</a> untuk menambah kuota — statusmu akan dinaikkan menjadi relawan dan kami wadahi belajar menjadi relawan.";
+          pesan.innerHTML="Kuota galang dana akun pribadimu sudah terpakai ("+kuota+"). Untuk menggalang lagi, hubungi Admin SAPA melalui WhatsApp <a href='https://wa.me/6281214444922' target='_blank' rel='noopener'>0812-1444-4922</a> untuk menambah kuota — statusmu akan dinaikkan menjadi relawan dan kami wadahi belajar menjadi relawan.";
           pesan.style.display="block";
           return;
         }

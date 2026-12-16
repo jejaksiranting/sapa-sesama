@@ -17,7 +17,7 @@ faq:{judul:"Tanya Jawab",isi:`
 <h3>Bagaimana cara menggalang dana?</h3><p>Buat akun, lengkapi nama dan nomor WhatsApp aktif, lalu ajukan galang dana. NIK dan alamat lengkap wajib diisi saat pengajuan untuk verifikasi. Galang Dana terbit setelah disetujui Admin SAPA.</p>
 <h3>Bagaimana dana dicairkan?</h3><p>Bertahap dengan persetujuan admin, dan setiap tahap dilaporkan melalui Kabar Terbaru pada halaman galang dana.</p>`},
 kontak:{judul:"Kontak Kami",isi:`<p>Hubungi Admin SAPA untuk pertanyaan donasi, penggalangan dana, dan laporan.</p>
-<p><b>WhatsApp:</b> 0821-1120-2220<br><b>Email:</b> cs.sahabatamal@gmail.com</p>
+<p><b>WhatsApp:</b> 0812-1444-4922<br><b>Email:</b> cs.sahabatamal@gmail.com</p>
 <p>Yayasan Sahabat Amal Peduli Sesama Tasikmalaya, Kabupaten Tasikmalaya, Jawa Barat.</p>`}
 };
 let infoAktif=null;

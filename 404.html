@@ -122,6 +122,16 @@ nav.menu a:hover{color:var(--biru)}
 .banner-titik button{width:8px;height:8px;border-radius:50%;border:none;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
 .banner-titik button.aktif{background:#fff;width:20px;border-radius:5px}
 @media(max-width:640px){.banner{aspect-ratio:16/10;height:auto;min-height:0}}
+/* ===== Banner & dua kotak kegiatan Relawan ===== */
+.relawan-banner{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,100,.14);background:#0b5f86;aspect-ratio:16/9;touch-action:pan-y}
+.relawan-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.relawan-slide.aktif{opacity:1}
+.relawan-dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.relawan-kotak{position:relative;aspect-ratio:1/1;border:0;border-radius:18px;overflow:hidden;padding:0;background:#0b5f86;box-shadow:0 10px 30px rgba(0,60,100,.14);cursor:pointer;font-family:inherit;text-align:left;touch-action:pan-y}
+.relawan-kotak:focus-visible{outline:3px solid #f28c28;outline-offset:3px}
+.relawan-kotak-label{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:34px 16px 14px;color:#fff;font-size:17px;font-weight:800;line-height:1.3;background:linear-gradient(transparent,rgba(7,42,64,.88))}
+.relawan-kotak-label small{display:block;margin-top:3px;font-size:13px;font-weight:600;opacity:.92}
+@media(max-width:640px){.relawan-banner{aspect-ratio:16/10}.relawan-dua{gap:10px}.relawan-kotak{border-radius:14px}.relawan-kotak-label{padding:26px 10px 10px;font-size:14px}.relawan-kotak-label small{font-size:11.5px}}
 /* ===== Menu ikon pintasan ===== */
 .menu-ikon{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:12px;background:linear-gradient(180deg,#ffffff,#f3f9fa);border:1px solid #d9edf2;border-radius:18px;padding:12px 10px 2px;box-shadow:0 4px 16px rgba(7,42,64,.07)}
 .menu-ikon button{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;line-height:1.25;font-size:12.5px;font-weight:600;color:var(--teks);font-family:inherit;padding:4px 2px}
@@ -510,7 +520,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     <div class="kotak-putih" style="text-align:center;padding:26px 22px">
       <h3 class="judul-bagian" style="color:var(--biru-gelap)">Jadi Relawan SAPA Sesama</h3>
       <p style="color:#3c4f5e;max-width:640px;margin:8px auto 16px">Tidak harus menunggu mampu untuk membantu. Temani kunjungan, dampingi pengobatan, bantu penyaluran, atau sebarkan galang dana yang sedang berjalan. Setiap kepedulian, sekecil apa pun, dapat menghadirkan harapan bagi sesama.</p>
-      <a href="https://wa.me/6282111202220?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
+      <a href="https://wa.me/6281214444922?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
     </div>
     </div>
   </section>
@@ -528,7 +538,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
           <a id="sosialTiktok" href="https://www.tiktok.com/@yayasansapa" target="_blank" rel="noopener" aria-label="TikTok SAPA Sesama" title="TikTok Yayasan SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.9v3c-1.6 0-3-.5-4.1-1.3v6.6c0 3.4-2.4 5.8-5.7 5.8A5.6 5.6 0 0 1 5.3 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.5 2.5 1.6 0 2.7-1.1 2.7-2.9V3h3.1z"/></svg></a>
           <a id="sosialFacebook" href="https://www.facebook.com/sahabatamal" target="_blank" rel="noopener" aria-label="Facebook SAPA Sesama" title="Facebook Yayasan SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4.5h-3c-2.2 0-4 1.8-4 4V11H7v3.5h3V21h3.5v-6.5h3l.5-3.5h-3.5V8.7c0-.4.3-.7.5-.7z"/></svg></a>
           <a href="https://www.youtube.com/@jejaksirantingofficial" target="_blank" rel="noopener" aria-label="YouTube SAPA Sesama" title="YouTube Jejak Siranting Official"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a2.8 2.8 0 0 0-2-2C18.3 5.8 12 5.8 12 5.8s-6.3 0-8 .4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1.6 12 29 29 0 0 0 2 15.8a2.8 2.8 0 0 0 2 2c1.7.4 8 .4 8 .4s6.3 0 8-.4a2.8 2.8 0 0 0 2-2 29 29 0 0 0 .4-3.8 29 29 0 0 0-.4-3.8zM9.8 15.3V8.7L15.5 12l-5.7 3.3z"/></svg></a>
-          <a href="https://wa.me/6282111202220" target="_blank" rel="noopener" aria-label="WhatsApp Admin SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
+          <a href="https://wa.me/6281214444922" target="_blank" rel="noopener" aria-label="WhatsApp Admin SAPA"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
         </div>
       </div>
     </div>
@@ -566,8 +576,8 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     <div id="seksiKegiatanRelawanHalaman" style="margin-bottom:22px">
       <h3 class="judul-bagian">Kegiatan Relawan</h3>
       <p class="subjudul">Kunjungan, pendampingan, dan penyaluran bantuan relawan SAPA Sesama.</p>
-      <div id="kegiatanRelawanHalaman" style="position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,100,.14);background:#eaf6fb">
-        <img id="gambarKegiatanRelawanHalaman" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-01.jpg" alt="Kegiatan relawan SAPA Sesama" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;transition:opacity .6s ease;cursor:pointer">
+      <div id="kegiatanRelawanHalaman" class="relawan-banner" aria-label="Foto kegiatan relawan SAPA Sesama">
+        <img id="gambarKegiatanRelawanHalaman" class="relawan-slide aktif" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-01.jpg" alt="Kegiatan relawan SAPA Sesama">
       </div>
     </div>
     <div id="seksiKabarRelawan" class="sembunyi">
@@ -584,10 +594,20 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <p style="color:var(--biru-gelap);font-weight:700;text-align:center;margin:14px auto 0">Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama!</p>
       </div>
     </div>
+    <div class="relawan-dua" aria-label="Kegiatan relawan SAPA Sesama">
+      <button type="button" id="kotakKegiatanRelawanKiri" class="relawan-kotak" onclick="document.getElementById('seksiKegiatanRelawanHalaman').scrollIntoView({behavior:'smooth',block:'start'})">
+        <img class="relawan-slide aktif" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-01.jpg" alt="Kunjungan dan pendampingan relawan SAPA Sesama">
+        <span class="relawan-kotak-label">Kunjungan &amp; Pendampingan<small>Lihat kegiatan relawan &rsaquo;</small></span>
+      </button>
+      <button type="button" id="kotakKegiatanRelawanKanan" class="relawan-kotak" onclick="(document.getElementById('seksiKabarRelawan').classList.contains('sembunyi')?document.getElementById('seksiKegiatanRelawanHalaman'):document.getElementById('seksiKabarRelawan')).scrollIntoView({behavior:'smooth',block:'start'})">
+        <img class="relawan-slide aktif" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-01.jpg" alt="Penyaluran bantuan relawan SAPA Sesama">
+        <span class="relawan-kotak-label">Penyaluran Bantuan<small>Lihat kabar relawan &rsaquo;</small></span>
+      </button>
+    </div>
     <div class="kotak-putih" style="text-align:center;padding:26px 22px">
       <h3 class="judul-bagian" style="color:var(--biru-gelap)">Jadi Relawan SAPA Sesama</h3>
       <p style="color:#3c4f5e;max-width:640px;margin:8px auto 16px">Tidak harus menunggu mampu untuk membantu. Temani kunjungan, dampingi pengobatan, bantu penyaluran, atau sebarkan galang dana yang sedang berjalan. Setiap kepedulian, sekecil apa pun, dapat menghadirkan harapan bagi sesama.</p>
-      <a href="https://wa.me/6282111202220?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
+      <a href="https://wa.me/6281214444922?text=Halo%20Admin%20SAPA%2C%20saya%20ingin%20menjadi%20relawan%20SAPA%20Sesama.%0ANama%3A%20%0ADomisili%3A%20%0ABidang%20yang%20diminati%3A%20" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#0aa6bd,#1faa6b);color:#fff;font-weight:700;padding:13px 28px;border-radius:99px;text-decoration:none">Daftar Jadi Relawan</a>
     </div>
   </div>
 </main>
@@ -949,7 +969,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <label style="font-size:13px;font-weight:600" id="pjLabelTanggalLahir">Tanggal lahir</label>
       <input id="pjTanggalLahir" type="date" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Nomor telepon/WhatsApp aktif <span style="color:#c0392b">(wajib diisi)</span></label>
-      <input id="pjWa" placeholder="mis. 0821-1120-2220" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="pjWa" placeholder="mis. 0812-1444-4922" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Email</label>
       <input id="pjEmail" type="email" placeholder="Email aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
 
@@ -1221,7 +1241,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <div>
         <h4>Kontak Yayasan</h4>
         <p id="alamatYayasan">Jl. Kikisik No. 22, Kp. Cipanengah RT 001 RW 003, Desa Tawangbanteng, Kecamatan Sukaratu, Kabupaten Tasikmalaya, Jawa Barat 46415</p>
-        <p style="margin-top:14px"><b>Kontak Admin SAPA</b><br>WhatsApp: <a id="kontakWhatsapp" href="https://wa.me/6282111202220" target="_blank" rel="noopener" style="color:#fff;font-weight:600">0821-1120-2220</a><br>Email: <a id="kontakEmail" href="mailto:cs.sahabatamal@gmail.com" style="color:#fff;font-weight:600">cs.sahabatamal@gmail.com</a></p>
+        <p style="margin-top:14px"><b>Kontak Admin SAPA</b><br>WhatsApp: <a id="kontakWhatsapp" href="https://wa.me/6281214444922" target="_blank" rel="noopener" style="color:#fff;font-weight:600">0812-1444-4922</a><br>Email: <a id="kontakEmail" href="mailto:cs.sahabatamal@gmail.com" style="color:#fff;font-weight:600">cs.sahabatamal@gmail.com</a></p>
       </div>
       <div>
         <h4>Legalitas</h4>
@@ -1271,9 +1291,9 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=512"></script>
-<script src="/assets/info.js?v=512"></script>
-<script src="/assets/tahap2.js?v=512"></script>
+<script src="/assets/utama.js?v=514"></script>
+<script src="/assets/info.js?v=514"></script>
+<script src="/assets/tahap2.js?v=514"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
