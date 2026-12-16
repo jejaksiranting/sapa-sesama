@@ -16,7 +16,8 @@ function urlAman(u){
   if(/^https?:\/\//i.test(s)) return s;
   if(/^[a-z][a-z0-9+.-]*:/i.test(s)) return ""; // skema lain ditolak
   if(s.startsWith("//")) return ""; // protocol-relative ditolak
-  return s; // path relatif / assets/...
+  if(s.startsWith("assets/")) return "/"+s;
+  return s; // path relatif lain
 }
 function daftarUrlAman(daftar){ return (Array.isArray(daftar)?daftar:[]).map(urlAman).filter(Boolean); }
 function rincianAman(rincian){
@@ -79,7 +80,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         if(terbaik&&terbaik.data.length>6) return terbaik;
         for(const kolom of [KOLOM_CAMPAIGN,KOLOM_CAMPAIGN_INTI]){
           try{
-            const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select="+encodeURIComponent(kolom)+"&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
+            const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select="+encodeURIComponent(kolom)+"&status=in.(aktif,selesai)&order=id",{cache:"no-store",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
             if(resp.ok){
               const data=await resp.json();
               if(data&&data.length&&(!terbaik||data.length>terbaik.data.length)) terbaik={data,error:null};
@@ -117,7 +118,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     // Banner dari database dipasang lebih dulu agar tetap bergerak
     // walaupun bagian lain gagal.
     try{ if (bnr.data && bnr.data.length) pasangBannerDB(bnr.data); }catch(e){}
-    if (cmp.error || !cmp.data || !cmp.data.length) return; // pakai data bawaan
+    if (cmp.error || !cmp.data || !cmp.data.length) throw new Error("campaign publik kosong/gagal");
 
     const donaturPer = {};
     (don.data||[]).forEach(d=>{
@@ -323,7 +324,11 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
   } catch(e) {
     if(!window.__campaignPublikDimuat){
       window.__campaignPublikGagal=true;
+      try{ renderCampaign(); }catch(err){}
       try{ renderDaftar(); }catch(err){}
+      try{ renderSlider(); }catch(err){}
+      try{ renderLaporan(); }catch(err){}
+      try{ if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true); }catch(err){}
     }
   }
 })();
