@@ -578,7 +578,63 @@ function renderCerita(teks){
 }
 
 function pasangKegiatanRelawan(daftar,bergerak){
-  pasangFotoKegiatan("seksiKegiatanRelawanHalaman","kegiatanRelawanHalaman","gambarKegiatanRelawanHalaman",daftar,bergerak);
+  daftar=daftarUrlAman(daftar);
+  if(!daftar.length) return;
+  const seksi=document.getElementById("seksiKegiatanRelawanHalaman");
+  if(seksi) seksi.classList.remove("sembunyi");
+  pasangSlideRelawan(document.getElementById("kegiatanRelawanHalaman"),daftar,0,bergerak,"Kegiatan relawan SAPA Sesama");
+  const geserKanan=daftar.length>1?Math.ceil(daftar.length/2):0;
+  pasangSlideRelawan(document.getElementById("kotakKegiatanRelawanKiri"),daftar,0,bergerak,"Kunjungan dan pendampingan relawan SAPA Sesama");
+  pasangSlideRelawan(document.getElementById("kotakKegiatanRelawanKanan"),daftar,geserKanan,bergerak,"Penyaluran bantuan relawan SAPA Sesama");
+}
+/* Pergantian foto Relawan mengikuti banner utama: slide bertumpuk,
+   meredup perlahan 0,9 detik, berganti tiap 3 detik, dapat digeser,
+   dan berhenti sesaat ketika disentuh. */
+function pasangSlideRelawan(wadah,daftar,awal,bergerak,alt){
+  if(!wadah||!daftar.length) return;
+  const kunci=daftar.join("\n")+"|"+awal+"|"+(bergerak===false?"diam":"bergerak");
+  if(wadah.dataset.slideRelawan===kunci) return;
+  wadah.dataset.slideRelawan=kunci;
+  wadah.querySelectorAll(".relawan-slide").forEach(el=>el.remove());
+  const label=wadah.querySelector(".relawan-kotak-label");
+  const slides=daftar.map((src,i)=>{
+    const gambar=document.createElement("img");
+    gambar.className="relawan-slide"+(i===awal?" aktif":"");
+    gambar.src=src;
+    gambar.alt=alt;
+    gambar.decoding="async";
+    if(i!==awal) gambar.loading="lazy";
+    gambar.onerror=()=>gambar.remove();
+    wadah.insertBefore(gambar,label||null);
+    return gambar;
+  });
+  if(daftar.length<2) return;
+  let urut=awal,timer=null,jeda=false,awalX=null,terseret=false;
+  const tampil=i=>{
+    const hidup=slides.filter(el=>el.isConnected);
+    if(hidup.length<2) return;
+    slides[urut]?.classList.remove("aktif");
+    urut=(i+daftar.length)%daftar.length;
+    if(!slides[urut].isConnected) urut=daftar.indexOf(hidup[0].src);
+    slides[urut]?.classList.add("aktif");
+  };
+  const mulai=()=>{ if(bergerak!==false&&!timer) timer=setInterval(()=>{ if(!jeda&&!document.hidden) tampil(urut+1); },3000); };
+  const berhenti=()=>{ if(timer){ clearInterval(timer); timer=null; } };
+  wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; terseret=false; jeda=true; berhenti(); });
+  wadah.addEventListener("pointermove",e=>{ if(awalX!==null&&Math.abs(e.clientX-awalX)>10) terseret=true; });
+  const lepas=e=>{
+    if(awalX===null) return;
+    const geser=e.clientX-awalX; awalX=null;
+    if(Math.abs(geser)>40) tampil(urut+(geser<0?1:-1));
+    setTimeout(()=>{ jeda=false; mulai(); },3000);
+  };
+  wadah.addEventListener("pointerup",lepas);
+  wadah.addEventListener("pointercancel",()=>{ awalX=null; setTimeout(()=>{ jeda=false; mulai(); },3000); });
+  wadah.addEventListener("click",e=>{
+    if(terseret){ e.preventDefault(); e.stopPropagation(); terseret=false; return; }
+    if(wadah.id==="kegiatanRelawanHalaman"){ jeda=true; berhenti(); tampil(urut+1); setTimeout(()=>{ jeda=false; mulai(); },3000); }
+  },true);
+  mulai();
 }
 function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar,bergerak){
   const seksi=document.getElementById(idSeksi);
