@@ -82,6 +82,34 @@ function punyaPusat(){ return jobdeskSaya().includes("pusat"); }
    Pusat (kontrol penuh) selalu boleh. Ini pertahanan klien; aturan final
    tetap RLS di Supabase. */
 function bolehTulis(...jobdesk){ return jobdesk.some(j=>punyaJobdesk(j)); }
+/* Baca data admin lewat RPC SECURITY DEFINER yang memeriksa tingkat +
+   jobdesk di server. Cadangan tabel langsung HANYA bila RPC belum
+   terpasang (PGRST202); error izin tidak dialihkan ke cadangan. */
+function rpcAdminBelumTerpasang(error,nama){
+  if(!error) return false;
+  const pesan=String(error.message||"");
+  return error.code==="PGRST202"||error.code==="42883"||
+    (pesan.includes(nama)&&/schema cache|does not exist|not found|could not find/i.test(pesan));
+}
+async function bacaRpcAdmin(nama,args,cadangan){
+  const hasil=await sb.rpc(nama,args||{});
+  if(!hasil.error||!rpcAdminBelumTerpasang(hasil.error,nama)) return hasil;
+  return cadangan();
+}
+async function satuRpcAdmin(nama,args,cadangan){
+  const hasil=await bacaRpcAdmin(nama,args,cadangan);
+  if(hasil.error) return {data:null,error:hasil.error};
+  return {data:Array.isArray(hasil.data)?(hasil.data[0]||null):hasil.data,error:null};
+}
+async function daftarPeranRingkas(){
+  return bacaRpcAdmin("admin_peran_ringkas",{},()=>
+    sb.from("admin_peran").select("email,peran,jobdesk,jabatan,tingkat,nama,id_pekerja,foto_profil").order("tingkat"));
+}
+async function peranRingkasSatu(email){
+  const hasil=await daftarPeranRingkas();
+  if(hasil.error) return {data:null,error:hasil.error};
+  return {data:(hasil.data||[]).find(a=>String(a.email||"").toLowerCase()===String(email||"").toLowerCase())||null,error:null};
+}
 function wajibJobdesk(jobdesk,aksi){
   const daftar=Array.isArray(jobdesk)?jobdesk:[jobdesk];
   if(bolehTulis(...daftar)) return true;
@@ -110,7 +138,8 @@ function terapkanPeran(){
 }
 let daftarPeranCache=[];
 async function muatPeran(){
-  const {data,error}=await sb.from("admin_peran").select("*").order("tingkat");
+  const {data,error}=await bacaRpcAdmin("admin_peran_semua",{},()=>
+    sb.from("admin_peran").select("*").order("tingkat"));
   const el=document.getElementById("listPeran");
   if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
   daftarPeranCache=data||[];
@@ -138,22 +167,22 @@ async function muatPeran(){
     </div></div>`).join("")||"Belum ada akun admin.";
 }
 const TINGKAT_JABATAN={"Founder":0,"Ketua Umum":1,"Wakil Ketua":2,"Sekretaris":2,"Bendahara":2,"Pengawas":2,"Admin Campaign":3,"Admin Keuangan":3,"Admin Tampilan":3,"Staf":4};
-async function tingkatSaya(){ const {data:sesi}=await sb.auth.getSession(); if(!sesi.session) return 4; const {data,error}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle(); if(error||!data) return 4; return data.tingkat; }
+async function tingkatSaya(){ const {data:sesi}=await sb.auth.getSession(); if(!sesi.session) return 4; const {data,error}=await peranRingkasSatu(sesi.session.user.email); if(error||!data) return 4; return data.tingkat; }
 async function bolehUbah(email){
   const saya=await tingkatSaya();
   if(saya>2){ pesan("peranPesan","Hanya Founder sampai Pengawas yang bisa mengubah akun admin & peran.",false); muatPeran(); return false; }
-  const {data:lama,error}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  const {data:lama,error}=await peranRingkasSatu(email);
   if(error){ pesan("peranPesan","Gagal memeriksa data admin. Coba lagi.",false); muatPeran(); return false; }
   if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false); muatPeran(); return false; }
   return true;
 }
 async function ubahJabatan(email,jabatan){
   if(!(jabatan in TINGKAT_JABATAN)){ pesan("peranPesan","Jabatan tidak dikenal.",false); muatPeran(); return; }
-  const {data:lama0,error:errLama0}=await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle();
+  const {data:lama0,error:errLama0}=await peranRingkasSatu(email);
   if(errLama0){ pesan("peranPesan","Gagal memeriksa data admin. Coba lagi.",false); muatPeran(); return; }
   if(lama0 && lama0.tingkat===0 && jabatan!=="Founder"){
     const saya0=await tingkatSaya();
-    const {data:semua}=await sb.from("admin_peran").select("email").eq("tingkat",0);
+    const hasilSemua=await daftarPeranRingkas(); const semua=(hasilSemua.data||[]).filter(a=>a.tingkat===0);
     if(saya0!==0){ pesan("peranPesan","Ketua ke bawah tidak bisa menurunkan Founder.",false); muatPeran(); return; }
     if((semua||[]).length<3){ pesan("peranPesan","Founder baru bisa diturunkan Founder lain bila jumlah Founder minimal 3.",false); muatPeran(); return; }
   } else if(!await bolehUbah(email)) return;
@@ -168,14 +197,14 @@ async function ubahJobdesk(email,jobdesk,aktif){
   /* Cegah eskalasi: jobdesk Pusat hanya boleh diberikan admin yang sudah Pusat. */
   if(jobdesk==="pusat"&&aktif&&!punyaPusat()){ pesan("peranPesan","Tidak bisa memberi jobdesk Pusat (kontrol penuh). Hanya admin Pusat yang dapat mengangkat admin Pusat baru.",false); muatPeran(); return; }
   if(!await bolehUbah(email)) return;
-  const {data:lama,error:errLama}=await sb.from("admin_peran").select("peran,jobdesk").eq("email",email).maybeSingle();
+  const {data:lama,error:errLama}=await peranRingkasSatu(email);
   if(errLama||!lama){ pesan("peranPesan","Data admin tidak ditemukan. Muat ulang daftar peran.",false); muatPeran(); return; }
   let daftar=String((lama&&lama.jobdesk)||(lama&&lama.peran)||"").split(",").map(s=>s.trim()).filter(Boolean);
   if(aktif&&!daftar.includes(jobdesk)) daftar.push(jobdesk);
   if(!aktif) daftar=daftar.filter(j=>j!==jobdesk);
   if(!daftar.length){ pesan("peranPesan","Admin harus punya minimal satu jobdesk.",false); muatPeran(); return; }
   if(jobdesk==="pusat"&&!aktif){
-    const {data:semuaPusat,error:errPusat}=await sb.from("admin_peran").select("email,peran,jobdesk");
+    const {data:semuaPusat,error:errPusat}=await daftarPeranRingkas();
     if(errPusat){ pesan("peranPesan","Gagal memeriksa jumlah admin Pusat. Coba lagi.",false); muatPeran(); return; }
     const jumlahPusat=(semuaPusat||[]).filter(a=>String(a.jobdesk||a.peran||"").split(",").map(x=>x.trim()).includes("pusat")).length;
     if(jumlahPusat<=1){ pesan("peranPesan","Tidak bisa mencabut Pusat terakhir. Angkat admin Pusat lain dulu.",false); muatPeran(); return; }
@@ -238,7 +267,7 @@ async function simpanPeran(){
   const tingkat=TINGKAT_JABATAN[jabatan];
   const saya=await tingkatSaya();
   if(saya>2) return pesan("peranPesan","Hanya Founder sampai Pengawas yang bisa mengubah akun admin & peran.",false);
-  const {data:lama,error:errLama}=email?await sb.from("admin_peran").select("tingkat").eq("email",email).maybeSingle():{data:null,error:null};
+  const {data:lama,error:errLama}=email?await peranRingkasSatu(email):{data:null,error:null};
   if(errLama) return pesan("peranPesan","Gagal memeriksa data admin. Coba lagi.",false);
   if(lama && lama.tingkat<=saya) return pesan("peranPesan","Tidak bisa mengubah admin setingkat atau lebih tinggi dari jabatanmu.",false);
   if(tingkat<saya||(tingkat===saya&&saya!==0)) return pesan("peranPesan","Tidak bisa memberi jabatan setingkat atau lebih tinggi dari jabatanmu, kecuali Founder mengangkat Founder.",false);
@@ -259,17 +288,17 @@ async function simpanPeran(){
 async function hapusPeran(email){
   const saya=await tingkatSaya();
   if(saya>2){ pesan("peranPesan","Hanya Founder sampai Pengawas yang bisa menghapus akun admin.",false); return; }
-  const {data:lama,error:errLama}=await sb.from("admin_peran").select("tingkat,peran,jobdesk").eq("email",email).maybeSingle();
+  const {data:lama,error:errLama}=await peranRingkasSatu(email);
   if(errLama||!lama){ pesan("peranPesan","Data admin tidak ditemukan. Muat ulang daftar peran.",false); return; }
   if(String(lama.jobdesk||lama.peran||"").split(",").map(x=>x.trim()).includes("pusat")){
-    const {data:semuaPusat,error:errPusat}=await sb.from("admin_peran").select("peran,jobdesk");
+    const {data:semuaPusat,error:errPusat}=await daftarPeranRingkas();
     if(errPusat){ pesan("peranPesan","Gagal memeriksa jumlah admin Pusat. Coba lagi.",false); return; }
     if((semuaPusat||[]).filter(a=>String(a.jobdesk||a.peran||"").split(",").map(x=>x.trim()).includes("pusat")).length<=1){
       pesan("peranPesan","Tidak bisa menghapus admin Pusat terakhir. Angkat admin Pusat lain dulu.",false); return;
     }
   }
   if(lama && lama.tingkat===0){
-    const {data:semua}=await sb.from("admin_peran").select("email").eq("tingkat",0);
+    const hasilSemua=await daftarPeranRingkas(); const semua=(hasilSemua.data||[]).filter(a=>a.tingkat===0);
     if(saya!==0){ pesan("peranPesan","Ketua ke bawah tidak bisa menghapus Founder.",false); return; }
     if((semua||[]).length<3){ pesan("peranPesan","Founder baru bisa diturunkan/dihapus Founder lain bila jumlah Founder minimal 3.",false); return; }
   } else if(lama && lama.tingkat<=saya){ pesan("peranPesan","Tidak bisa menghapus admin setingkat atau lebih tinggi dari jabatanmu.",false); return; }
@@ -286,7 +315,7 @@ document.getElementById("btnKeluar").onclick = keluar;
 async function tampilPanel(){
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session){ return; }
-  const {data:peranData,error:errPeran}=await sb.from("admin_peran").select("peran,jabatan,tingkat,jobdesk,nama,id_pekerja,foto_profil").eq("email",sesi.session.user.email).maybeSingle();
+  const {data:peranData,error:errPeran}=await peranRingkasSatu(sesi.session.user.email);
   if(errPeran){ pesan("loginPesan","Gagal memeriksa hak admin. Periksa koneksi lalu coba masuk lagi.",false); return; }
   if(!peranData){
     await sb.auth.signOut();
@@ -313,7 +342,15 @@ async function tampilPanel(){
   sel.innerHTML = Object.entries(POHON_KATEGORI).map(([induk,subs])=>
     `<optgroup label="${induk}"><option value="${induk}">${induk} (umum)</option>` +
     subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
-  await muatCampaign(); await terbitkanKabarBerakhirOtomatis(); await muatBeranda(); await muatBanner(); await muatPengajuan(); await muatPencairan(); await muatDonasi(); await muatLaporan(); await muatPengaturan();
+  await muatCampaign();
+  if(bolehTulis("campaign","sapa","kabar")) await terbitkanKabarBerakhirOtomatis();
+  if(bolehTulis("campaign","keuangan")) await muatBeranda();
+  if(bolehTulis("tampilan")) await muatBanner();
+  if(bolehTulis("campaign","sapa")) await muatPengajuan();
+  if(bolehTulis("keuangan","campaign")) await muatPencairan();
+  if(bolehTulis("keuangan")&&typeof muatDonasi==="function") await muatDonasi();
+  if(bolehTulis("kabar","sapa")&&typeof muatLaporan==="function") await muatLaporan();
+  if(bolehTulis("tampilan")&&typeof muatPengaturan==="function") await muatPengaturan();
   muatDraftAdmin();
 }
 
@@ -331,12 +368,18 @@ async function selesaikanBerkasPribadi(akar){
   }
 }
 async function muatBeranda(){
-  const [pengajuan,pencairan,donasi]=await Promise.all([
-    sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
-    sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
-    sb.from("donations").select("id",{count:"exact",head:true}),
-  ]);
-  const errBeranda=[pengajuan,pencairan,donasi].find(r=>r.error);
+  const hasilRingkasan=await satuRpcAdmin("ringkasan_admin",{},async()=>{
+    const [a,b,c]=await Promise.all([
+      sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+      sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+      sb.from("donations").select("id",{count:"exact",head:true}),
+    ]);
+    const gagal=[a,b,c].find(r=>r.error);
+    return gagal?{data:null,error:gagal.error}:{data:[{pengajuan_menunggu:a.count||0,pencairan_menunggu:b.count||0,donasi_total:c.count||0}],error:null};
+  });
+  const ringkasan=hasilRingkasan.data||{};
+  const pengajuan={count:ringkasan.pengajuan_menunggu||0}, pencairan={count:ringkasan.pencairan_menunggu||0}, donasi={count:ringkasan.donasi_total||0};
+  const errBeranda=hasilRingkasan.error?hasilRingkasan:null;
   if(errBeranda) pesan("panelPesan","Sebagian ringkasan beranda gagal dimuat. Muat ulang halaman bila angkanya tidak sesuai.",false);
   const selesai=daftarCampaign.filter(c=>c.status==="selesai").length;
   const kartu=(angka,label,tab)=>`<button onclick="pindahTab('${tab}')" style="text-align:left;border:1px solid #d7e5ec;background:#f4fafc;border-radius:14px;padding:16px;cursor:pointer">
@@ -712,7 +755,10 @@ function teksKeCerita(teks){
 
 /* ---------- Campaign ---------- */
 async function muatCampaign(){
-  const { data, error } = await sb.from("campaigns").select("*").order("id", { ascending:false });
+  const lengkap=bolehTulis("campaign","sapa");
+  const { data, error } = lengkap
+    ? await bacaRpcAdmin("campaign_admin_lengkap",{},()=>sb.from("campaigns").select("*").order("id",{ascending:false}))
+    : await bacaRpcAdmin("campaign_admin_ringkas",{},()=>sb.from("campaigns").select("id,judul,slug,kategori,subkategori,penggalang,target,terkumpul,donatur,sisa_hari,tanggal_berakhir,prioritas,foto,galeri,cerita,ajakan_singkat,rincian,status,terverifikasi,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,jenis_pengaju,jenis_campaign,nama_penerima,wilayah_tampil,diagnosa,diagnosis").order("id",{ascending:false}));
   if (error) return pesan("panelPesan", "terjadi kesalahan", false);
   daftarCampaign = data || [];
   gambarKelola();
@@ -938,7 +984,6 @@ async function simpanCampaign(){
       terverifikasi: document.getElementById("cTerverifikasi").value === "optimasi", tingkat_verifikasi: document.getElementById("cTerverifikasi").value,
       iklan_terpakai: Number(document.getElementById("cIklanTerpakai").value||0),
       admin_bank_manual: Number(document.getElementById("cAdminBank").value||0),
-      dicairkan: Number(document.getElementById("cDicairkan").value||0),
       galeri: (daftarCampaign.find(x=>x.id==document.getElementById("cId").value)||{}).galeri||[],
       rincian: rincianDariEditor(),
       cerita: ceritaKeTeks(),
@@ -975,8 +1020,20 @@ async function simpanCampaign(){
       data.kunci_yayasan = Math.round(bersih*0.10);
       data.kunci_platform = Math.round(bersih*0.05);
     } else { data.kunci_yayasan = null; data.kunci_platform = null; }
-    const hasil = id ? await sb.from("campaigns").update(data).eq("id", id) : await sb.from("campaigns").insert(data);
+    const hasil = id ? await sb.from("campaigns").update(data).eq("id", id)
+      : await sb.from("campaigns").insert(data).select("id").single();
     if (hasil.error) throw new Error("terjadi kesalahan");
+    const idTersimpan = id ? Number(id) : (hasil.data&&hasil.data.id);
+    const dicairkanForm = Number(document.getElementById("cDicairkan").value||0);
+    if(idTersimpan && dicairkanForm !== Number((lamaC&&lamaC.dicairkan)||0)){
+      const rDicairkan = await sb.rpc("campaign_admin_dicairkan",{p_id:idTersimpan,p_nilai:dicairkanForm});
+      if(rDicairkan.error && !rpcAdminBelumTerpasang(rDicairkan.error,"campaign_admin_dicairkan"))
+        throw new Error("Campaign tersimpan, tetapi total dicairkan gagal diperbarui. Periksa kembali angka dicairkan.");
+      if(rDicairkan.error){
+        const {error:errDicairkan}=await sb.from("campaigns").update({dicairkan:dicairkanForm}).eq("id",idTersimpan);
+        if(errDicairkan) throw new Error("Campaign tersimpan, tetapi total dicairkan gagal diperbarui. Periksa kembali angka dicairkan.");
+      }
+    }
     let kabarGagal=false;
     if(id&&lamaC){
       if(data.tingkat_verifikasi==="optimasi"&&lamaC.tingkat_verifikasi!=="optimasi") kabarGagal=!(await kabarOtomatisSapa(Number(id),"optimasi"))||kabarGagal;
@@ -1031,7 +1088,8 @@ async function beriAksesCampaign(campaignId,akses){
   const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:","");
   if(isi===null) return;
   if(!isi.trim()){ alert("Keterangan perbaikan wajib ditulis agar penggalang dana tahu yang harus diperbaiki."); return; }
-  const {data:ada,error:errAda}=await sb.from("pengajuan").select("id").eq("campaign_id",campaignId).order("id",{ascending:false}).limit(1);
+  const {data:ada,error:errAda}=await bacaRpcAdmin("pengajuan_admin_per_campaign",{p_campaign_id:campaignId},()=>
+      sb.from("pengajuan").select("id").eq("campaign_id",campaignId).order("id",{ascending:false}).limit(1));
   if(errAda){ alert("Gagal memeriksa pengajuan campaign ini. Coba lagi."); return; }
   let error=null;
   if(ada&&ada.length){
@@ -1122,7 +1180,7 @@ async function muatKanalAdmin(){
   if(tombolAkun) tombolAkun.style.display=pimpinan?"":"none";
   await gambarKinerjaWebsite();
   try{
-    const {data:peran,error:errPeran}=await sb.from("admin_peran").select("email,nama,jabatan").order("tingkat");
+    const {data:peran,error:errPeran}=await daftarPeranRingkas();
     if(errPeran) console.warn("Daftar admin untuk instruksi gagal dimuat:",errPeran.message);
     const sel=document.getElementById("instruksiUntuk");
     if(sel&&peran&&peran.length&&!sel.dataset.orang){
@@ -1134,7 +1192,8 @@ async function muatKanalAdmin(){
       });
     }
   }catch(e){ console.warn("Daftar admin untuk instruksi gagal dimuat:",e.message); }
-  const {data,error}=await sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100);
+  const {data,error}=await bacaRpcAdmin("kanal_admin_semua",{},()=>
+    sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100));
   const el=document.getElementById("listKanalAdmin"), elI=document.getElementById("listInstruksi");
   if(error){ el.textContent="Belum bisa dimuat: "+"terjadi kesalahan"; elI.textContent=""; return; }
   const semua=data||[];
@@ -1193,16 +1252,25 @@ async function gambarKinerjaWebsite(){
   const el=document.getElementById("kinerjaWebsite"); if(!el) return;
   const awalHari=new Date(); awalHari.setHours(0,0,0,0);
   const awalBulan=new Date(awalHari.getFullYear(),awalHari.getMonth(),1);
-  const [pengajuan,pencairan,donasi]=await Promise.all([
-    sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
-    sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
-    sb.from("donations").select("jumlah,status,dibuat_pada").eq("status","sukses").gte("dibuat_pada",awalBulan.toISOString())
-  ]);
-  const errKinerja=[pengajuan,pencairan,donasi].find(r=>r.error);
+  const hasilKinerja=await satuRpcAdmin("ringkasan_admin",{},async()=>{
+    const [a,b,c]=await Promise.all([
+      sb.from("pengajuan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+      sb.from("pencairan").select("id",{count:"exact",head:true}).eq("status","menunggu"),
+      sb.from("donations").select("jumlah,status,dibuat_pada").eq("status","sukses").gte("dibuat_pada",awalBulan.toISOString())
+    ]);
+    const gagal=[a,b,c].find(r=>r.error);
+    if(gagal) return {data:null,error:gagal.error};
+    return {data:[{pengajuan_menunggu:a.count||0,pencairan_menunggu:b.count||0,
+      donasi_hari_ini:(c.data||[]).filter(d=>new Date(d.dibuat_pada)>=awalHari).reduce((x,d)=>x+(d.jumlah||0),0),
+      donasi_bulan_ini:(c.data||[]).reduce((x,d)=>x+(d.jumlah||0),0)}],error:null};
+  });
+  const ringkasanKinerja=hasilKinerja.data||{};
+  const pengajuan={count:ringkasanKinerja.pengajuan_menunggu||0}, pencairan={count:ringkasanKinerja.pencairan_menunggu||0};
+  const errKinerja=hasilKinerja.error?hasilKinerja:null;
   if(errKinerja) console.warn("Kinerja website sebagian gagal dimuat:",errKinerja.error.message);
   const aktif=daftarCampaign.filter(c=>c.status==="aktif").length;
-  const donasiBulan=(donasi.data||[]).reduce((x,d)=>x+(d.jumlah||0),0);
-  const donasiHari=(donasi.data||[]).filter(d=>new Date(d.dibuat_pada)>=awalHari).reduce((x,d)=>x+(d.jumlah||0),0);
+  const donasiBulan=ringkasanKinerja.donasi_bulan_ini||0;
+  const donasiHari=ringkasanKinerja.donasi_hari_ini||0;
   const kartu=(judul,nilai)=>`<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px"><div style="font-size:20px;font-weight:800;color:#0a5a84">${esc(nilai)}</div><div style="font-size:13px;color:#5a7182">${esc(judul)}</div></div>`;
   const segeraBerakhir=daftarCampaign.filter(c=>c.status==="aktif"&&c.tanggal_berakhir&&(new Date(c.tanggal_berakhir)-new Date())<7*86400000&&(new Date(c.tanggal_berakhir)-new Date())>=0).length;
   const peringatan=[];
@@ -1224,7 +1292,10 @@ async function putuskanKanalAdmin(id,status){
   if(!["disetujui","ditolak"].includes(status)) return;
   if(!mulaiAksi("kanal-"+id)){ alert("Keputusan ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:baris,error:errBaris}=await sb.from("kanal_admin").select("*").eq("id",id).single();
+    const {data:baris,error:errBaris}=await satuRpcAdmin("kanal_admin_satu",{p_id:id},async()=>{
+      const r=await sb.from("kanal_admin").select("*").eq("id",id).single();
+      return {data:r.data?[r.data]:null,error:r.error};
+    });
     if(errBaris||!baris){ alert("Permintaan tidak ditemukan. Muat ulang Kanal Admin."); return; }
     if(baris.status!=="menunggu"){ alert("Permintaan ini sudah diputuskan ("+baris.status+"). Muat ulang Kanal Admin."); await muatKanalAdmin(); return; }
     if(status==="disetujui"&&baris.campaign_id&&/hapus/i.test(baris.jenis||"")){
@@ -1420,7 +1491,10 @@ async function notifikasiDariCampaign(campaignId,judul,pesan){
   const c=daftarCampaign.find(x=>x.id===campaignId);
   let email=c?c.email_pengaju:null, whatsapp=c?c.telepon_penggalang:null, nama=c?c.penggalang:null;
   if(email&&!whatsapp){
-    const {data:profil,error:errProfil}=await sb.from("profil_penggalang").select("nama,whatsapp").eq("email",email).maybeSingle();
+    const {data:profil,error:errProfil}=await satuRpcAdmin("profil_kontak_admin",{p_email:email},async()=>{
+      const r=await sb.from("profil_penggalang").select("nama,whatsapp").eq("email",email).maybeSingle();
+      return {data:r.data?[r.data]:null,error:r.error};
+    });
     if(errProfil) console.warn("Profil penggalang untuk notifikasi gagal dimuat:",errProfil.message);
     if(profil){ whatsapp=profil.whatsapp; nama=nama||profil.nama; }
   }
@@ -1428,7 +1502,8 @@ async function notifikasiDariCampaign(campaignId,judul,pesan){
 }
 async function muatPengajuan(){
   const el=document.getElementById("listPengajuan");
-  const {data,error}=await sb.from("pengajuan").select("*").order("dibuat",{ascending:false});
+  const {data,error}=await bacaRpcAdmin("pengajuan_admin",{},()=>
+    sb.from("pengajuan").select("*").order("dibuat",{ascending:false}));
   if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   semuaPengajuan=data||[];
   gambarPengajuan();
@@ -1514,7 +1589,7 @@ async function reviewPengajuan(id,tingkat){
   if(!["terverifikasi","optimasi"].includes(tingkat)) return;
   if(!mulaiAksi("review-"+id)){ alert("Review ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:p,error:errP}=await sb.from("pengajuan").select("*").eq("id",id).single();
+    const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("*").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
     if(p.status!=="menunggu"){ alert("Pengajuan ini sudah diproses ("+p.status+"). Muat ulang Review Pengajuan."); await muatPengajuan(); return; }
     if(!confirm("Review selesai sebagai "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+"?\n\n"+(p.judul||""))) return;
@@ -1533,7 +1608,7 @@ async function reviewPengajuan(id,tingkat){
       if(tingkat==="optimasi"&&(!lama||lama.tingkat_verifikasi!=="optimasi")) kabarGagal=!(await kabarOtomatisSapa(p.campaign_id,"optimasi"));
       if(tingkat!=="optimasi"&&lama&&lama.tingkat_verifikasi==="optimasi") kabarGagal=!(await kabarOtomatisSapa(p.campaign_id,"iklanBerakhir"))||kabarGagal;
     } else {
-      const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,terkumpul:0,donatur:0,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
+      const {error}=await sb.from("campaigns").insert({judul:p.judul,kategori:p.kategori,penggalang:p.nama_pengaju,target:p.target,sisa_hari:90,prioritas:false,foto:p.foto||"",galeri:[],cerita:p.cerita,status:"aktif",email_pengaju:p.email,terverifikasi:tingkat==="optimasi",tingkat_verifikasi:tingkat,rincian:p.rincian||[],jenis_pengaju:p.jenis_pengaju,jenis_campaign:p.jenis_campaign,nama_penerima:p.nama_penerima,nik_penerima:p.nik_penerima,alamat_penerima:p.alamat_penerima,wilayah_tampil:p.wilayah_tampil,nama_penggalang:p.nama_pengaju,nik_penggalang:p.nik_penggalang,alamat_penggalang:p.alamat_penggalang,hubungan_penggalang:p.hubungan_penggalang,telepon_penggalang:p.whatsapp});
       if(error){ await batalkanKlaim(); alert("Gagal menerbitkan campaign. Review dibatalkan, coba lagi."); return; }
     }
     alert("Review selesai: campaign "+(tingkat==="optimasi"?"Terverifikasi & Dioptimasi":"Terverifikasi")+"."+(kabarGagal?" Kabar otomatisnya gagal diterbitkan; terbitkan manual lewat Formulir Kabar Terbaru.":""));
@@ -1549,7 +1624,7 @@ async function tolakPengajuan(id){
   if(alasan===null) return;
   if(!alasan.trim()){ alert("Alasan wajib ditulis agar penggalang dana tahu sebabnya."); return; }
   if(!confirm("Tarik campaign ini dari website?")) return;
-  const {data:p,error:errP}=await sb.from("pengajuan").select("campaign_id,judul,email,whatsapp,nama_pengaju").eq("id",id).single();
+  const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("campaign_id,judul,email,whatsapp,nama_pengaju").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
   if(p.campaign_id){
     const {error:errArsip}=await sb.from("campaigns").update({status:"arsip"}).eq("id",p.campaign_id);
@@ -1567,7 +1642,7 @@ async function tolakPengajuan(id){
 
 async function infoKekurangan(id){
   if(!wajibJobdesk(["campaign","sapa"],"mengirim info kekurangan")) return;
-  const {data:p,error:errP}=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single();
+  const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
   const isi=prompt("Tuliskan kekurangan yang harus dilengkapi pengaju. Catatan ini tampil di akun pengaju (Galang Dana Saya):",(p&&p.catatan_admin)||"");
   if(isi===null) return;
@@ -1582,7 +1657,7 @@ async function infoKekurangan(id){
 async function beriAksesPerbaikan(id,akses){
   if(!wajibJobdesk(["campaign","sapa"],"membuka akses perbaikan")) return;
   if(!["data","berkas","keduanya"].includes(akses)) return;
-  const {data:p,error:errP}=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single();
+  const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("catatan_admin,email,whatsapp,nama_pengaju,judul,campaign_id").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
   const isi=prompt("Tuliskan data/berkas yang salah dan harus diperbaiki penggalang dana:",(p&&p.catatan_admin)||"");
   if(isi===null) return;
@@ -1599,7 +1674,7 @@ async function tolakHapusPengajuan(id){
   if(!wajibJobdesk(["campaign","sapa"],"menolak pengajuan")) return;
   const alasan=prompt("Alasan penolakan (untuk arsip lembaga):","");
   if(alasan===null) return;
-  const {data:p,error:errP}=await sb.from("pengajuan").select("campaign_id,judul,email,whatsapp,nama_pengaju").eq("id",id).single();
+  const {data:p,error:errP}=await satuRpcAdmin("pengajuan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pengajuan").select("campaign_id,judul,email,whatsapp,nama_pengaju").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
   if(errP||!p){ alert("Pengajuan tidak ditemukan. Muat ulang Review Pengajuan."); return; }
   if((window.tingkatAdmin??4)>2){
     if(p.campaign_id){
@@ -1752,16 +1827,22 @@ async function catatPencairanManual(){
   if(!confirm("Catat pencairan ini sebagai SUDAH dicairkan?\n\nCampaign: "+c.judul+"\nNominal: "+rupiah(nominal)+(adminTransfer?"\nAdmin bank transfer: "+rupiah(adminTransfer):"")+"\nKeperluan: "+keperluan+"\n\nRealisasinya langsung terbit di halaman campaign.")) return;
   if(!mulaiAksi("catatPencairanManual")){ alert("Pencairan sedang dicatat. Tunggu sampai selesai."); return; }
   try{
-    const {data:baru,error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"admin.sapasesama@gmail.com",nominal,keperluan,pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer,status:"disetujui"}).select("id").single();
-    if(error||!baru){ alert("Pencairan gagal dicatat. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
-    const {error:errDicairkan}=await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
-    if(errDicairkan){
-      const {error:errBatal}=await sb.from("pencairan").delete().eq("id",baru.id);
-      alert(errBatal
-        ?"Pencairan tercatat tetapi total dicairkan campaign gagal diperbarui dan catatan gagal dibatalkan otomatis. Jangan catat ulang; periksa data campaign ini manual."
-        :"Total dicairkan campaign gagal diperbarui, catatan pencairan dibatalkan. Coba lagi.");
-      await muatCampaign(); await muatPencairan();
-      return;
+    const rRpc=await sb.rpc("catat_pencairan_manual",{p_campaign_id:campaignId,p_nominal:nominal,p_keperluan:keperluan,p_pos:pos,p_rincian_pos:rincianPos,p_tanggal_cair:tanggalCair,p_admin_bank_transfer:adminTransfer});
+    if(rRpc.error && !rpcAdminBelumTerpasang(rRpc.error,"catat_pencairan_manual")){
+      alert("Pencairan gagal dicatat di server. Status belum berubah; periksa kembali lalu coba lagi."); return;
+    }
+    if(rRpc.error){
+      const {data:baru,error}=await sb.from("pencairan").insert({campaign_id:campaignId,email:"admin.sapasesama@gmail.com",nominal,keperluan,pos,rincian_pos:rincianPos,tanggal_cair:tanggalCair,admin_bank_transfer:adminTransfer,status:"disetujui"}).select("id").single();
+      if(error||!baru){ alert("Pencairan gagal dicatat. Coba lagi, atau hubungi Founder bila masih gagal."); return; }
+      const {error:errDicairkan}=await sb.from("campaigns").update({dicairkan:(c.dicairkan||0)+nominal+adminTransfer}).eq("id",campaignId);
+      if(errDicairkan){
+        const {error:errBatal}=await sb.from("pencairan").delete().eq("id",baru.id);
+        alert(errBatal
+          ?"Pencairan tercatat tetapi total dicairkan campaign gagal diperbarui dan catatan gagal dibatalkan otomatis. Jangan catat ulang; periksa data campaign ini manual."
+          :"Total dicairkan campaign gagal diperbarui, catatan pencairan dibatalkan. Coba lagi.");
+        await muatCampaign(); await muatPencairan();
+        return;
+      }
     }
     const tglCair=(tanggalCair?new Date(tanggalCair+"T00:00:00"):new Date()).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
     const {error:errKabar}=await sb.from("reports").insert({judul:(window.kataKabar&&window.kataKabar.kabar_cair_judul)||"Bantuanmu Sudah Tersalurkan 😊",kategori:"Laporan Penyaluran",
@@ -1778,7 +1859,8 @@ async function catatPencairanManual(){
 let semuaPencairan=[];
 async function muatPencairan(){
   const el=document.getElementById("listPencairan"); if(!el) return;
-  const {data,error}=await sb.from("pencairan").select("*").order("id",{ascending:false});
+  const {data,error}=await bacaRpcAdmin("pencairan_admin",{},()=>
+    sb.from("pencairan").select("*").order("id",{ascending:false}));
   if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   semuaPencairan=data||[];
   gambarPencairan();
@@ -1786,7 +1868,8 @@ async function muatPencairan(){
 }
 async function muatKwitansi(){
   const el=document.getElementById("listKwitansi"); if(!el) return;
-  const {data,error}=await sb.from("kwitansi_pencairan").select("*").order("id",{ascending:false});
+  const {data,error}=await bacaRpcAdmin("kwitansi_admin",{},()=>
+    sb.from("kwitansi_pencairan").select("*").order("id",{ascending:false}));
   if(error){ el.innerHTML="Belum bisa dimuat: "+"terjadi kesalahan"; return; }
   if(!data||!data.length){ el.innerHTML="Belum ada laporan kwitansi."; return; }
   el.innerHTML=data.slice(0,30).map(k=>{ const c=daftarCampaign.find(x=>x.id===k.campaign_id);
@@ -1815,7 +1898,7 @@ async function setujuiKwitansi(id){
   if(!confirm("Setujui laporan kwitansi ini? Pastikan penggalang dana sudah memperbarui Kabar Terbaru galang dananya.")) return;
   if(!mulaiAksi("kwitansi-"+id)){ alert("Kwitansi ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:k,error:errK}=await sb.from("kwitansi_pencairan").select("campaign_id,email,pos,status").eq("id",id).single();
+    const {data:k,error:errK}=await satuRpcAdmin("kwitansi_admin_satu",{p_id:id},async()=>{ const r=await sb.from("kwitansi_pencairan").select("campaign_id,email,pos,status").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errK||!k){ alert("Kwitansi tidak ditemukan. Muat ulang daftar kwitansi."); return; }
     if(k.status!=="menunggu"){ alert("Kwitansi ini sudah diproses ("+k.status+"). Muat ulang daftar kwitansi."); await muatKwitansi(); return; }
     const {data,error}=await sb.from("kwitansi_pencairan").update({status:"disetujui",catatan_admin:null}).eq("id",id).eq("status","menunggu").select("id");
@@ -1835,7 +1918,7 @@ async function tolakKwitansi(id){
   if(!alasan.trim()){ alert("Alasan penolakan wajib ditulis."); return; }
   if(!mulaiAksi("kwitansi-"+id)){ alert("Kwitansi ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:k,error:errK}=await sb.from("kwitansi_pencairan").select("campaign_id,email,pos,status").eq("id",id).single();
+    const {data:k,error:errK}=await satuRpcAdmin("kwitansi_admin_satu",{p_id:id},async()=>{ const r=await sb.from("kwitansi_pencairan").select("campaign_id,email,pos,status").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errK||!k){ alert("Kwitansi tidak ditemukan. Muat ulang daftar kwitansi."); return; }
     if(k.status!=="menunggu"){ alert("Kwitansi ini sudah diproses ("+k.status+"). Muat ulang daftar kwitansi."); await muatKwitansi(); return; }
     const {data,error}=await sb.from("kwitansi_pencairan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id).eq("status","menunggu").select("id");
@@ -1941,10 +2024,17 @@ async function simpanEditPencairanDalam(id){
       "Dana yang tersedia sebenarnya tidak cukup untuk nominal yang diajukan. Sisa dana bersih saat ini "+rupiah(sisa)+", sehingga nominal pencairan disesuaikan menjadi "+rupiah(nominal)+".");
     if(catatan===null) return;
     if(catatan.trim()){
-      const {data:pj,error:errPj}=await sb.from("pengajuan").select("id,catatan_admin").eq("campaign_id",lama.campaign_id).maybeSingle();
+      const hasilPj=await bacaRpcAdmin("pengajuan_admin_per_campaign",{p_campaign_id:lama.campaign_id},()=>
+        sb.from("pengajuan").select("id,catatan_admin").eq("campaign_id",lama.campaign_id));
+      const pj=(hasilPj.data||[])[0]||null, errPj=hasilPj.error;
       if(errPj) console.warn("Catatan penyesuaian gagal dimuat:",errPj.message);
       else if(pj){
-        const {error:errCatatan}=await sb.from("pengajuan").update({catatan_admin:((pj.catatan_admin?pj.catatan_admin+"\n":"")+catatan.trim())}).eq("id",pj.id);
+        const rCatatan=await sb.rpc("pengajuan_catatan_admin",{p_campaign_id:lama.campaign_id,p_catatan:catatan.trim()});
+        let errCatatan=rCatatan.error;
+        if(errCatatan && rpcAdminBelumTerpasang(errCatatan,"pengajuan_catatan_admin")){
+          const r=await sb.from("pengajuan").update({catatan_admin:((pj.catatan_admin?pj.catatan_admin+"\n":"")+catatan.trim())}).eq("id",pj.id).select("id");
+          errCatatan=r.error||(!(r.data&&r.data.length)?new Error("catatan tidak tersimpan"):null);
+        }
         if(errCatatan) alert("Catatan penyesuaian untuk penggalang gagal disimpan. Sampaikan manual lewat notifikasi.");
       }
     }
@@ -1971,7 +2061,7 @@ async function setujuiPencairan(id){
   if(!wajibJobdesk(["keuangan"],"menyetujui pencairan")) return;
   if(!mulaiAksi("cair-"+id)){ alert("Pencairan ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:p,error:errP}=await sb.from("pencairan").select("*").eq("id",id).single();
+    const {data:p,error:errP}=await satuRpcAdmin("pencairan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pencairan").select("*").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errP||!p){ alert("Pengajuan pencairan tidak ditemukan. Muat ulang daftar pencairan."); return; }
     if(p.status!=="menunggu"){ alert("Pengajuan ini sudah diproses ("+p.status+"), tidak dicairkan lagi. Muat ulang daftar pencairan."); await muatPencairan(); return; }
     const c=daftarCampaign.find(x=>x.id===p.campaign_id);
@@ -2004,7 +2094,11 @@ async function setujuiPencairan(id){
       const {data:klaim,error:errKlaim}=await sb.from("pencairan").update({status:"disetujui",tanggal_cair:tanggalCair}).eq("id",id).eq("status","menunggu").select("id");
       if(errKlaim){ alert("Gagal menyetujui pencairan. Status belum berubah, coba lagi."); return; }
       if(!klaim||!klaim.length){ alert("Pengajuan ini baru saja diproses admin lain. Muat ulang daftar pencairan."); await muatPencairan(); return; }
-      const {data:cSegar,error:errSegar}=await sb.from("campaigns").select("dicairkan").eq("id",p.campaign_id).single();
+      const hasilSegar=await bacaRpcAdmin("campaign_admin_ringkas",{},async()=>{
+        const r=await sb.from("campaigns").select("id,dicairkan").eq("id",p.campaign_id).single();
+        return {data:r.data?[r.data]:null,error:r.error};
+      });
+      const cSegar=(hasilSegar.data||[]).find(x=>x.id===p.campaign_id)||null, errSegar=hasilSegar.error;
       const dicairkanBaru=((cSegar&&cSegar.dicairkan)||c.dicairkan||0)+totalCair;
       const {error:errDicairkan}=errSegar?{error:errSegar}:await sb.from("campaigns").update({dicairkan:dicairkanBaru}).eq("id",p.campaign_id);
       if(errDicairkan){
@@ -2037,13 +2131,19 @@ async function tolakPencairan(id){
   if(!alasan.trim()){ alert("Alasan penolakan wajib ditulis."); return; }
   if(!mulaiAksi("cair-"+id)){ alert("Pencairan ini sedang diproses. Tunggu sampai selesai."); return; }
   try{
-    const {data:p,error:errP}=await sb.from("pencairan").select("campaign_id,email,nominal,status").eq("id",id).single();
+    const {data:p,error:errP}=await satuRpcAdmin("pencairan_admin_satu",{p_id:id},async()=>{ const r=await sb.from("pencairan").select("campaign_id,email,nominal,status").eq("id",id).single(); return {data:r.data?[r.data]:null,error:r.error}; });
     if(errP||!p){ alert("Pengajuan pencairan tidak ditemukan. Muat ulang daftar pencairan."); return; }
     if(p.status!=="menunggu"){ alert("Pengajuan ini sudah diproses ("+p.status+"). Muat ulang daftar pencairan."); await muatPencairan(); return; }
     if(!confirm("Tolak pengajuan pencairan sebesar "+rupiah(p.nominal)+" ini?")) return;
-    const {data,error}=await sb.from("pencairan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id).eq("status","menunggu").select("id");
-    if(error){ alert("Gagal menolak pencairan. Coba lagi."); return; }
-    if(!data||!data.length){ alert("Pengajuan ini baru saja diproses admin lain. Muat ulang daftar pencairan."); await muatPencairan(); return; }
+    const rRpc=await sb.rpc("tolak_pencairan",{p_id:id,p_catatan_admin:alasan.trim()});
+    if(rRpc.error && !rpcAdminBelumTerpasang(rRpc.error,"tolak_pencairan")){
+      alert("Gagal menolak pencairan di server. Status belum berubah; periksa kembali lalu coba lagi."); return;
+    }
+    if(rRpc.error){
+      const {data,error}=await sb.from("pencairan").update({status:"ditolak",catatan_admin:alasan.trim()}).eq("id",id).eq("status","menunggu").select("id");
+      if(error){ alert("Gagal menolak pencairan. Coba lagi."); return; }
+      if(!data||!data.length){ alert("Pengajuan ini baru saja diproses admin lain. Muat ulang daftar pencairan."); await muatPencairan(); return; }
+    }
     await muatPencairan();
     const c=daftarCampaign.find(x=>x.id===p.campaign_id);
     await notifikasiDariCampaign(p.campaign_id,"Pengajuan Pencairan Ditolak — SAPA Sesama",

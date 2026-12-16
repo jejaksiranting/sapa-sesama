@@ -1,5 +1,6 @@
 async function muatDonasi(){
-  const { data, error } = await sb.from("donations").select("*, campaigns(judul,slug,nama_penerima,alamat_penerima,wilayah_tampil)").order("id", { ascending:false }).limit(1000);
+  const { data, error } = await bacaRpcAdmin("donasi_admin_lengkap",{},()=>
+    sb.from("donations").select("*, campaigns(judul,slug,nama_penerima,alamat_penerima,wilayah_tampil)").order("id",{ascending:false}).limit(1000));
   if (error){ const el=document.getElementById("listDonasi"); if(el) el.textContent="Daftar donasi belum bisa dimuat. Muat ulang halaman."; return; }
   DONASI_SEMUA = data || [];
   const sel = document.getElementById("saringDonasiCampaign");
@@ -173,7 +174,7 @@ function resetFormKabar(){
   document.getElementById("lIsi").contentEditable="true";
 }
 async function muatLaporan(){
-  const { data, error } = await sb.from("reports").select("*").order("id", { ascending:false });
+  const { data, error } = await sb.from("reports").select("id,judul,kategori,tanggal,foto,campaign_id,ringkasan").order("id",{ascending:false});
   if (error){ const el=document.getElementById("listLaporan"); if(el) el.textContent="Daftar kabar belum bisa dimuat. Muat ulang halaman."; return; }
   semuaKabar=data||[];
   if(!document.getElementById("lTanggal").value) document.getElementById("lTanggal").value=new Date().toISOString().slice(0,10);

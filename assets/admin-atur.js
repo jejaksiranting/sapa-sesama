@@ -23,7 +23,7 @@ async function muatPengaturan(){
   const unggulanKotor=daftarDinamisKotor(".tautan-gambar-unggulan","unggulan_segera_gambar");
   const mediaKotor=daftarDinamisKotor(".tautan-gambar-media","media_informasi_gambar");
   const kegiatanKotor=daftarDinamisKotor(".tautan-gambar-kegiatan","kegiatan_relawan_gambar");
-  const { data, error } = await sb.from("settings").select("*");
+  const { data, error } = await sb.from("settings").select("kunci,nilai");
   if(error){ pesan("panelPesan","Pengaturan belum bisa dimuat. Isian di layar tidak diubah; muat ulang halaman.",false); return; }
   const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
   _settingsSnapshot={...m};
@@ -68,7 +68,7 @@ async function muatPengaturan(){
 /* Kirim hanya kunci yang berubah dari snapshot; perbarui snapshot sesudahnya. */
 async function simpanSettingsBerubah(baris){
   if(!_settingsSnapshot){
-    const {data,error}=await sb.from("settings").select("*");
+    const {data,error}=await sb.from("settings").select("kunci,nilai");
     if(error) return {error,berubah:0};
     _settingsSnapshot={}; (data||[]).forEach(r=>_settingsSnapshot[r.kunci]=r.nilai);
   }
@@ -255,46 +255,76 @@ async function simpanPengaturan(){
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
 let semuaPengguna=[];
+/* Ubah/hapus profil lewat RPC agar filter email tidak memaksa hak SELECT
+   kolom email dibuka ke semua pengguna masuk pada Tahap 2. */
+async function ubahProfilAdmin(email,isi){
+  const hasil=await bacaRpcAdmin("profil_admin_ubah",{p_email:email,p_isi:isi},async()=>{
+    const r=await sb.from("profil_penggalang").update(isi).eq("email",email).select("email");
+    return {data:!!(r.data&&r.data.length),error:r.error};
+  });
+  return {data:hasil.data===true?[{email}]:[],error:hasil.error};
+}
+async function hapusProfilAdmin(email){
+  const hasil=await bacaRpcAdmin("profil_admin_hapus",{p_email:email},async()=>{
+    const r=await sb.from("profil_penggalang").delete().eq("email",email).select("email");
+    return {data:!!(r.data&&r.data.length),error:r.error};
+  });
+  return {data:hasil.data===true?[{email}]:[],error:hasil.error};
+}
 async function muatPengguna(){
-  const {data,error}=await sb.rpc("profil_semua_admin");
+  const {data,error}=await bacaRpcAdmin("profil_penggalang_admin",{},()=>sb.rpc("profil_semua_admin"));
   if(data) data.sort((a,b)=>new Date(b.dibuat||0)-new Date(a.dibuat||0));
   const el=document.getElementById("daftarPengguna");
   if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
-  const [rPengajuan,rCampaigns,rDonasi,rAdmins]=await Promise.all([
-    sb.from("pengajuan").select("email"),
-    sb.from("campaigns").select("email_pengaju"),
-    /* Status donasi berhasil di sistem ini "sukses" (Midtrans), bukan "berhasil". */
-    sb.from("donations").select("email").eq("status","sukses"),
-    sb.from("admin_peran").select("email,jabatan"),
-  ]);
-  const errSebagian=[rPengajuan,rCampaigns,rDonasi,rAdmins].find(r=>r.error);
-  if(errSebagian) console.warn("Sebagian data pengguna gagal dimuat:",errSebagian.error.message);
-  const penggalang=new Set([...(rPengajuan.data||[]).map(x=>x.email),...(rCampaigns.data||[]).map(x=>x.email_pengaju)].filter(Boolean));
-  const donatur=new Set((rDonasi.data||[]).map(x=>x.email).filter(Boolean));
-  const admins=rAdmins.data;
-  const petaAdmin=Object.fromEntries((admins||[]).map(a=>[a.email,a.jabatan]));
-  semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,pernahDonasi:donatur.has(u.email),pernahGalang:penggalang.has(u.email),status:penggalang.has(u.email)?"Penggalang Dana":(donatur.has(u.email)?"Donatur":"Calon Donatur")}));
+  const hasilRingkasan=await bacaRpcAdmin("ringkasan_pengguna_admin",{},async()=>{
+    const [rPengajuan,rCampaigns,rDonasi,rAdmins]=await Promise.all([
+      sb.from("pengajuan").select("email"),
+      sb.from("campaigns").select("email_pengaju"),
+      /* Status donasi berhasil di sistem ini "sukses" (Midtrans), bukan "berhasil". */
+      sb.from("donations").select("email").eq("status","sukses"),
+      sb.from("admin_peran").select("email,jabatan"),
+    ]);
+    const gagal=[rPengajuan,rCampaigns,rDonasi,rAdmins].find(r=>r.error);
+    if(gagal) return {data:null,error:gagal.error};
+    const peta=new Map();
+    const baris=email=>{ const kunci=String(email||"").toLowerCase(); if(!kunci) return null;
+      if(!peta.has(kunci)) peta.set(kunci,{email:kunci,pernah_galang:false,pernah_donasi:false,jabatan_admin:null});
+      return peta.get(kunci); };
+    [...(rPengajuan.data||[]).map(x=>x.email),...(rCampaigns.data||[]).map(x=>x.email_pengaju)]
+      .forEach(email=>{ const r=baris(email); if(r) r.pernah_galang=true; });
+    (rDonasi.data||[]).forEach(x=>{ const r=baris(x.email); if(r) r.pernah_donasi=true; });
+    (rAdmins.data||[]).forEach(a=>{ const r=baris(a.email); if(r) r.jabatan_admin=a.jabatan; });
+    return {data:[...peta.values()],error:null};
+  });
+  if(hasilRingkasan.error) console.warn("Sebagian data pengguna gagal dimuat:",hasilRingkasan.error.message);
+  const ringkasanPerEmail=new Map((hasilRingkasan.data||[]).map(r=>[String(r.email||"").toLowerCase(),r]));
+  const penggalang=new Set([...ringkasanPerEmail.values()].filter(r=>r.pernah_galang).map(r=>r.email));
+  const donatur=new Set([...ringkasanPerEmail.values()].filter(r=>r.pernah_donasi).map(r=>r.email));
+  const petaAdmin=Object.fromEntries([...ringkasanPerEmail.values()].filter(r=>r.jabatan_admin).map(r=>[r.email,r.jabatan_admin]));
+  semuaPengguna=(data||[]).filter(u=>!petaAdmin[String(u.email||"").toLowerCase()]).map(u=>{ const kunci=String(u.email||"").toLowerCase();
+    return {...u,pernahDonasi:donatur.has(kunci),pernahGalang:penggalang.has(kunci),status:penggalang.has(kunci)?"Penggalang Dana":(donatur.has(kunci)?"Donatur":"Calon Donatur")}; });
   saringPengguna("semua");
 }
 async function ubahJenisPengguna(email,jenis){
   if(!wajibJobdesk(["campaign"],"mengubah jenis pengguna")) return;
   if(!["pribadi","lembaga","komunitas","relawan individu"].includes(jenis)){ alert("Jenis pengguna tidak dikenal."); return; }
   const kuota=jenis==="pribadi"?1:999;
-  const {error}=await sb.from("profil_penggalang").update({jenis,kuota}).eq("email",email);
+  const {data:terubah,error}=await ubahProfilAdmin(email,{jenis,kuota});
+  if(!error&&!terubah.length) alert("Gagal. Muat ulang daftar pengguna lalu coba lagi.");
   if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
   muatPengguna();
 }
 async function kunciProfil(email,terkunci){
   if(!wajibJobdesk(["campaign"],terkunci?"mengunci profil pengguna":"membuka akses perbaikan profil")) return;
   if(!confirm((terkunci?"Kunci profil ":"Buka akses perbaikan profil ")+email+"?")) return;
-  const {data,error}=await sb.from("profil_penggalang").update({profil_terkunci:!!terkunci}).eq("email",email).select("email");
+  const {data,error}=await ubahProfilAdmin(email,{profil_terkunci:!!terkunci});
   if(error||!data||!data.length) alert("Gagal mengubah kunci profil. Muat ulang daftar pengguna lalu coba lagi.");
   await muatPengguna();
 }
 async function naikkanRelawan(email){
   if(!wajibJobdesk(["campaign"],"menaikkan pengguna menjadi relawan")) return;
   if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
-  const {data,error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email).select("email");
+  const {data,error}=await ubahProfilAdmin(email,{jenis:"relawan individu",kuota:999});
   if(error||!data||!data.length) alert("Gagal. Muat ulang daftar pengguna lalu coba lagi, atau hubungi Founder bila masih gagal.");
   await muatPengguna();
 }
@@ -303,7 +333,7 @@ async function bolehKelolaPengguna(){
   if(!bolehTulis("campaign")) return false;
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session) return false;
-  const {data,error}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle();
+  const {data,error}=await peranRingkasSatu(sesi.session.user.email);
   if(error) return false;
   return !!data && data.tingkat<=2;
 }
@@ -351,10 +381,12 @@ async function simpanPengguna(){
   const lembaga=jenis==="lembaga"||jenis==="komunitas";
   const isi={nama,nama_lembaga:lembaga?(ambil("epNamaLembaga")||null):null,nomor_sk:lembaga?(ambil("epNomorSk")||null):null,nama_penanggung_jawab:lembaga?nama:null,nama_tampil:lembaga?(ambil("epNamaLembaga")||null):(ambil("epNamaTampil")||null),whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,jenis,kuota:jenis==="pribadi"?1:999};
   if(emailBaru!==penggunaDiedit) isi.email=emailBaru;
-  let {error}=await sb.from("profil_penggalang").update(isi).eq("email",penggunaDiedit);
-  if(error){
+  let hasilUbah=await ubahProfilAdmin(penggunaDiedit,isi);
+  let error=hasilUbah.error||(!hasilUbah.data.length?new Error("profil tidak ditemukan"):null);
+  if(error&&!hasilUbah.error){
     const isi2={...isi}; delete isi2.alamat_lengkap;
-    ({error}=await sb.from("profil_penggalang").update(isi2).eq("email",penggunaDiedit));
+    hasilUbah=await ubahProfilAdmin(penggunaDiedit,isi2);
+    error=hasilUbah.error||(!hasilUbah.data.length?new Error("profil tidak ditemukan"):null);
   }
   if(error){ pesanEl.style.color="#9c1f1f"; pesanEl.textContent=error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data pengguna gagal disimpan. Coba lagi, atau periksa apakah email baru sudah dipakai pengguna lain."; return; }
   penggunaDiedit=null;
@@ -363,7 +395,8 @@ async function simpanPengguna(){
 async function hapusPengguna(email){
   if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat menghapus pengguna."); return; }
   if(!confirm("Hapus pengguna "+email+"? Data profilnya hilang dari Pengguna Terdaftar. Galang dana dan donasi yang sudah ada tidak ikut terhapus.")) return;
-  const {error}=await sb.from("profil_penggalang").delete().eq("email",email);
+  const {data:terhapus,error}=await hapusProfilAdmin(email);
+  if(!error&&!terhapus.length) alert("Pengguna gagal dihapus. Muat ulang daftar pengguna lalu coba lagi.");
   if(error){ alert("Pengguna gagal dihapus. Coba lagi."); return; }
   await muatPengguna();
 }

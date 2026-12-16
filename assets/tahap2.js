@@ -65,10 +65,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     /* Kolom publik eksplisit: JANGAN select("*") — tabel campaigns juga
        memuat data pribadi (email/NIK/KK/alamat penggalang & penerima,
        nomor BPJS, telepon) yang tidak boleh terkirim ke pengunjung. */
-    const KOLOM_CAMPAIGN="id,judul,kategori,subkategori,penggalang,target,terkumpul,sisa_hari,tanggal_berakhir,prioritas,foto,slug,galeri,cerita,rincian,terverifikasi,tingkat_verifikasi,status,dicairkan,iklan_terpakai,admin_bank_terpotong,kunci_yayasan,kunci_platform,jenis_pengaju,jenis_campaign,nama_penerima,diagnosis,diagnosa,ajakan_singkat,usia_penerima,wilayah_tampil,dibuat_pada";
+    const KOLOM_CAMPAIGN="id,judul,kategori,subkategori,penggalang,target,terkumpul,donatur,sisa_hari,tanggal_berakhir,prioritas,foto,slug,galeri,cerita,rincian,terverifikasi,tingkat_verifikasi,status,dicairkan,iklan_terpakai,admin_bank_terpotong,kunci_yayasan,kunci_platform,jenis_pengaju,jenis_campaign,nama_penerima,diagnosis,diagnosa,ajakan_singkat,usia_penerima,wilayah_tampil,dibuat_pada,pixel_meta,tag_google";
+    const KOLOM_CAMPAIGN_VIEW=KOLOM_CAMPAIGN+",nama_tampil_penggalang,foto_penggalang";
     const KOLOM_CAMPAIGN_INTI="id,judul,kategori,penggalang,target,terkumpul,sisa_hari,tanggal_berakhir,foto,slug,cerita,status";
     const ambilCampaign=async()=>{
-      const hasil=await batasWaktu(sb.from("campaigns").select(KOLOM_CAMPAIGN).in("status",["aktif","selesai"]).order("id"),8000);
+      const hasil=await batasWaktu(bacaViewPublik("campaign_publik",KOLOM_CAMPAIGN_VIEW,()=>
+        sb.from("campaigns").select(KOLOM_CAMPAIGN).in("status",["aktif","selesai"]).order("id")),8000);
       if(hasil.data&&hasil.data.length) return hasil;
       // Jalur cadangan REST; bila ada kolom tambahan yang belum ada di
       // database, turun ke kolom inti agar katalog tetap tampil.
@@ -83,8 +85,22 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       batasWaktu(sb.from("banners").select("campaign_id,foto,urutan,campaigns(foto)").eq("aktif",true).order("urutan")),
       batasWaktu(sb.from("reports").select("id,judul,kategori,tanggal,foto,campaign_id,ringkasan").order("id",{ascending:false})),
       batasWaktu(sb.from("settings").select("kunci,nilai")).then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
-      batasWaktu(sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300)),
-      batasWaktu(sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%")),
+      batasWaktu((async()=>{
+        const view=await sb.from("donasi_publik").select("id,campaign_id,nama_tampil,jumlah,pesan").order("id",{ascending:false}).limit(300);
+        if(!view.error) return view;
+        const pesan=String(view.error.message||"");
+        if(view.error.code==="42P01"||view.error.code==="PGRST205"||/donasi_publik.*(schema cache|does not exist|not found|could not find)/i.test(pesan))
+          return sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300);
+        return view;
+      })()),
+      batasWaktu((async()=>{
+        const view=await sb.from("profil_publik").select("jenis").ilike("jenis","%relawan%");
+        if(!view.error) return view;
+        const pesan=String(view.error.message||"");
+        if(view.error.code==="42P01"||view.error.code==="PGRST205"||/profil_publik.*(schema cache|does not exist|not found|could not find)/i.test(pesan))
+          return sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%");
+        return view;
+      })()),
     ]);
     // Banner dari database dipasang lebih dulu agar tetap bergerak
     // walaupun bagian lain gagal.
@@ -106,8 +122,9 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const profilPerNama={};
     if(namaPenggalang.length){
       try{
-        const {data:profilPenggalang}=await sb.from("profil_penggalang")
-          .select("nama_tampil,foto_profil").in("nama_tampil",namaPenggalang);
+        const hasilProfil=await bacaViewPublik("profil_publik","nama_tampil,foto_profil",()=>
+          sb.from("profil_penggalang").select("nama_tampil,foto_profil").in("nama_tampil",namaPenggalang));
+        const profilPenggalang=(hasilProfil.data||[]).filter(p=>namaPenggalang.includes(p.nama_tampil));
         (profilPenggalang||[]).forEach(p=>{ profilPerNama[p.nama_tampil]=p; });
       }catch(e){}
     }
@@ -125,8 +142,9 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
       foto: urlAman(c.foto), slug: teksAman(c.slug||"").replace(/['\s]+/g,"-"), galeri: daftarUrlAman(c.galeri), cerita: c.cerita || "",
       donatur: donaturPer[c.id] || [], rincian: rincianAman(c.rincian), emailPengaju: null,
-      namaTampilPenggalang: teksAman((profilPerNama[c.penggalang]||{}).nama_tampil || ""),
-      fotoPenggalang: urlAman((profilPerNama[c.penggalang]||{}).foto_profil || ""), terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: Number(c.dicairkan)||0, iklanTerpakai: Number(c.iklan_terpakai)||0, adminBankTerpotong: Number(c.admin_bank_terpotong)||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
+      namaTampilPenggalang: teksAman(c.nama_tampil_penggalang || (profilPerNama[c.penggalang]||{}).nama_tampil || ""),
+      fotoPenggalang: urlAman(c.foto_penggalang || (profilPerNama[c.penggalang]||{}).foto_profil || ""),
+      jumlahDonatur: Number(c.donatur)||0, pixelMeta: c.pixel_meta||"", tagGoogle: c.tag_google||"", terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: Number(c.dicairkan)||0, iklanTerpakai: Number(c.iklan_terpakai)||0, adminBankTerpotong: Number(c.admin_bank_terpotong)||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
       jenisPengaju: teksAman(c.jenis_pengaju||""), jenisCampaign: teksAman(c.jenis_campaign||""), namaPenerima: teksAman(c.nama_penerima||""), diagnosis: teksAman(c.diagnosis || c.diagnosa || ""), ajakanSingkat: teksAman(c.ajakan_singkat||""), subkategori: teksAman(c.subkategori||""), usiaPenerima: teksAman(c.usia_penerima||""), wilayahTampil: teksAman(c.wilayah_tampil||""), dibuatPada: c.dibuat_pada || "",
     });});
 
@@ -150,7 +168,9 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         const d = payload.new;
         const c = CAMPAIGNS.find(x=>x.id===Number(d.campaign_id));
         if (!c) return;
-        const { data: segar } = await sb.from("campaigns").select("terkumpul").eq("id", d.campaign_id).single();
+        const hasilSegar=await bacaViewPublik("campaign_publik","id,terkumpul",()=>
+          sb.from("campaigns").select("id,terkumpul").eq("id",d.campaign_id));
+        const segar=(hasilSegar.data||[]).find(x=>x.id===d.campaign_id);
         if (segar) c.terkumpul = Number(segar.terkumpul)||c.terkumpul;
         c.donatur = c.donatur || [];
         const donaturBaru=[teksAman(d.nama_tampil)||"Hamba Allah", Number(d.jumlah)||0, teksAman(d.pesan||""), d.id];
@@ -413,7 +433,9 @@ function pasangVideo(setMap){
 
 async function muatTahapPencairan(campaignId){
   const el=document.getElementById("rincianTahap"); if(!el) return;
-  const {data,error}=await klienPublik().from("pencairan").select("id,nominal,keperluan,pos,rincian_pos,tanggal_cair,dibuat,admin_bank_transfer").eq("campaign_id",campaignId).eq("status","disetujui").order("id");
+  const hasilPencairan=await bacaViewPublik("pencairan_publik","id,campaign_id,nominal,keperluan,pos,rincian_pos,tanggal_cair,dibuat,admin_bank_transfer",()=>
+    klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,tanggal_cair,dibuat,admin_bank_transfer").eq("campaign_id",campaignId).eq("status","disetujui").order("id"));
+  const data=(hasilPencairan.data||[]).filter(x=>x.campaign_id===campaignId), error=hasilPencairan.error;
   if(error||!data||!data.length){ el.innerHTML='<p style="color:var(--abu);font-size:13.5px;margin:8px 0 0">Belum ada realisasi pencairan. Setiap tahap pencairan akan tampil di sini.</p>'; return; }
   const c=campaignAktif;
   const bersih=Math.max(0,c.terkumpul-(c.iklanTerpakai||0)-(c.adminBankTerpotong||0));

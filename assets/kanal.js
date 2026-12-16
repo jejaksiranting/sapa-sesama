@@ -12,7 +12,10 @@ async function tampilPanel(){
   if(errSesi){ pesan("loginPesan","Gagal memeriksa sesi masuk. Muat ulang halaman.",false); return; }
   if(!sesi.session) return;
   const email=sesi.session.user.email;
-  const {data:peranData,error:errPeran}=await sb.from("admin_peran").select("*").eq("email",email).maybeSingle();
+  const {data:peranData,error:errPeran}=await satuRpcAdmin("admin_peran_saya",{},async()=>{
+    const r=await sb.from("admin_peran").select("*").eq("email",email).maybeSingle();
+    return {data:r.data?[r.data]:null,error:r.error};
+  });
   if(errPeran){ pesan("loginPesan","Gagal memeriksa hak admin. Periksa koneksi lalu coba lagi.",false); return; }
   if(!peranData){
     await sb.auth.signOut();
@@ -28,7 +31,8 @@ async function tampilPanel(){
   document.getElementById("btnSandi").classList.remove("sembunyi");
   document.getElementById("namaSaya").textContent=(peranData.nama||peranData.id_pekerja||email)+" · "+(peranData.jabatan||"");
   gambarAkunSaya();
-  const {data:campaigns,error:errCampaign}=await sb.from("campaigns").select("id,judul,slug,status,terkumpul,donatur,email_pengaju,penggalang");
+  const {data:campaigns,error:errCampaign}=await bacaRpcAdmin("campaign_admin_ringkas",{},()=>
+    sb.from("campaigns").select("id,judul,slug,status,terkumpul,donatur,penggalang,tanggal_berakhir"));
   if(errCampaign) pesan("akunPesan","Daftar campaign gagal dimuat, sebagian angka kinerja mungkin tidak sesuai. Muat ulang halaman.",false);
   daftarCampaign=campaigns||[];
   await muatKanalAdmin();
