@@ -62,16 +62,23 @@
 --     file ini akan memutus halaman publik, Galang Dana Saya, dan panel
 --     admin. Urutan yang benar:
 --       a. Jalankan file ini apa adanya (Tahap 1).
---       b. Pindah JavaScript: publik -> campaign_publik / donasi_publik /
---          pencairan_publik; pemilik -> RPC campaign_saya_lengkap(),
---          donasi_saya(), pencairan_saya(); admin -> RPC
---          campaign_admin_lengkap(), pengajuan_admin(), donasi_admin(),
---          pencairan_admin(), admin_peran_semua(); buat galang dana ->
---          RPC buat_campaign_dan_pengajuan(); setujui/tolak pencairan ->
---          RPC setujui_pencairan() / tolak_pencairan().
+--       b. JavaScript repo ini sudah dipindah: publik -> campaign_publik /
+--          donasi_publik / pencairan_publik / profil_publik; pemilik ->
+--          campaign_saya_lengkap(), pengajuan_saya(), pencairan_saya(),
+--          kwitansi_saya(), notifikasi_saya(), draft_saya(),
+--          donasi_saya_lengkap(), rutin_saya(), campaign_saya_ubah();
+--          admin -> campaign_admin_lengkap()/ringkas, pengajuan_admin(),
+--          donasi_admin_lengkap(), pencairan_admin(), kwitansi_admin(),
+--          profil_penggalang_admin(), admin_peran_ringkas/semua(),
+--          kanal_admin_semua(), ringkasan_admin(). Cadangan tabel langsung
+--          di JS hanya jalan bila RPC belum terpasang (PGRST202).
 --       c. Uji sebagai pengunjung belum masuk, penggalang, admin campaign,
 --          admin keuangan, admin tampilan, dan Founder.
---       d. Baru ubah terapkan_tahap2 := true dan jalankan ulang file ini.
+--       d. Baru ubah terapkan_tahap2 := true, jalankan
+--          set sapa.tahap2_konfirmasi = 'SUDAH_UJI_PERAN'; pada sesi yang
+--          sama, lalu jalankan ulang file ini. Tanpa konfirmasi itu
+--          Bagian 11 berhenti dengan exception (pengaman anti-aktivasi
+--          tidak sengaja).
 --     Selama Tahap 2 belum aktif, kolom sensitif pada baris campaign publik
 --     dan profil masih bisa terbaca oleh siapa pun yang tahu anon key bila
 --     policy lama memang mengizinkannya. Itu risiko sisa yang disadari,
@@ -214,7 +221,13 @@ begin
     ('notifikasi_penggalang','judul'),('notifikasi_penggalang','pesan'),
     ('notifikasi_penggalang','campaign_id'),('notifikasi_penggalang','slug'),
     ('notifikasi_penggalang','dibaca_pada'),
-    ('draft_galang','email'),('draft_galang','isi')
+    ('draft_galang','email'),('draft_galang','isi'),
+    ('kanal_admin','id'),('kanal_admin','jenis'),('kanal_admin','isi'),
+    ('kanal_admin','status'),('kanal_admin','dari_email'),
+    ('sedekah_rutin','id'),('sedekah_rutin','email'),
+    ('sedekah_rutin','campaign_id'),('sedekah_rutin','nominal'),
+    ('sedekah_rutin','jadwal'),('sedekah_rutin','aktif'),
+    ('sedekah_rutin','terakhir_dibayar')
   ) as wajib(tabel, kolom)
   where not exists (
     select 1 from information_schema.columns c
@@ -350,7 +363,9 @@ grant execute on function public.sapa_admin_berhak(text[], integer) to anon, aut
 -- (tahap2.js). TIDAK termasuk: email_pengaju, nik_penerima,
 -- nomor_kk_penerima, alamat_penerima (alamat lengkap), bpjs_nomor,
 -- nik_penggalang, alamat_penggalang, telepon_penggalang/penerima,
--- pixel_meta, tag_google, berkas_admin, dokumen, admin_bank_manual.
+-- berkas_admin, dokumen, admin_bank_manual. pixel_meta/tag_google memang
+-- disertakan: keduanya ID iklan publik yang harus dimuat browser pengunjung
+-- untuk event campaign, bukan rahasia.
 -- Nama/foto tampil penggalang diambil lewat join profil supaya JavaScript
 -- tidak perlu lagi membaca email_pengaju untuk mencari profil.
 -- View dibuat dinamis: hanya kolom yang benar-benar ada yang disertakan.
@@ -374,7 +389,8 @@ begin
     'rincian','status','terverifikasi','tingkat_verifikasi','dicairkan',
     'iklan_terpakai','admin_bank_terpotong','kunci_yayasan','kunci_platform',
     'jenis_pengaju','jenis_campaign','nama_penerima','wilayah_tampil',
-    'diagnosa','diagnosis','usia_penerima','hubungan_penggalang'
+    'diagnosa','diagnosis','usia_penerima','hubungan_penggalang',
+    'pixel_meta','tag_google'
   ]) with ordinality as putih(kolom, urut)
   where exists (select 1 from information_schema.columns c
                 where c.table_schema='public' and c.table_name='campaigns'
@@ -591,6 +607,592 @@ grant execute on function public.admin_peran_semua() to authenticated;
 
 
 -- ----------------------------------------------------------------------------
+-- BAGIAN 4B — RPC pelengkap hasil pemindahan JavaScript admin/pemilik.
+-- Semua fungsi SECURITY DEFINER dengan search_path tetap; hak eksekusi
+-- hanya authenticated dan pemeriksaan peran/pemilik di dalam fungsi.
+-- JavaScript hanya memakai cadangan tabel langsung bila RPC ini belum
+-- terpasang (PGRST202), bukan bila server menolak karena peran.
+-- ----------------------------------------------------------------------------
+create or replace function public.pengajuan_saya()
+returns setof public.pengajuan
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select p.* from public.pengajuan p
+  where public.sapa_email_saya() is not null
+    and lower(p.email) = public.sapa_email_saya()
+  order by p.id desc;
+$$;
+
+create or replace function public.kwitansi_saya()
+returns setof public.kwitansi_pencairan
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select k.* from public.kwitansi_pencairan k
+  where public.sapa_email_saya() is not null
+    and lower(k.email) = public.sapa_email_saya()
+  order by k.id desc;
+$$;
+
+create or replace function public.notifikasi_saya()
+returns setof public.notifikasi_penggalang
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select n.* from public.notifikasi_penggalang n
+  where public.sapa_email_saya() is not null
+    and lower(n.email) = public.sapa_email_saya()
+  order by n.id desc
+  limit 50;
+$$;
+
+create or replace function public.draft_saya()
+returns setof public.draft_galang
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select d.* from public.draft_galang d
+  where public.sapa_email_saya() is not null
+    and lower(d.email) = public.sapa_email_saya();
+$$;
+
+create or replace function public.draft_hapus_saya()
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_jumlah integer;
+begin
+  if public.sapa_email_saya() is null then
+    raise exception 'Masuk akun dulu untuk menghapus draft.';
+  end if;
+  delete from public.draft_galang
+   where lower(email) = public.sapa_email_saya();
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+-- Bentuk JSON meniru embed PostgREST campaigns(judul,slug) yang dipakai UI.
+create or replace function public.donasi_saya_lengkap()
+returns setof jsonb
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select to_jsonb(d) || jsonb_build_object(
+           'campaigns',
+           case when c.id is null then null
+                else jsonb_build_object('judul', c.judul, 'slug', c.slug) end)
+  from public.donations d
+  left join public.campaigns c on c.id = d.campaign_id
+  where public.sapa_email_saya() is not null
+    and lower(d.email) = public.sapa_email_saya()
+  order by d.id desc
+  limit 100;
+$$;
+
+create or replace function public.rutin_saya()
+returns setof jsonb
+language sql stable security definer
+set search_path = public, auth
+as $$
+  select to_jsonb(r) || jsonb_build_object(
+           'campaigns',
+           case when c.id is null then null
+                else jsonb_build_object('judul', c.judul, 'slug', c.slug) end)
+  from public.sedekah_rutin r
+  left join public.campaigns c on c.id = r.campaign_id
+  where public.sapa_email_saya() is not null
+    and lower(r.email) = public.sapa_email_saya()
+  order by r.id desc;
+$$;
+
+-- Ubah campaign pemilik tanpa membuka hak SELECT email_pengaju.
+-- Kolom ditulis hanya dari daftar putih; angka dana, kepemilikan, status
+-- verifikasi, dan id tidak dapat diubah lewat RPC ini. Status hanya boleh
+-- menjadi arsip (kompensasi pembuatan gagal), bukan aktif/selesai.
+create or replace function public.campaign_saya_ubah(p_id bigint, p_isi jsonb)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare
+  v_kolom text;
+  v_jumlah integer;
+  v_putih text[] := array[
+    'judul','kategori','subkategori','target','sisa_hari',
+    'tanggal_berakhir','foto','galeri','cerita','ajakan_singkat',
+    'rincian','slug','jenis_pengaju','jenis_campaign','nama_penerima',
+    'nik_penerima','nomor_kk_penerima','alamat_penerima','wilayah_tampil',
+    'diagnosa','diagnosis','usia_penerima','hubungan_penggalang',
+    'nama_penggalang','nik_penggalang','alamat_penggalang',
+    'telepon_penggalang','bpjs_status','bpjs_kelas','bpjs_nomor',
+    'bpjs_iuran','pixel_meta','tag_google','status'];
+begin
+  if public.sapa_email_saya() is null then
+    raise exception 'Masuk akun dulu untuk mengubah galang dana.';
+  end if;
+  if p_isi is null or jsonb_typeof(p_isi) <> 'object' then
+    raise exception 'Isi perubahan campaign tidak sah.';
+  end if;
+  if p_isi ? 'status' and coalesce(p_isi ->> 'status', '') <> 'arsip' then
+    raise exception 'Status campaign tidak dapat diubah lewat jalur pemilik ini.';
+  end if;
+  select string_agg(format('%I = x.%I', k, k), ', ')
+    into v_kolom
+  from unnest(v_putih) as k
+  where p_isi ? k
+    and exists (select 1 from information_schema.columns c
+                where c.table_schema = 'public'
+                  and c.table_name = 'campaigns'
+                  and c.column_name = k);
+  if v_kolom is null then
+    raise exception 'Tidak ada kolom campaign yang boleh diubah.';
+  end if;
+  execute format(
+    'update public.campaigns c set %s '
+    || 'from jsonb_populate_record(null::public.campaigns, $1) x '
+    || 'where c.id = $2 and lower(c.email_pengaju) = public.sapa_email_saya()',
+    v_kolom)
+  using p_isi, p_id;
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+create or replace function public.campaign_saya_hapus(p_id bigint)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_jumlah integer;
+begin
+  if public.sapa_email_saya() is null then
+    raise exception 'Masuk akun dulu untuk menghapus galang dana.';
+  end if;
+  if exists (select 1 from public.donations
+             where campaign_id = p_id and status = 'sukses') then
+    raise exception 'Galang dana yang sudah menerima donasi tidak dapat dihapus pemilik.';
+  end if;
+  delete from public.campaigns
+   where id = p_id
+     and lower(email_pengaju) = public.sapa_email_saya();
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+-- Ringkasan campaign untuk admin non-campaign (keuangan/kabar/tampilan/
+-- kanal): semua kolom operasional kecuali identitas/kontak/berkas.
+create or replace function public.campaign_admin_ringkas()
+returns setof jsonb
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_adalah_admin() then
+    raise exception 'Hanya admin SAPA Sesama yang boleh membaca ringkasan campaign.';
+  end if;
+  return query
+    select to_jsonb(c)
+           - 'email_pengaju' - 'nik_penerima' - 'nomor_kk_penerima'
+           - 'alamat_penerima' - 'telepon_penerima' - 'bpjs_nomor'
+           - 'nik_penggalang' - 'alamat_penggalang' - 'telepon_penggalang'
+           - 'berkas_admin' - 'dokumen' - 'pixel_meta' - 'tag_google'
+    from public.campaigns c
+    order by c.id desc;
+end $$;
+
+create or replace function public.pengajuan_admin_satu(p_id bigint)
+returns setof public.pengajuan
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['campaign','sapa'], 4) then
+    raise exception 'Hanya admin campaign/program SAPA/pusat yang boleh membaca pengajuan.';
+  end if;
+  return query select p.* from public.pengajuan p where p.id = p_id;
+end $$;
+
+create or replace function public.pengajuan_admin_per_campaign(p_campaign_id bigint)
+returns setof public.pengajuan
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['campaign','sapa','keuangan'], 4) then
+    raise exception 'Hanya admin campaign/program SAPA/keuangan/pusat yang boleh membaca pengajuan per campaign.';
+  end if;
+  return query
+    select p.* from public.pengajuan p
+    where p.campaign_id = p_campaign_id
+    order by p.id desc;
+end $$;
+
+create or replace function public.pencairan_admin_satu(p_id bigint)
+returns setof public.pencairan
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['keuangan','campaign'], 4) then
+    raise exception 'Hanya admin keuangan/campaign/pusat yang boleh membaca pencairan.';
+  end if;
+  return query select p.* from public.pencairan p where p.id = p_id;
+end $$;
+
+create or replace function public.kwitansi_admin()
+returns setof public.kwitansi_pencairan
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['keuangan','campaign'], 4) then
+    raise exception 'Hanya admin keuangan/campaign/pusat yang boleh membaca kwitansi.';
+  end if;
+  return query select k.* from public.kwitansi_pencairan k order by k.id desc;
+end $$;
+
+create or replace function public.kwitansi_admin_satu(p_id bigint)
+returns setof public.kwitansi_pencairan
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['keuangan','campaign'], 4) then
+    raise exception 'Hanya admin keuangan/campaign/pusat yang boleh membaca kwitansi.';
+  end if;
+  return query select k.* from public.kwitansi_pencairan k where k.id = p_id;
+end $$;
+
+-- Donasi admin + ringkasan campaign untuk tabel/CSV/cetak keuangan.
+create or replace function public.donasi_admin_lengkap()
+returns setof jsonb
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['keuangan'], 4) then
+    raise exception 'Hanya admin keuangan/pusat yang boleh membaca data lengkap donasi.';
+  end if;
+  return query
+    select to_jsonb(d) || jsonb_build_object(
+             'campaigns',
+             case when c.id is null then null else jsonb_build_object(
+               'judul', c.judul, 'slug', c.slug,
+               'nama_penerima', c.nama_penerima,
+               'wilayah_tampil', c.wilayah_tampil) end)
+    from public.donations d
+    left join public.campaigns c on c.id = d.campaign_id
+    order by d.id desc
+    limit 1000;
+end $$;
+
+create or replace function public.profil_penggalang_admin()
+returns setof public.profil_penggalang
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['campaign'], 4) then
+    raise exception 'Hanya admin campaign/pusat yang boleh membaca data pengguna.';
+  end if;
+  return query select p.* from public.profil_penggalang p;
+end $$;
+
+-- Klasifikasi pengguna tanpa mengirim seluruh email campaign/donasi mentah
+-- ke browser: satu baris per email yang relevan untuk panel Pengguna.
+create or replace function public.ringkasan_pengguna_admin()
+returns table(email text, pernah_galang boolean,
+              pernah_donasi boolean, jabatan_admin text)
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['campaign'], 4) then
+    raise exception 'Hanya admin campaign/pusat yang boleh membaca ringkasan pengguna.';
+  end if;
+  return query
+  with gabung as (
+    select lower(p.email) as email, true as galang, false as donasi,
+           null::text as jabatan
+    from public.pengajuan p where p.email is not null
+    union all
+    select lower(c.email_pengaju), true, false, null
+    from public.campaigns c where c.email_pengaju is not null
+    union all
+    select lower(d.email), false, true, null
+    from public.donations d
+    where d.email is not null and d.status = 'sukses'
+    union all
+    select lower(a.email), false, false, a.jabatan
+    from public.admin_peran a where a.email is not null
+  )
+  select g.email, bool_or(g.galang), bool_or(g.donasi),
+         max(g.jabatan)
+  from gabung g
+  where g.email <> ''
+  group by g.email;
+end $$;
+
+create or replace function public.profil_kontak_admin(p_email text)
+returns table(nama text, whatsapp text)
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_admin_berhak(array['campaign','sapa','keuangan'], 4) then
+    raise exception 'Hanya admin campaign/program SAPA/keuangan/pusat yang boleh membaca kontak penggalang.';
+  end if;
+  return query
+    select p.nama, p.whatsapp
+    from public.profil_penggalang p
+    where lower(p.email) = lower(trim(coalesce(p_email, '')));
+end $$;
+
+-- Ubah/hapus profil oleh admin tanpa membuka SELECT email ke authenticated.
+-- Kolom di luar jenis/kuota/kunci hanya Founder s.d. Pengawas.
+create or replace function public.profil_admin_ubah(p_email text, p_isi jsonb)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare
+  v_kolom text;
+  v_jumlah integer;
+  v_putih text[] := array[
+    'nama','nama_lembaga','nomor_sk','nama_penanggung_jawab','nama_tampil',
+    'whatsapp','nik','alamat','alamat_lengkap','wilayah','bio','jenis',
+    'kuota','profil_terkunci','email'];
+begin
+  if not public.sapa_admin_berhak(array['campaign'], 4) then
+    raise exception 'Hanya admin campaign/pusat yang boleh mengubah data pengguna.';
+  end if;
+  if p_isi is null or jsonb_typeof(p_isi) <> 'object' then
+    raise exception 'Isi perubahan profil tidak sah.';
+  end if;
+  if exists (select 1 from jsonb_object_keys(p_isi) k
+             where k not in ('jenis','kuota','profil_terkunci'))
+     and public.sapa_tingkat_saya() > 2 then
+    raise exception 'Hanya Founder sampai Pengawas yang boleh mengubah identitas pengguna.';
+  end if;
+  select string_agg(format('%I = x.%I', k, k), ', ')
+    into v_kolom
+  from unnest(v_putih) as k
+  where p_isi ? k
+    and exists (select 1 from information_schema.columns c
+                where c.table_schema = 'public'
+                  and c.table_name = 'profil_penggalang'
+                  and c.column_name = k);
+  if v_kolom is null then
+    raise exception 'Tidak ada kolom profil yang boleh diubah.';
+  end if;
+  execute format(
+    'update public.profil_penggalang p set %s '
+    || 'from jsonb_populate_record(null::public.profil_penggalang, $1) x '
+    || 'where lower(p.email) = lower(trim($2))',
+    v_kolom)
+  using p_isi, p_email;
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+create or replace function public.profil_admin_hapus(p_email text)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_jumlah integer;
+begin
+  if not (public.sapa_admin_berhak(array['campaign'], 4)
+          and public.sapa_tingkat_saya() <= 2) then
+    raise exception 'Hanya Founder sampai Pengawas dengan jobdesk campaign/pusat yang boleh menghapus pengguna.';
+  end if;
+  delete from public.profil_penggalang
+   where lower(email) = lower(trim(coalesce(p_email, '')));
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+-- Daftar admin ringkas untuk cek tingkat/jobdesk dan pilihan instruksi:
+-- tanpa NIK/NIP/WhatsApp/alamat.
+create or replace function public.admin_peran_ringkas()
+returns table(email text, peran text, jobdesk text, jabatan text,
+              tingkat integer, nama text, id_pekerja text, foto_profil text)
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_adalah_admin() then
+    raise exception 'Hanya admin SAPA Sesama yang boleh membaca daftar admin ringkas.';
+  end if;
+  return query
+    select a.email, a.peran, a.jobdesk, a.jabatan, a.tingkat,
+           a.nama, a.id_pekerja, a.foto_profil
+    from public.admin_peran a
+    order by a.tingkat, a.email;
+end $$;
+
+create or replace function public.kanal_admin_semua()
+returns setof public.kanal_admin
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_adalah_admin() then
+    raise exception 'Hanya admin SAPA Sesama yang boleh membaca Kanal Admin.';
+  end if;
+  return query
+    select k.* from public.kanal_admin k
+    order by k.id desc
+    limit 100;
+end $$;
+
+create or replace function public.kanal_admin_satu(p_id bigint)
+returns setof public.kanal_admin
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_adalah_admin() then
+    raise exception 'Hanya admin SAPA Sesama yang boleh membaca Kanal Admin.';
+  end if;
+  return query select k.* from public.kanal_admin k where k.id = p_id;
+end $$;
+
+-- Angka beranda/kinerja tanpa mengirim baris donasi/pengajuan ke browser.
+create or replace function public.ringkasan_admin()
+returns table(pengajuan_menunggu bigint, pencairan_menunggu bigint,
+              donasi_total bigint, donasi_hari_ini numeric,
+              donasi_bulan_ini numeric)
+language plpgsql stable security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.sapa_adalah_admin() then
+    raise exception 'Hanya admin SAPA Sesama yang boleh membaca ringkasan admin.';
+  end if;
+  return query
+  select
+    (select count(*) from public.pengajuan where status = 'menunggu'),
+    (select count(*) from public.pencairan where status = 'menunggu'),
+    (select count(*) from public.donations),
+    coalesce((select sum(jumlah) from public.donations
+              where status = 'sukses'
+                and dibuat_pada >= date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'), 0),
+    coalesce((select sum(jumlah) from public.donations
+              where status = 'sukses'
+                and dibuat_pada >= date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'), 0);
+end $$;
+
+-- Catatan penyesuaian pencairan oleh keuangan/campaign/sapa: menambah
+-- catatan_admin pengajuan campaign tanpa membuka update pengajuan umum.
+create or replace function public.pengajuan_catatan_admin(
+  p_campaign_id bigint, p_catatan text)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_jumlah integer;
+begin
+  if not public.sapa_admin_berhak(array['keuangan','campaign','sapa'], 4) then
+    raise exception 'Hanya admin keuangan/campaign/program SAPA/pusat yang boleh menulis catatan pengajuan.';
+  end if;
+  if coalesce(trim(p_catatan), '') = '' then
+    raise exception 'Catatan pengajuan tidak boleh kosong.';
+  end if;
+  update public.pengajuan
+     set catatan_admin = case when coalesce(catatan_admin, '') = ''
+                              then trim(p_catatan)
+                              else catatan_admin || E'\n' || trim(p_catatan) end
+   where id = (select id from public.pengajuan
+               where campaign_id = p_campaign_id
+               order by id desc limit 1);
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+-- Koreksi total dicairkan oleh admin campaign/keuangan (pengganti kolom
+-- dicairkan pada payload simpanCampaign yang dicabut haknya di Tahap 2).
+create or replace function public.campaign_admin_dicairkan(
+  p_id bigint, p_nilai numeric)
+returns boolean
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_jumlah integer;
+begin
+  if not public.sapa_admin_berhak(array['campaign','keuangan'], 4) then
+    raise exception 'Hanya admin campaign/keuangan/pusat yang boleh mengoreksi total dicairkan.';
+  end if;
+  if p_nilai is null or p_nilai < 0 then
+    raise exception 'Total dicairkan tidak boleh negatif.';
+  end if;
+  update public.campaigns set dicairkan = p_nilai where id = p_id;
+  get diagnostics v_jumlah = row_count;
+  return v_jumlah > 0;
+end $$;
+
+-- Catat pencairan manual atomik: baris disetujui + total dicairkan dalam
+-- satu transaksi (pengganti insert+update langsung yang diblokir Tahap 2).
+create or replace function public.catat_pencairan_manual(
+  p_campaign_id bigint, p_nominal numeric, p_keperluan text, p_pos text,
+  p_rincian_pos jsonb, p_tanggal_cair date, p_admin_bank_transfer numeric)
+returns bigint
+language plpgsql security definer
+set search_path = public, auth
+as $$
+declare v_id bigint;
+begin
+  if not public.sapa_admin_berhak(array['keuangan'], 4) then
+    raise exception 'Hanya admin keuangan/pusat yang boleh mencatat pencairan manual.';
+  end if;
+  if p_nominal is null or p_nominal <= 0
+     or coalesce(trim(p_keperluan), '') = '' then
+    raise exception 'Nominal dan keperluan pencairan wajib diisi.';
+  end if;
+  insert into public.pencairan
+    (campaign_id, email, nominal, keperluan, pos, rincian_pos,
+     tanggal_cair, admin_bank_transfer, status)
+  values
+    (p_campaign_id, 'admin.sapasesama@gmail.com', p_nominal,
+     trim(p_keperluan), p_pos, p_rincian_pos, p_tanggal_cair,
+     coalesce(p_admin_bank_transfer, 0), 'disetujui')
+  returning id into v_id;
+  update public.campaigns
+     set dicairkan = coalesce(dicairkan, 0) + p_nominal
+                     + coalesce(p_admin_bank_transfer, 0)
+   where id = p_campaign_id;
+  if not found then
+    raise exception 'Campaign pencairan tidak ditemukan.';
+  end if;
+  return v_id;
+end $$;
+
+do $$
+declare v_fungsi text;
+begin
+  foreach v_fungsi in array array[
+    'pengajuan_saya()','kwitansi_saya()','notifikasi_saya()','draft_saya()',
+    'draft_hapus_saya()','donasi_saya_lengkap()','rutin_saya()',
+    'campaign_saya_ubah(bigint,jsonb)','campaign_saya_hapus(bigint)',
+    'campaign_admin_ringkas()','pengajuan_admin_satu(bigint)',
+    'pengajuan_admin_per_campaign(bigint)','pencairan_admin_satu(bigint)',
+    'kwitansi_admin()','kwitansi_admin_satu(bigint)',
+    'donasi_admin_lengkap()','profil_penggalang_admin()',
+    'ringkasan_pengguna_admin()','profil_kontak_admin(text)',
+    'profil_admin_ubah(text,jsonb)','profil_admin_hapus(text)',
+    'admin_peran_ringkas()','kanal_admin_semua()','kanal_admin_satu(bigint)',
+    'ringkasan_admin()','pengajuan_catatan_admin(bigint,text)',
+    'campaign_admin_dicairkan(bigint,numeric)',
+    'catat_pencairan_manual(bigint,numeric,text,text,jsonb,date,numeric)']
+  loop
+    execute format('revoke all on function public.%s from public, anon', v_fungsi);
+    execute format('grant execute on function public.%s to authenticated', v_fungsi);
+  end loop;
+end $$;
+
+
+-- ----------------------------------------------------------------------------
 -- BAGIAN 5 — RLS + policy.
 -- Pola: policy PERMISIF audit_* memberi jalan yang sah; policy RESTRICTIVE
 -- audit_batas_* menjadi pagar atas yang tetap berlaku walaupun policy lama
@@ -611,6 +1213,8 @@ alter table public.profil_penggalang    enable row level security;
 alter table public.admin_peran          enable row level security;
 alter table public.notifikasi_penggalang enable row level security;
 alter table public.draft_galang         enable row level security;
+alter table public.kanal_admin          enable row level security;
+alter table public.sedekah_rutin        enable row level security;
 
 do $$
 declare
@@ -778,7 +1382,42 @@ declare
   'drop policy if exists audit_draft_hapus on public.draft_galang',
   'create policy audit_draft_hapus on public.draft_galang for delete to authenticated using (lower(email) = public.sapa_email_saya())',
   'drop policy if exists audit_batas_draft_hapus on public.draft_galang',
-  'create policy audit_batas_draft_hapus on public.draft_galang as restrictive for delete to anon, authenticated using (lower(email) = public.sapa_email_saya())'
+  'create policy audit_batas_draft_hapus on public.draft_galang as restrictive for delete to anon, authenticated using (lower(email) = public.sapa_email_saya())',
+
+  -- kanal_admin: hanya admin; keputusan/hapus tingkat <= 2 (trigger kolom
+  -- di Bagian 6 membatasi ubah oleh admin bidang).
+  'drop policy if exists audit_kanal_baca on public.kanal_admin',
+  'create policy audit_kanal_baca on public.kanal_admin for select to authenticated using (public.sapa_adalah_admin())',
+  'drop policy if exists audit_batas_kanal_baca on public.kanal_admin',
+  'create policy audit_batas_kanal_baca on public.kanal_admin as restrictive for select to anon, authenticated using (public.sapa_adalah_admin())',
+  'drop policy if exists audit_kanal_buat on public.kanal_admin',
+  'create policy audit_kanal_buat on public.kanal_admin for insert to authenticated with check (public.sapa_adalah_admin())',
+  'drop policy if exists audit_batas_kanal_buat on public.kanal_admin',
+  'create policy audit_batas_kanal_buat on public.kanal_admin as restrictive for insert to anon, authenticated with check (public.sapa_adalah_admin())',
+  'drop policy if exists audit_kanal_ubah on public.kanal_admin',
+  'create policy audit_kanal_ubah on public.kanal_admin for update to authenticated using (public.sapa_adalah_admin()) with check (public.sapa_adalah_admin())',
+  'drop policy if exists audit_batas_kanal_ubah on public.kanal_admin',
+  'create policy audit_batas_kanal_ubah on public.kanal_admin as restrictive for update to anon, authenticated using (public.sapa_adalah_admin()) with check (public.sapa_adalah_admin())',
+  'drop policy if exists audit_batas_kanal_hapus on public.kanal_admin',
+  'create policy audit_batas_kanal_hapus on public.kanal_admin as restrictive for delete to anon, authenticated using (public.sapa_tingkat_saya() <= 2)',
+
+  -- sedekah_rutin: hanya pemilik barisnya.
+  'drop policy if exists audit_rutin_baca on public.sedekah_rutin',
+  'create policy audit_rutin_baca on public.sedekah_rutin for select to authenticated using (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_batas_rutin_baca on public.sedekah_rutin',
+  'create policy audit_batas_rutin_baca on public.sedekah_rutin as restrictive for select to anon, authenticated using (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_rutin_buat on public.sedekah_rutin',
+  'create policy audit_rutin_buat on public.sedekah_rutin for insert to authenticated with check (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_batas_rutin_buat on public.sedekah_rutin',
+  'create policy audit_batas_rutin_buat on public.sedekah_rutin as restrictive for insert to anon, authenticated with check (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_rutin_ubah on public.sedekah_rutin',
+  'create policy audit_rutin_ubah on public.sedekah_rutin for update to authenticated using (lower(email) = public.sapa_email_saya()) with check (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_batas_rutin_ubah on public.sedekah_rutin',
+  'create policy audit_batas_rutin_ubah on public.sedekah_rutin as restrictive for update to anon, authenticated using (lower(email) = public.sapa_email_saya()) with check (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_rutin_hapus on public.sedekah_rutin',
+  'create policy audit_rutin_hapus on public.sedekah_rutin for delete to authenticated using (lower(email) = public.sapa_email_saya())',
+  'drop policy if exists audit_batas_rutin_hapus on public.sedekah_rutin',
+  'create policy audit_batas_rutin_hapus on public.sedekah_rutin as restrictive for delete to anon, authenticated using (lower(email) = public.sapa_email_saya())'
   ];
 begin
   foreach v_sql in array v_daftar loop
@@ -1323,6 +1962,60 @@ drop trigger if exists audit_jaga_notifikasi on public.notifikasi_penggalang;
 create trigger audit_jaga_notifikasi
 before insert or update on public.notifikasi_penggalang
 for each row execute function public.sapa_jaga_notifikasi();
+
+-- 6.9 kanal_admin: admin bidang hanya menandai dibaca/selesai/membalas;
+-- keputusan setujui/tolak dan instruksi hanya Founder s.d. Pengawas.
+create or replace function public.sapa_jaga_kanal_admin()
+returns trigger language plpgsql security invoker
+set search_path = public, auth
+as $$
+declare
+  v_lama jsonb;
+  v_baru jsonb;
+  v_kunci text;
+begin
+  if (public.sapa_adalah_service() or public.sapa_lewat_fungsi_sistem()) then
+    return coalesce(new, old);
+  end if;
+  if not public.sapa_adalah_admin() then
+    raise exception 'Kanal Admin hanya untuk admin SAPA Sesama.';
+  end if;
+  if tg_op = 'INSERT' then
+    if lower(coalesce(new.dari_email, '')) is distinct from public.sapa_email_saya()
+       and public.sapa_tingkat_saya() > 2 then
+      raise exception 'Permintaan Kanal Admin harus atas nama akun sendiri.';
+    end if;
+    if new.jenis = 'Instruksi' and public.sapa_tingkat_saya() > 2 then
+      raise exception 'Instruksi hanya dapat dikirim Founder sampai Pengawas.';
+    end if;
+    return new;
+  end if;
+  if tg_op = 'DELETE' then
+    if public.sapa_tingkat_saya() <= 2 then return old; end if;
+    raise exception 'Kanal Admin hanya bisa dihapus Founder sampai Pengawas.';
+  end if;
+  if public.sapa_tingkat_saya() <= 2 then
+    return new;
+  end if;
+  v_lama := to_jsonb(old);
+  v_baru := to_jsonb(new);
+  for v_kunci in select jsonb_object_keys(v_baru) loop
+    if v_kunci not in ('dibaca','status','balasan')
+       and (v_lama -> v_kunci) is distinct from (v_baru -> v_kunci) then
+      raise exception 'Admin bidang hanya boleh menandai dibaca, selesai, atau membalas Kanal Admin.';
+    end if;
+  end loop;
+  if coalesce(v_baru ->> 'status', '') in ('disetujui','ditolak')
+     and coalesce(v_lama ->> 'status', '') is distinct from (v_baru ->> 'status') then
+    raise exception 'Keputusan Kanal Admin hanya Founder sampai Pengawas.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists audit_jaga_kanal_admin on public.kanal_admin;
+create trigger audit_jaga_kanal_admin
+before insert or update or delete on public.kanal_admin
+for each row execute function public.sapa_jaga_kanal_admin();
 
 
 -- ----------------------------------------------------------------------------
@@ -2066,12 +2759,45 @@ begin
     return;
   end if;
 
+  -- Pengaman anti-aktivasi tidak sengaja: aktivasi wajib disertai bukti
+  -- uji peran yang dinyatakan eksplisit pada sesi SQL yang sama.
+  if coalesce(current_setting('sapa.tahap2_konfirmasi', true), '')
+       <> 'SUDAH_UJI_PERAN' then
+    raise exception 'Tahap 2 dibatalkan: jalankan set sapa.tahap2_konfirmasi = ''SUDAH_UJI_PERAN''; hanya sesudah matriks uji peran lulus.';
+  end if;
+  if exists (
+    select 1 from unnest(array[
+      'campaign_saya_lengkap','pengajuan_saya','pencairan_saya',
+      'kwitansi_saya','notifikasi_saya','draft_saya','donasi_saya_lengkap',
+      'rutin_saya','campaign_saya_ubah','campaign_admin_lengkap',
+      'campaign_admin_ringkas','pengajuan_admin','donasi_admin_lengkap',
+      'pencairan_admin','kwitansi_admin','profil_penggalang_admin',
+      'admin_peran_ringkas','admin_peran_semua','kanal_admin_semua',
+      'ringkasan_admin']) as wajib(nama)
+    where not exists (select 1 from pg_proc pr
+                      where pr.pronamespace = 'public'::regnamespace
+                        and pr.proname = wajib.nama)
+  ) then
+    raise exception 'Tahap 2 dibatalkan: RPC pemilik/admin belum lengkap. Jalankan Tahap 1 file ini dulu.';
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public'
+                   and table_name = 'campaign_publik'
+                   and column_name = 'pixel_meta')
+     or not exists (select 1 from information_schema.columns
+                    where table_schema = 'public'
+                      and table_name = 'campaign_publik'
+                      and column_name = 'tag_google') then
+    raise exception 'Tahap 2 dibatalkan: view campaign_publik belum memuat pixel_meta/tag_google.';
+  end if;
+
   -- Cabut dulu hak tabel lama, baru grant kolom di atas berlaku sendiri.
   -- Urutan di dalam transaksi tidak terlihat aplikasi sampai commit.
   execute 'revoke all privileges on public.campaigns, public.pengajuan, '
        || 'public.donations, public.pencairan, public.kwitansi_pencairan, '
        || 'public.profil_penggalang, public.admin_peran, '
-       || 'public.notifikasi_penggalang, public.draft_galang '
+       || 'public.notifikasi_penggalang, public.draft_galang, '
+       || 'public.kanal_admin, public.sedekah_rutin '
        || 'from public, anon, authenticated';
 
   -- Grant kolom aman sesudah revoke.
@@ -2084,14 +2810,16 @@ begin
       ('donations','authenticated','update', array['status']),
       ('pencairan','anon','select', array['id','campaign_id','nominal','keperluan','pos','rincian_pos','status','dibuat','tanggal_cair','admin_bank_transfer']),
       ('pencairan','authenticated','select', array['id','campaign_id','nominal','keperluan','pos','rincian_pos','status','dibuat','tanggal_cair','admin_bank_transfer']),
-      ('pengajuan','authenticated','select', array['id','campaign_id','email','judul','status','catatan_admin','akses_perbaikan']),
+      ('pengajuan','authenticated','select', array['id','campaign_id','judul','status','catatan_admin','akses_perbaikan']),
       ('kwitansi_pencairan','authenticated','select', array['id','campaign_id','pencairan_id','pos','foto','deskripsi','status','catatan_admin','dibuat']),
       ('profil_penggalang','anon','select', array['nama_tampil','foto_profil','wilayah','bio','jenis']),
       ('profil_penggalang','authenticated','select', array['nama_tampil','foto_profil','wilayah','bio','jenis']),
       ('admin_peran','authenticated','select', array['email','peran','jobdesk','jabatan','tingkat','nama','id_pekerja','foto_profil']),
       ('notifikasi_penggalang','authenticated','select', array['id','judul','pesan','dibuat','dibaca_pada','campaign_id','slug','status']),
       ('notifikasi_penggalang','authenticated','update', array['dibaca_pada','status','dibuka_pada']),
-      ('draft_galang','authenticated','select', array['email','isi','diubah_pada'])
+      ('draft_galang','authenticated','select', array['isi','diubah_pada']),
+      ('kanal_admin','authenticated','select', array['id','status']),
+      ('sedekah_rutin','authenticated','select', array['id'])
     ) as t(tabel, peran, hak, kolom)
   loop
     select string_agg(quote_ident(k), ',') into v_kolom
@@ -2117,7 +2845,9 @@ begin
       ('profil_penggalang', array[]::text[]),
       ('admin_peran', array[]::text[]),
       ('notifikasi_penggalang', array['id']),
-      ('draft_galang', array[]::text[])
+      ('draft_galang', array[]::text[]),
+      ('kanal_admin', array['id']),
+      ('sedekah_rutin', array['id'])
     ) as t(tabel, larang)
   loop
     select string_agg(quote_ident(column_name), ',') into v_kolom
@@ -2131,7 +2861,8 @@ begin
   execute 'grant delete on public.campaigns, public.pengajuan, '
        || 'public.pencairan, public.kwitansi_pencairan, '
        || 'public.profil_penggalang, public.admin_peran, '
-       || 'public.notifikasi_penggalang, public.draft_galang '
+       || 'public.notifikasi_penggalang, public.draft_galang, '
+       || 'public.kanal_admin, public.sedekah_rutin '
        || 'to authenticated';
   execute 'grant usage, select on all sequences in schema public to authenticated';
 
@@ -2227,6 +2958,12 @@ commit;
 --       'tolak_pencairan','campaign_saya_lengkap','campaign_admin_lengkap',
 --       'pengajuan_admin','donasi_saya','donasi_admin','pencairan_saya',
 --       'pencairan_admin','admin_peran_saya','admin_peran_semua',
+--       'pengajuan_saya','kwitansi_saya','notifikasi_saya','draft_saya',
+--       'donasi_saya_lengkap','rutin_saya','campaign_saya_ubah',
+--       'campaign_admin_ringkas','pengajuan_admin_satu','kwitansi_admin',
+--       'donasi_admin_lengkap','profil_penggalang_admin',
+--       'ringkasan_pengguna_admin','profil_kontak_admin','profil_admin_ubah',
+--       'admin_peran_ringkas','kanal_admin_semua','ringkasan_admin',
 --       'sapa_admin_berhak','sapa_tingkat_saya','sapa_jobdesk_saya')
 --   order by proname;
 --
