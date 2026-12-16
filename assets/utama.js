@@ -288,7 +288,7 @@ function kartuHTML(c){
   const foto=urlAman(c.foto);
   const warna=/^linear-gradient\([#0-9a-zA-Z,()%\.\s-]+\)$/.test(c.warna||"")?c.warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)";
   return `<article class="kartu" onclick="bukaCampaign(${Number(c.id)||0})">
-    <div class="sampul" style="background:${warna}"><span class="lencana">${escHTML(c.kategori)}</span>${foto?`<img src="${escHTML(foto)}" alt="${escHTML(c.judul)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:escHTML(c.judul)}</div>
+    <div class="sampul" style="background:${warna}"><span class="lencana">${escHTML(c.kategori)}</span>${foto?`<img src="${escHTML(foto)}" alt="Sampul galang dana" loading="lazy" decoding="async" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:escHTML(c.kategori||"SAPA Sesama")}</div>
     <div class="isi">
       <h3>${escHTML(c.judul)}</h3>
       <div class="penggalang">${campaignTerverifikasi(c)?'<span class="verif" title="Terverifikasi SAPA Sesama">&#10003;</span> ':""}<b>${escHTML(c.namaTampilPenggalang||c.penggalang)}</b></div>
@@ -301,6 +301,10 @@ let timerKatalog=[];
 function renderDaftar(){
   const w=document.getElementById("daftarKatalog");
   if(!w) return;
+  if(!window.__campaignPublikDimuat&&!window.__campaignPublikGagal){
+    w.innerHTML='<div class="katalog-baris" style="margin-top:0"><h3 style="margin:0">Semua Galang Dana <small>memuat\u2026</small></h3><p style="color:var(--abu);margin-top:10px">Memuat seluruh galang dana\u2026</p></div>';
+    return;
+  }
   timerKatalog.forEach(t=>clearInterval(t)); timerKatalog=[];
   const perKategori=KATEGORI.filter(k=>k!=="Semua").map(k=>CAMPAIGNS.filter(c=>indukKategori(c.kategori)===k)).filter(a=>a.length);
   const tercampur=[];
@@ -2672,14 +2676,17 @@ function bukaCampaign(id,lewatKembali){
   }
   const sampul=document.getElementById("dSampul");
   sampul.style.background=/^linear-gradient\([#0-9a-zA-Z,()%\.\s-]+\)$/.test(c.warna||"")?c.warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)";
-  if(urlAman(c.foto)){ sampul.innerHTML=`<img src="${escHTML(urlAman(c.foto))}" alt="${escHTML(c.judul)}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
-  else { sampul.innerHTML=`<span style="padding:20px">${escHTML(c.judul)}</span>`; }
-  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?c.galeri.map(g=>{
-    const ilustrasi=String(g).includes("/sampul-ilustrasi/");
-    return (ilustrasi?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Ilustrasi Program</h2>':'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>')
-      +(urlAman(g)?`<img src="${escHTML(urlAman(g))}" alt="${ilustrasi?"Ilustrasi program":"Dokumentasi galang dana"}" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:"")
-      +(ilustrasi?'<p style="color:var(--abu);font-size:13px;margin:6px 0 0">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</p>':"");
-  }).join(""):"";
+  if(urlAman(c.foto)){ sampul.innerHTML=`<img src="${escHTML(urlAman(c.foto))}" alt="Sampul galang dana" decoding="async" onerror="this.outerHTML='<span style=\'padding:20px\'>SAPA Sesama</span>'" style="width:100%;height:100%;object-fit:cover;display:block">`; }
+  else { sampul.innerHTML=`<span style="padding:20px">${escHTML(c.kategori||"SAPA Sesama")}</span>`; }
+  const galeriUnik=[...new Set((c.galeri||[]).filter(g=>urlAman(g)&&urlAman(g)!==urlAman(c.foto)))];
+  const adaIlustrasi=galeriUnik.some(g=>String(g).includes("/sampul-ilustrasi/"));
+  document.getElementById("dGaleri").innerHTML=galeriUnik.length?
+    '<h2 style="color:var(--biru-gelap);margin:0 0 4px">'+(adaIlustrasi?"Ilustrasi Program":"Dokumentasi")+'</h2>'
+    +galeriUnik.map(g=>{
+      const ilustrasi=String(g).includes("/sampul-ilustrasi/");
+      return `<img src="${escHTML(urlAman(g))}" alt="${ilustrasi?"Ilustrasi program":"Dokumentasi galang dana"}" loading="lazy" decoding="async" onerror="this.remove()" style="width:100%;border-radius:12px;margin-top:10px;display:block">`
+        +(ilustrasi?'<p style="color:var(--abu);font-size:13px;margin:6px 0 0">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</p>':"");
+    }).join(""):"";
   const kabar=(typeof LAPORAN!=="undefined"?LAPORAN:[]).filter(l=>Number(l.campaign)===Number(c.id));
   document.getElementById("jumlahKabar").textContent=kabar.length?"("+kabar.length+")":""; pindahTabDetail("cerita"); document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru</h2>'
     +(kabar.length?'<div style="max-height:900px;overflow-y:auto;padding-right:4px">'+kabar.map(l=>l.kategori==="Laporan Penyaluran"
@@ -2724,7 +2731,15 @@ function bukaCampaign(id,lewatKembali){
   const td=document.getElementById("tombolDonasiUtama");
   if(c.statusCampaign==="selesai"){ td.textContent="Galang Dana Berakhir"; td.disabled=true; td.style.opacity=".55"; td.style.cursor="not-allowed"; }
   else { td.textContent="Donasi Sekarang"; td.disabled=false; td.style.opacity=""; td.style.cursor=""; }
-  document.getElementById("dCerita").innerHTML=renderCerita(c.cerita);
+  let ceritaTampil=String(c.cerita||"");
+  if(urlAman(c.foto)){
+    const fotoEsc=urlAman(c.foto).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    ceritaTampil=ceritaTampil
+      .replace(new RegExp("\\[\\[foto:"+fotoEsc+"\\]\\]","g"),"")
+      .replace(new RegExp("!\\[[^\\]]*\\]\\("+fotoEsc+"\\)","g"),"")
+      .replace(new RegExp("<img[^>]*\\ssrc=[\"']"+fotoEsc+"[\"'][^>]*>","gi"),"");
+  }
+  document.getElementById("dCerita").innerHTML=renderCerita(ceritaTampil);
   const dsc=document.getElementById("dDisclaimer");
   if(c.penggalang!=="SAPA Sesama"){ dsc.innerHTML='<div style="background:#f2f7fa;border:1px solid #dbe7ee;border-radius:12px;padding:12px 14px;font-size:13px;color:#3c4f5e">'+(c.tingkatVerifikasi==="optimasi"?
     '<b>Terverifikasi &amp; Dioptimasi SAPA Sesama.</b> Galang Dana ini telah terverifikasi oleh SAPA Sesama dan sedang dalam tahap optimasi penggalangan. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh SAPA Sesama.':
@@ -2742,11 +2757,9 @@ function bukaCampaign(id,lewatKembali){
   mulaiGeserDoa(); segarkanReaksiCampaign(); mulaiGulirTeksDoa();
   document.getElementById("dStatusDonasi").textContent="";
   tampilHalaman("detail",!!lewatKembali);
-  if(document.documentElement.classList.contains("muat-campaign")){
-    const selesaiMuat=()=>document.documentElement.classList.remove("muat-campaign");
-    if(c.foto){ const pramuat=new Image(); pramuat.onload=selesaiMuat; pramuat.onerror=selesaiMuat; pramuat.src=c.foto; setTimeout(selesaiMuat,3000); }
-    else selesaiMuat();
-  }
+  /* Overlay muat tidak boleh menutup hook pada sampul sesudah detail
+     terender; gambar sampul boleh selesai dimuat di latar. */
+  document.documentElement.classList.remove("muat-campaign");
 }
 
 document.querySelectorAll("#dPilihanNominal button").forEach(b=>{

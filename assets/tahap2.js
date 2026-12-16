@@ -56,12 +56,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
   if (SUPABASE_ANON_KEY.startsWith("ISI_")) return; // belum dikonfigurasi
   try {
     const sb = klienPublik();
+    const batasWaktu=(janji,ms=8000)=>Promise.race([Promise.resolve(janji),new Promise(r=>setTimeout(()=>r({data:null,error:new Error("timeout")}),ms))]);
     try{
-      const {data:videoSetelan}=await sb.from("settings").select("kunci,nilai").in("kunci",["video_daftar","video_url","video_sumber","video_file","video_poster"]);
+      const {data:videoSetelan}=await batasWaktu(sb.from("settings").select("kunci,nilai").in("kunci",["video_daftar","video_url","video_sumber","video_file","video_poster"]),3000);
       const videoMap={}; (videoSetelan||[]).forEach(x=>videoMap[x.kunci]=x.nilai);
       pasangVideo(videoMap);
     }catch(e){}
-    const batasWaktu=(janji,ms=8000)=>Promise.race([Promise.resolve(janji),new Promise(r=>setTimeout(()=>r({data:null,error:new Error("timeout")}),ms))]);
     /* Kolom publik eksplisit: JANGAN select("*") — tabel campaigns juga
        memuat data pribadi (email/NIK/KK/alamat penggalang & penerima,
        nomor BPJS, telepon) yang tidak boleh terkirim ke pengunjung. */
@@ -69,15 +69,27 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     const KOLOM_CAMPAIGN_VIEW=KOLOM_CAMPAIGN+",nama_tampil_penggalang,foto_penggalang";
     const KOLOM_CAMPAIGN_INTI="id,judul,kategori,penggalang,target,terkumpul,sisa_hari,tanggal_berakhir,foto,slug,cerita,status";
     const ambilCampaign=async()=>{
-      const hasil=await batasWaktu(bacaViewPublik("campaign_publik",KOLOM_CAMPAIGN_VIEW,()=>
-        sb.from("campaigns").select(KOLOM_CAMPAIGN).in("status",["aktif","selesai"]).order("id")),8000);
-      if(hasil.data&&hasil.data.length) return hasil;
-      // Jalur cadangan REST; bila ada kolom tambahan yang belum ada di
-      // database, turun ke kolom inti agar katalog tetap tampil.
-      for(const kolom of [KOLOM_CAMPAIGN,KOLOM_CAMPAIGN_INTI]){
-        const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select="+encodeURIComponent(kolom)+"&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
-        if(resp.ok){ const data=await resp.json(); if(data&&data.length) return {data,error:null}; }
+      let terbaik=null;
+      for(let percobaan=0;percobaan<2;percobaan++){
+        const hasil=await batasWaktu(bacaViewPublik("campaign_publik",KOLOM_CAMPAIGN_VIEW,()=>
+          sb.from("campaigns").select(KOLOM_CAMPAIGN).in("status",["aktif","selesai"]).order("id")),8000);
+        if(hasil.data&&hasil.data.length&&(!terbaik||hasil.data.length>terbaik.data.length)) terbaik=hasil;
+        /* View/session dapat mengembalikan sebagian kecil saja; jangan
+           terima hasil <= data bawaan sebelum membandingkan REST publik. */
+        if(terbaik&&terbaik.data.length>6) return terbaik;
+        for(const kolom of [KOLOM_CAMPAIGN,KOLOM_CAMPAIGN_INTI]){
+          try{
+            const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select="+encodeURIComponent(kolom)+"&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
+            if(resp.ok){
+              const data=await resp.json();
+              if(data&&data.length&&(!terbaik||data.length>terbaik.data.length)) terbaik={data,error:null};
+              if(terbaik&&terbaik.data.length>6) return terbaik;
+            }
+          }catch(e){}
+        }
+        if(percobaan===0) await new Promise(r=>setTimeout(r,600));
       }
+      if(terbaik) return terbaik;
       throw new Error("campaign gagal dimuat");
     };
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
@@ -148,6 +160,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       jenisPengaju: teksAman(c.jenis_pengaju||""), jenisCampaign: teksAman(c.jenis_campaign||""), namaPenerima: teksAman(c.nama_penerima||""), diagnosis: teksAman(c.diagnosis || c.diagnosa || ""), ajakanSingkat: teksAman(c.ajakan_singkat||""), subkategori: teksAman(c.subkategori||""), usiaPenerima: teksAman(c.usia_penerima||""), wilayahTampil: teksAman(c.wilayah_tampil||""), dibuatPada: c.dibuat_pada || "",
     });});
 
+    window.__campaignPublikDimuat=true;
+    window.__campaignPublikGagal=false;
+    try{ renderKategori(); }catch(e){}
+    try{ renderCampaign(); }catch(e){}
+    try{ renderDaftar(); }catch(e){}
+
     if (lap.data && lap.data.length) {
       LAPORAN.length = 0;
       lap.data.forEach(r=>LAPORAN.push({
@@ -163,7 +181,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
        tidak ditarik keluar, tab & posisi gulir tidak direset. Render
        katalog hanya bila halaman katalog/beranda yang sedang tampil. */
     let timerSegarkanKatalog=null;
-    sb.channel("donasi-live")
+    try{ sb.channel("donasi-live")
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"donations", filter:"status=eq.sukses" }, async (payload)=>{
         const d = payload.new;
         const c = CAMPAIGNS.find(x=>x.id===Number(d.campaign_id));
@@ -206,7 +224,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         // Halaman lain (formulir donasi, akun, galang dana): data di
         // memori sudah segar, tampilan tidak disentuh sama sekali.
       })
-      .subscribe();
+      .subscribe(); }catch(e){}
     // Setelan dibaca sebelum render pertama agar slider/katalog cukup
     // dirender sekali (sebelumnya renderSlider diulang 2x sesudahnya).
     const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);
@@ -216,8 +234,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     });
     if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!=="")
       window.batasUnggulan=Number(setMap.unggulan_batas)||0;
-    renderKategori(); renderCampaign(); renderDaftar();
-    renderSlider(); renderLaporan(); renderProgram();
+    try{ renderKategori(); }catch(e){}
+    try{ renderCampaign(); }catch(e){}
+    try{ renderDaftar(); }catch(e){}
+    try{ renderSlider(); }catch(e){}
+    try{ renderLaporan(); }catch(e){}
+    try{ renderProgram(); }catch(e){}
     const pc=new URLSearchParams(location.search).get("galang dana");
     if(pc) bukaCampaign(Number(pc));
 
@@ -298,7 +320,12 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }
 
     window.__sb = sb;
-  } catch(e) { /* diam: situs tetap pada data bawaan */ }
+  } catch(e) {
+    if(!window.__campaignPublikDimuat){
+      window.__campaignPublikGagal=true;
+      try{ renderDaftar(); }catch(err){}
+    }
+  }
 })();
 
 function pasangBannerDB(daftar){
@@ -307,11 +334,18 @@ function pasangBannerDB(daftar){
   if (!wadah || !titik) return;
   wadah.querySelectorAll(".banner-slide").forEach(el=>el.remove());
   titik.innerHTML = "";
-  daftar.forEach((b,i)=>{
+  const daftarValid=(daftar||[]).filter(b=>urlAman(b.campaigns?.foto||b.foto));
+  if(!daftarValid.length) return;
+  daftarValid.forEach((b,i)=>{
     const d = document.createElement("div");
     d.className = "banner-slide" + (i===0 ? " aktif" : "");
-    const fotoBanner=urlAman(b.campaigns?.foto||b.foto);
-    if(fotoBanner) d.style.backgroundImage = `url("${fotoBanner}")`;
+    const gambar=document.createElement("img");
+    gambar.src=urlAman(b.campaigns?.foto||b.foto);
+    gambar.alt="Banner galang dana SAPA Sesama";
+    gambar.decoding="async";
+    if(i>0) gambar.loading="lazy";
+    gambar.onerror=()=>{ d.remove(); };
+    d.appendChild(gambar);
     if (b.campaign_id) d.onclick = ()=>bukaCampaign(Number(b.campaign_id));
     wadah.insertBefore(d, titik);
     const t = document.createElement("button");
@@ -320,6 +354,7 @@ function pasangBannerDB(daftar){
     t.onclick = e=>{ e.stopPropagation(); keBannerDB(i); };
     titik.appendChild(t);
   });
+  daftar=daftarValid;
   titik.classList.toggle("sembunyi", daftar.length < 2);
   let bi = 0, slides = wadah.querySelectorAll(".banner-slide");
   let timer = null;
