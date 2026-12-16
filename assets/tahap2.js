@@ -306,6 +306,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     }
     pasangKabarRelawan(setMap);
     pasangTerimaKasih(setMap);
+    if(setMap.program_kemanusiaan&&typeof terapkanPengaturanProgramKemanusiaan==="function") terapkanPengaturanProgramKemanusiaan(setMap.program_kemanusiaan);
     try{ pasangVideo(setMap); }catch(e){}
     if(setMap.media_informasi_gambar){
       const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
@@ -718,7 +719,7 @@ function pasangTerimaKasih(setMap){
   try{
     const sb = klienPublik();
     const { data } = await sb.from("settings").select("kunci,nilai")
-      .in("kunci",["kegiatan_relawan_gambar","kegiatan_relawan_bergerak","kabar_relawan","kabar_relawan_bergerak","terima_kasih_judul","terima_kasih_isi"]);
+      .in("kunci",["kegiatan_relawan_gambar","kegiatan_relawan_bergerak","kabar_relawan","kabar_relawan_bergerak","terima_kasih_judul","terima_kasih_isi","program_kemanusiaan"]);
     const m={}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
     if(m.kegiatan_relawan_gambar){
       const daftar=m.kegiatan_relawan_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
@@ -726,6 +727,7 @@ function pasangTerimaKasih(setMap){
     }
     pasangKabarRelawan(m);
     pasangTerimaKasih(m);
+    if(m.program_kemanusiaan&&typeof terapkanPengaturanProgramKemanusiaan==="function") terapkanPengaturanProgramKemanusiaan(m.program_kemanusiaan);
   }catch(e){}
 })();
 

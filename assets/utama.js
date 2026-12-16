@@ -359,6 +359,71 @@ const PROGRAM_SAPA={
   waTeks:"Halo Admin SAPA, saya ingin bertanya tentang Santunan SAPA.",
   terkait:[["santunan-yatim","Santunan Yatim Piatu"],["sembakolansia","Paket Sembako untuk Lansia Dhuafa"],["santunan-lebaran","Santunan Lebaran"]]
 }};
+
+const PROGRAM_RINGKAS_BAWAAN={
+"gerbang-pelosok":"Gerakan Bantu Warga Pelosok: mengiringi warga dhuafa melanjutkan perjalanan pengobatannya, dari kampung hingga rumah sakit rujukan.",
+"rumah-singgah-sapa":"Tempat berteduh sementara bagi pasien dan keluarga yang berobat jauh dari rumah. Berteduh, Berjuang, Sehat Bersama.",
+"layanan-ambulans-sapa":"Layanan ambulans 24 jam. Gratis bagi yang tidak mampu, kontribusi sukarela bagi yang mampu agar layanan tetap berjalan.",
+"santunan-sapa":"Santunan untuk anak yatim, lansia, dan keluarga rentan, disalurkan langsung oleh relawan dan dilaporkan terbuka."};
+function fotoProgram(p){
+  return (Array.isArray(p.foto)?p.foto:[]).map(f=>typeof f==="number"?FOTO_PROGRAM(f):urlAman(f)).filter(Boolean);
+}
+function paragrafProgram(teks){
+  return String(teks||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)
+    .map(x=>"<p>"+escHTML(x).replace(/\n/g,"<br>")+"</p>").join("");
+}
+function segarkanKartuProgram(){
+  Object.entries(PROGRAM_SAPA).forEach(([slug,p])=>{
+    document.querySelectorAll('[data-program-chip="'+slug+'"]').forEach(el=>{ el.textContent=p.judul; });
+    document.querySelectorAll('[data-program-kartu="'+slug+'"]').forEach(kartu=>{
+      const gambar=kartu.querySelector(".program-gambar img");
+      const foto=fotoProgram(p)[0];
+      if(gambar&&foto) gambar.src=foto;
+      const judul=kartu.querySelector("h4"); if(judul) judul.textContent=p.judul;
+      const ringkas=kartu.querySelector(".program-isi p"); if(ringkas) ringkas.textContent=p.ringkas||PROGRAM_RINGKAS_BAWAAN[slug]||p.sub;
+    });
+  });
+}
+/* Pengaturan admin (settings.program_kemanusiaan, JSON) menimpa isi
+   bawaan di atas. Teks admin selalu diperlakukan sebagai teks biasa,
+   tautan/foto divalidasi, dan slug galang dana dibatasi formatnya. */
+function terapkanPengaturanProgramKemanusiaan(nilai){
+  let data=nilai;
+  try{ if(typeof data==="string") data=JSON.parse(data||"{}"); }catch(e){ return; }
+  if(!data||typeof data!=="object") return;
+  const teks=(v,maks)=>typeof v==="string"?v.trim().slice(0,maks):"";
+  const slugAman=v=>/^[a-z0-9][a-z0-9-]{0,80}$/.test(String(v||"").trim())?String(v).trim():"";
+  Object.entries(PROGRAM_SAPA).forEach(([slug,p])=>{
+    const o=data[slug]; if(!o||typeof o!=="object") return;
+    ["judul","sub","ringkas","donasiLabel","waLabel"].forEach(k=>{ const v=teks(o[k],200); if(v) p[k]=v; });
+    ["isiTeks","penutupTeks"].forEach(k=>{ const v=teks(o[k],12000); if(v) p[k]=v; });
+    const wa=teks(o.waTeks,500); if(wa) p.waTeks=wa;
+    const logo=urlAman(o.logo); if(logo) p.logo=logo;
+    const logoAlt=teks(o.logoAlt,200); if(logoAlt) p.logoAlt=logoAlt;
+    if(Array.isArray(o.foto)){
+      const foto=o.foto.map(f=>urlAman(f)).filter(Boolean).slice(0,12);
+      if(foto.length) p.foto=foto;
+    }
+    if(Array.isArray(o.bantuan)){
+      const bantuan=o.bantuan.map(b=>teks(b,500)).filter(Boolean).slice(0,20);
+      if(bantuan.length) p.bantuan=bantuan;
+    }
+    const donasi=slugAman(o.donasiSlug); if(donasi) p.donasiSlug=donasi;
+    if(Array.isArray(o.terkait)){
+      const terkait=o.terkait.map(t=>Array.isArray(t)?[slugAman(t[0]),teks(t[1],200)]:null)
+        .filter(t=>t&&t[0]&&t[1]).slice(0,12);
+      if(terkait.length) p.terkait=terkait;
+    }
+    if(Array.isArray(o.kisah)){
+      const kisah=o.kisah.map(t=>Array.isArray(t)?[slugAman(t[0]),teks(t[1],200),teks(t[2],1000)]:null)
+        .filter(t=>t&&t[0]&&t[1]).slice(0,12);
+      if(kisah.length) p.kisah=kisah;
+    }
+  });
+  segarkanKartuProgram();
+  if(programAktif&&document.getElementById("hal-program")?.classList.contains("tampil"))
+    bukaProgram(programAktif,true);
+}
 function bukaCampaignSlug(slug){
   const c=CAMPAIGNS.find(x=>x.slug===slug);
   if(c){ bukaCampaign(c.id); return; }
@@ -371,21 +436,22 @@ function bukaProgram(slug,lewatKembali){
   programAktif=slug;
   const wadah=document.getElementById("programIsi");
   if(!wadah) return;
-  const slides=p.foto.map((n,i)=>`<img class="relawan-slide${i===0?" aktif":""}" loading="lazy" decoding="async" src="${FOTO_PROGRAM(n)}" alt="Dokumentasi ${escHTML(p.judul)}">`).join("");
+  const daftarFoto=fotoProgram(p);
+  const slides=daftarFoto.map((src,i)=>`<img class="relawan-slide${i===0?" aktif":""}" loading="lazy" decoding="async" src="${escHTML(src)}" alt="Dokumentasi ${escHTML(p.judul)}">`).join("");
   const kisah=p.kisah?`<h3 style="margin:24px 0 4px">Kisah yang Sedang Kami Iringi</h3><div class="program-kisah">${p.kisah.map(k=>`<button type="button" onclick="bukaCampaignSlug('${k[0]}')"><b>${escHTML(k[1])}</b><span>${escHTML(k[2])}</span><span class="program-tautan" style="display:block;margin-top:8px">Lihat Galang Dananya &rsaquo;</span></button>`).join("")}</div>`:"";
-  const galeri=`<h3 style="margin:24px 0 4px">Dokumentasi Kegiatan</h3><div class="program-galeri">${p.foto.map(n=>`<img loading="lazy" decoding="async" src="${FOTO_PROGRAM(n)}" alt="Dokumentasi kegiatan ${escHTML(p.judul)}">`).join("")}</div>`;
+  const galeri=`<h3 style="margin:24px 0 4px">Dokumentasi Kegiatan</h3><div class="program-galeri">${daftarFoto.map(src=>`<img loading="lazy" decoding="async" src="${escHTML(src)}" alt="Dokumentasi kegiatan ${escHTML(p.judul)}">`).join("")}</div>`;
   const terkait=`<h3 style="margin:24px 0 4px">Galang Dana Terkait</h3><div class="program-chip-baris" style="margin-top:10px">${p.terkait.map(t=>`<button class="program-chip" onclick="bukaCampaignSlug('${t[0]}')">${escHTML(t[1])}</button>`).join("")}<button class="program-chip" onclick="tampilHalaman('laporan')">Lihat Laporan Penyaluran</button></div>`;
   wadah.innerHTML=`
     <h2 class="judul-bagian">${escHTML(p.judul)}</h2>
     <p class="subjudul">${escHTML(p.sub)}</p>
     <div class="relawan-banner" id="programBanner" aria-label="Foto kegiatan ${escHTML(p.judul)}">${slides}</div>
     <div class="kotak-putih" style="margin-top:22px;line-height:1.75;color:#3c4f5e">
-      ${p.logo?`<img class="program-logo" loading="lazy" decoding="async" src="${p.logo}" alt="${escHTML(p.logoAlt)}">`:""}
-      ${p.isi}
+      ${p.logo?`<img class="program-logo" loading="lazy" decoding="async" src="${escHTML(urlAman(p.logo))}" alt="${escHTML(p.logoAlt)}">`:""}
+      ${p.isiTeks?paragrafProgram(p.isiTeks):p.isi}
       ${kisah}
       <h3 style="margin:24px 0 8px">Bentuk Bantuan</h3>
       <ul style="padding-left:20px;margin:0">${p.bantuan.map(b=>`<li>${escHTML(b)}</li>`).join("")}</ul>
-      <div style="margin-top:16px">${p.penutup}</div>
+      <div style="margin-top:16px">${p.penutupTeks?paragrafProgram(p.penutupTeks):p.penutup}</div>
       ${galeri}
       ${terkait}
       <div class="program-aksi">
@@ -397,7 +463,7 @@ function bukaProgram(slug,lewatKembali){
   document.title=p.judul+" | SAPA Sesama";
   if(timerProgram) clearInterval(timerProgram);
   const banner=document.getElementById("programBanner");
-  if(banner&&p.foto.length>1){
+  if(banner&&daftarFoto.length>1){
     let urut=0,jeda=false,awalX=null;
     const gambar=[...banner.querySelectorAll(".relawan-slide")];
     const tampil=i=>{ gambar[urut]?.classList.remove("aktif"); urut=(i+gambar.length)%gambar.length; gambar[urut]?.classList.add("aktif"); };

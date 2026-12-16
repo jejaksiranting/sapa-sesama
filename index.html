@@ -444,7 +444,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     </div>
 
 
-    <div class="program-chip-baris"><b>Program Kemanusiaan SAPA:</b><button class="program-chip" onclick="bukaProgram('gerbang-pelosok')">#GERBANGPELOSOK</button><button class="program-chip" onclick="bukaProgram('rumah-singgah-sapa')">Rumah Singgah SAPA</button><button class="program-chip" onclick="bukaProgram('layanan-ambulans-sapa')">Layanan Ambulans</button><button class="program-chip" onclick="bukaProgram('santunan-sapa')">Santunan SAPA</button></div>
+    <div class="program-chip-baris"><b>Program Kemanusiaan SAPA:</b><button class="program-chip" data-program-chip="gerbang-pelosok" onclick="bukaProgram('gerbang-pelosok')">#GERBANGPELOSOK</button><button class="program-chip" data-program-chip="rumah-singgah-sapa" onclick="bukaProgram('rumah-singgah-sapa')">Rumah Singgah SAPA</button><button class="program-chip" data-program-chip="layanan-ambulans-sapa" onclick="bukaProgram('layanan-ambulans-sapa')">Layanan Ambulans</button><button class="program-chip" data-program-chip="santunan-sapa" onclick="bukaProgram('santunan-sapa')">Santunan SAPA</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <p id="petunjukPasang" class="sembunyi" style="font-size:14px;color:var(--abu);margin-top:14px"></p>
     </div>
@@ -1229,19 +1229,19 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <h3 style="margin:24px 0 8px">Program Kemanusiaan SAPA</h3>
       <p style="color:#3c4f5e">Empat program kemanusiaan yang dijalankan relawan SAPA untuk mendampingi warga yang membutuhkan. Tekan kartunya untuk melihat penjelasan, dokumentasi, dan galang dana terkaitnya.</p>
       <div class="program-grid">
-        <button type="button" class="program-kartu" onclick="bukaProgram('gerbang-pelosok')">
+        <button type="button" class="program-kartu" data-program-kartu="gerbang-pelosok" onclick="bukaProgram('gerbang-pelosok')">
           <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-02.jpg" alt="Pendampingan warga berobat oleh relawan SAPA"></span>
           <span class="program-isi" style="display:block"><h4>#GERBANGPELOSOK</h4><p>Gerakan Bantu Warga Pelosok: mengiringi warga dhuafa melanjutkan perjalanan pengobatannya, dari kampung hingga rumah sakit rujukan.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
-        <button type="button" class="program-kartu" onclick="bukaProgram('rumah-singgah-sapa')">
+        <button type="button" class="program-kartu" data-program-kartu="rumah-singgah-sapa" onclick="bukaProgram('rumah-singgah-sapa')">
           <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/sampul-ilustrasi/rumah-singgah-pasien.jpg" alt="Pasien dan keluarga tiba di Rumah Singgah SAPA" style="object-position:72% center"></span>
           <span class="program-isi" style="display:block"><h4>Rumah Singgah SAPA</h4><p>Tempat berteduh sementara bagi pasien dan keluarga yang berobat jauh dari rumah. Berteduh, Berjuang, Sehat Bersama.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
-        <button type="button" class="program-kartu" onclick="bukaProgram('layanan-ambulans-sapa')">
+        <button type="button" class="program-kartu" data-program-kartu="layanan-ambulans-sapa" onclick="bukaProgram('layanan-ambulans-sapa')">
           <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/bahan-campaign/ambulans__sisipan-1-unit-siaga.jpg" alt="Unit ambulans SAPA siaga melayani pasien"></span>
           <span class="program-isi" style="display:block"><h4>Layanan Ambulans SAPA</h4><p>Layanan ambulans 24 jam. Gratis bagi yang tidak mampu, kontribusi sukarela bagi yang mampu agar layanan tetap berjalan.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
-        <button type="button" class="program-kartu" onclick="bukaProgram('santunan-sapa')">
+        <button type="button" class="program-kartu" data-program-kartu="santunan-sapa" onclick="bukaProgram('santunan-sapa')">
           <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/kegiatan-relawan-05.jpg" alt="Penyaluran santunan oleh relawan SAPA"></span>
           <span class="program-isi" style="display:block"><h4>Santunan SAPA</h4><p>Santunan untuk anak yatim, lansia, dan keluarga rentan, disalurkan langsung oleh relawan dan dilaporkan terbuka.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
@@ -1344,9 +1344,9 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=516"></script>
-<script src="/assets/info.js?v=516"></script>
-<script src="/assets/tahap2.js?v=516"></script>
+<script src="/assets/utama.js?v=517"></script>
+<script src="/assets/info.js?v=517"></script>
+<script src="/assets/tahap2.js?v=517"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
