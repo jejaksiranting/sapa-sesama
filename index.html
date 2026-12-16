@@ -20,10 +20,10 @@
 <link rel="preconnect" href="https://ltnzgftbhkhnxokbqyem.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://app.midtrans.com">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0a5a84">
-<link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SAPA Sesama">
@@ -359,17 +359,17 @@ html.muat-campaign #muatAwal{display:flex;position:fixed;inset:0;z-index:200;bac
 var dikenal=["","daftar","akun","tentang-kami","relawan","daftar-galang-dana","semua-galang-dana","semua-campaign","donasi","laporan","program-mendesak","program-unggulan","program-jangka-panjang","kontak","syarat","privasi","faq","index.html","admin.html","kanal-admin.html"];
 if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_token")===-1){
  document.documentElement.classList.add("muat-campaign");
- setTimeout(function(){document.documentElement.classList.remove("muat-campaign");},5000);
+ var mulai=Date.now(); var cek=setInterval(function(){if(window.__campaignPublikDimuat||window.__campaignPublikGagal||Date.now()-mulai>30000){clearInterval(cek);document.documentElement.classList.remove("muat-campaign");}},250);
 }})();
 </script>
 </head>
 <body>
-<div id="muatAwal" role="status" aria-label="Memuat galang dana"><img src="assets/logo.png" alt="Logo SAPA Sesama" decoding="async"><div class="putar"></div><div>Memuat galang dana…</div></div>
+<div id="muatAwal" role="status" aria-label="Memuat galang dana"><img src="/assets/logo.png" alt="Logo SAPA Sesama" decoding="async"><div class="putar"></div><div>Memuat galang dana…</div></div>
 
 <header>
   <div class="bungkus header-dalam">
     <a class="logo" href="#" onclick="tampilHalaman('beranda');return false;">
-      <img class="logoSitus" decoding="async" src="assets/logo.png" alt="Logo SAPA">
+      <img class="logoSitus" decoding="async" src="/assets/logo.png" alt="Logo SAPA">
       <span>SAPA <b>Sesama</b></span>
     </a>
     <div class="cari">
@@ -397,13 +397,13 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     </div>
 
     <div class="menu-ikon">
-      <button onclick="tampilHalaman('mendesak')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-donasi.png" alt=""></span>Mendesak</button>
-      <button onclick="menuKategori('Kesehatan')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-kesehatan.png" alt=""></span>Kesehatan</button>
-      <button onclick="menuKategori('Pendidikan')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-pendidikan.png" alt=""></span>Pendidikan</button>
-      <button onclick="menuKategori('Bencana & Kemanusiaan')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-bencana.png" alt=""></span>Bencana</button>
-      <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-yatim.png" alt=""></span>Yatim Piatu</button>
+      <button onclick="tampilHalaman('mendesak')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-donasi.png" alt=""></span>Mendesak</button>
+      <button onclick="menuKategori('Kesehatan')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-kesehatan.png" alt=""></span>Kesehatan</button>
+      <button onclick="menuKategori('Pendidikan')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-pendidikan.png" alt=""></span>Pendidikan</button>
+      <button onclick="menuKategori('Bencana & Kemanusiaan')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-bencana.png" alt=""></span>Bencana</button>
+      <button onclick="menuKategori('Anak & Yatim')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-yatim.png" alt=""></span>Yatim Piatu</button>
       <button onclick="menuKategori('Lansia &amp; Difabel')"><span class="ikon-bulat ikon-gambar"><img src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/ikon-lansia-difabel.jpg" alt=""></span>Lansia &amp; Difabel</button>
-      <button onclick="menuKategori('Infrastruktur')"><span class="ikon-bulat ikon-gambar"><img src="assets/ikon-fasilitas.png" alt=""></span>Fasilitas Umum</button>
+      <button onclick="menuKategori('Infrastruktur')"><span class="ikon-bulat ikon-gambar"><img src="/assets/ikon-fasilitas.png" alt=""></span>Fasilitas Umum</button>
       <button onclick="tampilHalaman('relawan')"><span class="ikon-bulat ikon-gambar"><img src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/ikon-relawan.jpg" alt=""></span>Relawan</button>
       
     </div>
@@ -518,7 +518,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <section id="seksi-profil">
     <div class="bungkus">
       <div class="kartu-profil">
-        <img class="logoSitus" decoding="async" src="assets/logo.png" alt="Logo SAPA Sesama">
+        <img class="logoSitus" decoding="async" src="/assets/logo.png" alt="Logo SAPA Sesama">
         <h2>SAPA Sesama</h2>
         <p style="font-weight:600;color:#0a5a84;margin-top:2px">Platform Donasi &amp; Galang Dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya</p>
         <p>SAPA Sesama adalah wadah resmi pengumpulan donasi dan galang dana milik Yayasan Sahabat Amal Peduli Sesama Tasikmalaya. Berawal dari gerakan SAPA Peduli yang dirintis sejak tahun 2020, memasuki tahun 2027 kami bertransformasi menjadi SAPA Sesama yang hadir lebih modern, lebih transparan, dan lebih mudah dijangkau oleh siapa pun yang ingin berbagi kebaikan. Nama boleh berganti, semangatnya tetap sama yakni terus bergerak menghubungkan kebaikan untuk sesama.</p>
@@ -1198,7 +1198,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <div class="bungkus">
     <div class="kolom">
       <div>
-        <div class="logo-kaki"><img class="logoSitus" decoding="async" src="assets/logo.png" alt="Logo SAPA Sesama"><b>SAPA Sesama</b></div>
+        <div class="logo-kaki"><img class="logoSitus" decoding="async" src="/assets/logo.png" alt="Logo SAPA Sesama"><b>SAPA Sesama</b></div>
         <p>Platform Donasi &amp; Galang Dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya.</p>
         <p style="margin-top:8px">Ruang untuk menghubungkan kepedulian, mempertemukan kebaikan, dan menghadirkan harapan bagi mereka yang membutuhkan.</p>
         <p id="sloganYayasan" style="margin-top:8px;font-style:italic">&ldquo;Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama&rdquo;</p>
@@ -1271,13 +1271,9 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/utama.js?v=510"></script>
-<script src="assets/program1.js"></script>
-<script src="assets/program2.js"></script>
-<script src="assets/program3.js"></script>
-<script src="assets/program4.js"></script>
-<script src="assets/info.js?v=510"></script>
-<script src="assets/tahap2.js?v=510"></script>
+<script src="/assets/utama.js?v=511"></script>
+<script src="/assets/info.js?v=511"></script>
+<script src="/assets/tahap2.js?v=511"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
