@@ -364,16 +364,16 @@ html.muat-campaign #muatAwal{display:flex;position:fixed;inset:0;z-index:200;bac
 @keyframes putarMuat{to{transform:rotate(360deg)}}
 
 /* ===== Program Kemanusiaan SAPA ===== */
-.program-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+.program-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .program-kartu{background:#fff;border:1px solid #d9edf2;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(7,42,64,.07);cursor:pointer;text-align:left;font-family:inherit;padding:0}
 .program-kartu:hover{box-shadow:0 8px 24px rgba(7,42,64,.14)}
-.program-kartu .program-gambar{height:150px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.program-kartu .program-gambar img{width:100%;height:100%;object-fit:cover;display:block}
-.program-kartu .program-gambar.logo img{object-fit:contain;padding:10px;box-sizing:border-box}
+.program-kartu .program-gambar{display:block;aspect-ratio:16/10;background:#e8f4f8;overflow:hidden}
+.program-kartu .program-gambar img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .program-kartu .program-isi{padding:16px}
 .program-kartu h4{margin:0 0 6px;color:var(--biru-gelap);font-size:17px}
 .program-kartu p{margin:0;color:#3c4f5e;font-size:14px;line-height:1.6}
 .program-kartu .program-tautan{display:inline-block;margin-top:10px;color:var(--biru);font-weight:800;font-size:14px}
+@media(max-width:640px){.program-grid{gap:10px}.program-kartu .program-isi{padding:12px}.program-kartu h4{font-size:15px}.program-kartu p{font-size:12.5px;line-height:1.5}}
 .program-chip-baris{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .program-chip-baris b{color:var(--biru-gelap);font-size:13.5px}
 .program-chip{border:1.5px solid #bfe3ee;background:#f2fafc;color:var(--biru-gelap);font-weight:700;font-size:13px;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit}
@@ -1234,11 +1234,11 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
           <span class="program-isi" style="display:block"><h4>#GERBANGPELOSOK</h4><p>Gerakan Bantu Warga Pelosok: mengiringi warga dhuafa melanjutkan perjalanan pengobatannya, dari kampung hingga rumah sakit rujukan.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
         <button type="button" class="program-kartu" onclick="bukaProgram('rumah-singgah-sapa')">
-          <span class="program-gambar logo"><img loading="lazy" decoding="async" src="/assets/logo-rumah-singgah.svg" alt="Logo Rumah Singgah SAPA"></span>
+          <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/sampul-ilustrasi/rumah-singgah-pasien.jpg" alt="Pasien dan keluarga tiba di Rumah Singgah SAPA" style="object-position:72% center"></span>
           <span class="program-isi" style="display:block"><h4>Rumah Singgah SAPA</h4><p>Tempat berteduh sementara bagi pasien dan keluarga yang berobat jauh dari rumah. Berteduh, Berjuang, Sehat Bersama.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
         <button type="button" class="program-kartu" onclick="bukaProgram('layanan-ambulans-sapa')">
-          <span class="program-gambar logo"><img loading="lazy" decoding="async" src="/assets/logo-ambulans-tamu.svg" alt="Logo Tasikmalaya Ambulance Medical Utama"></span>
+          <span class="program-gambar"><img loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/bahan-campaign/ambulans__sisipan-1-unit-siaga.jpg" alt="Unit ambulans SAPA siaga melayani pasien"></span>
           <span class="program-isi" style="display:block"><h4>Layanan Ambulans SAPA</h4><p>Layanan ambulans 24 jam. Gratis bagi yang tidak mampu, kontribusi sukarela bagi yang mampu agar layanan tetap berjalan.</p><span class="program-tautan">Lihat Program &rsaquo;</span></span>
         </button>
         <button type="button" class="program-kartu" onclick="bukaProgram('santunan-sapa')">
@@ -1344,9 +1344,9 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=515"></script>
-<script src="/assets/info.js?v=515"></script>
-<script src="/assets/tahap2.js?v=515"></script>
+<script src="/assets/utama.js?v=516"></script>
+<script src="/assets/info.js?v=516"></script>
+<script src="/assets/tahap2.js?v=516"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
 </html>
