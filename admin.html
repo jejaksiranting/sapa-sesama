@@ -220,6 +220,7 @@
           <label>Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
           <textarea id="cAjakan" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya"></textarea>
           <button class="btn" onclick="simpanDraftAdmin()">Simpan Campaign</button>
+          <button class="btn btn-abu" onclick="muatDraftAdmin(true)">Buka Draft Tersimpan</button>
           <button class="btn" onclick="simpanCampaign()">Terbitkan</button>
           <button type="button" class="btn btn-abu" onclick="unduhInstrumen()">Unduh Instrumen</button>
           <button class="btn btn-abu" onclick="resetFormCampaign()">Bersihkan</button>
@@ -330,6 +331,7 @@
       <div class="kartu">
         <h3>Banner Utama</h3>
         <p style="font-size:13px;color:#5a7182;margin-top:4px">Banner adalah gambar desain jadi (tulisan menyatu di foto). Banner aktif tampil bergeser otomatis di beranda; klik banner membuka campaign tujuannya.</p>
+        <input id="bId" type="hidden">
         <label>Unggah gambar banner</label><input id="bFotoFile" type="file" accept="image/*">
         <label>atau alamat gambar (URL)</label><input id="bFotoUrl" placeholder="https://...">
         <div class="grid2">
@@ -344,7 +346,8 @@
             <datalist id="bDaftarUrutan"></datalist>
           </div>
         </div>
-        <button class="btn" style="margin-top:16px" onclick="simpanBanner()">Simpan Banner</button>
+        <button class="btn" style="margin-top:16px" id="btnSimpanBanner" onclick="simpanBanner()">Simpan Banner</button>
+        <button class="btn btn-abu sembunyi" style="margin-top:16px" id="btnBatalBanner" onclick="batalEditBanner()">Batal Edit</button>
       </div>
       <div class="kartu"><h3 style="margin-bottom:10px">Daftar Banner Utama</h3><div id="listBanner">Memuat…</div></div>
     
@@ -562,8 +565,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=506"></script>
-<script src="assets/admin-dana.js?v=506"></script>
-<script src="assets/admin-atur.js?v=506"></script>
+<script src="assets/admin.js?v=508"></script>
+<script src="assets/admin-dana.js?v=508"></script>
+<script src="assets/admin-atur.js?v=508"></script>
 </body>
 </html>

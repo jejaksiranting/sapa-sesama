@@ -33,7 +33,9 @@ function indukKategori(k){
   for(const induk in POHON_KATEGORI) if(POHON_KATEGORI[induk].includes(k)) return induk;
   return k;
 }
+function normalKategori(k){ return k==="Infrastruktur"?"Fasilitas Umum":k; }
 function cocokKategori(c, aktif){
+  aktif=normalKategori(aktif);
   if(aktif==="Lansia & Difabel")
     return ["Peduli Lansia","Difabel"].includes(c.kategori) || ["Peduli Lansia","Difabel"].includes(indukKategori(c.kategori));
   return aktif==="Semua" || c.kategori===aktif || indukKategori(c.kategori)===aktif;
@@ -64,31 +66,136 @@ const PROGRAM = [
  ["Lingkungan & Kebencanaan","Penghijauan, edukasi lingkungan, kesiapsiagaan dan tanggap darurat bencana."]
 ];
 
-const rp = n => "Rp" + n.toLocaleString("id-ID");
+const rp = n => "Rp" + (Number(n)||0).toLocaleString("id-ID");
+/* Escape semua teks dari pengguna/database sebelum masuk innerHTML. */
+function escHTML(v){ return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function urlAman(v){
+  const u=String(v||"").trim();
+  if(!u) return "";
+  if(/^https?:\/\//i.test(u)||/^assets\//.test(u)||/^\/(?!\/)/.test(u)||/^data:image\//i.test(u)) return u;
+  return "";
+}
+function persenCampaign(c){ const t=Number(c&&c.target)||0; return t>0?Math.min(100,Math.max(0,Math.round((Number(c.terkumpul)||0)/t*100))):0; }
+function jumlahDonatur(c){
+  if(!c) return 0;
+  const tercatat=Math.max(Number(c.jumlahDonatur)||0,Number(c.donaturCount)||0,typeof c.donatur==="number"?c.donatur:0);
+  const daftar=Array.isArray(c.donatur)?c.donatur.length:0;
+  return Math.max(tercatat,daftar);
+}
+function sudahDiiklankan(c){ return !!c&&(c.tingkat_verifikasi==="optimasi"||c.tingkatVerifikasi==="optimasi"||(Number(c.iklan_terpakai??c.iklanTerpakai)||0)>0); }
+function campaignTerverifikasi(c){ return !!c&&(c.terverifikasi===true||["terverifikasi","optimasi"].includes(c.tingkat_verifikasi||c.tingkatVerifikasi)); }
+/* Satu rumus keuangan dipakai di semua tampilan agar fee/saldo konsisten:
+   bersih = terkumpul - iklan terpakai - admin bank terpotong;
+   yayasan 10% & platform 5% dari bersih (atau nilai terkunci saat berakhir);
+   saldo = bersih - yayasan - platform - sudah dicairkan - pencairan menunggu. */
+function hitungKeuangan(terkumpul,iklan,bank,dicairkan,menunggu,kunciYayasan,kunciPlatform){
+  const kotor=Math.max(0,Number(terkumpul)||0);
+  const biayaIklan=Math.max(0,Number(iklan)||0), biayaBank=Math.max(0,Number(bank)||0);
+  const bersih=Math.max(0,kotor-biayaIklan-biayaBank);
+  const yayasan=kunciYayasan!=null?Math.max(0,Number(kunciYayasan)||0):Math.round(bersih*0.10);
+  const platform=kunciPlatform!=null?Math.max(0,Number(kunciPlatform)||0):Math.round(bersih*0.05);
+  const cair=Math.max(0,Number(dicairkan)||0), tunggu=Math.max(0,Number(menunggu)||0);
+  return {kotor,iklan:biayaIklan,bank:biayaBank,bersih,yayasan,platform,dicairkan:cair,menunggu:tunggu,
+    sisaBersih:Math.max(0,bersih-yayasan-platform),
+    saldo:Math.max(0,bersih-yayasan-platform-cair-tunggu)};
+}
+function bersihkanHTMLCerita(html){
+  const wadah=document.createElement("div");
+  wadah.innerHTML=String(html||"");
+  const boleh=new Set(["P","BR","B","STRONG","I","EM","H3","UL","OL","LI","BLOCKQUOTE","A","IMG","DIV","SPAN"]);
+  [...wadah.querySelectorAll("*")].forEach(el=>{
+    if(!boleh.has(el.tagName)){ el.replaceWith(...el.childNodes); return; }
+    [...el.attributes].forEach(a=>{
+      const nama=a.name.toLowerCase();
+      if(el.tagName==="A"&&nama==="href"&&/^(https?:|mailto:)/i.test(a.value)) return;
+      if(el.tagName==="IMG"&&((nama==="src"&&urlAman(a.value))||nama==="alt")) return;
+      if(nama==="style"&&el.tagName==="IMG") return;
+      el.removeAttribute(a.name);
+    });
+    if(el.tagName==="A"){ el.setAttribute("rel","noopener noreferrer"); el.setAttribute("target","_blank"); }
+    if(el.tagName==="IMG"&&!urlAman(el.getAttribute("src"))) el.remove();
+  });
+  return wadah.innerHTML;
+}
 let kategoriAktif = "Semua";
 let campaignAktif = null;
 
 const ALAMAT_HALAMAN={beranda:"",tentang:"tentang-kami",ajukan:"akun",galang:"daftar-galang-dana",daftar:"semua-galang-dana",donasi:"donasi",laporan:"laporan",relawan:"relawan",mendesak:"program-mendesak",unggulan:"program-unggulan",panjang:"program-jangka-panjang"};
 let riwayatHalaman=[];
+let modeDaftarKhusus=null; /* {jenis:"sapa"} untuk Lihat Semua Program SAPA */
+let bukaDaftarKhususSesaat=false;
+let urutanRiwayatBrowser=0;
+const JUDUL_TAB_BAKU="SAPA Sesama \u2014 Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya";
+function alamatHalaman(nama){
+  if(["detail","rincian","penggalang"].includes(nama))
+    return campaignAktif?"/"+(campaignAktif.slug||campaignAktif.id):"/";
+  if(nama==="donasi")
+    return campaignAktif?"/"+(campaignAktif.slug||campaignAktif.id)+"?donasi=1":"/";
+  if(nama in ALAMAT_HALAMAN){
+    const alamat=ALAMAT_HALAMAN[nama];
+    return alamat?"/"+alamat:"/";
+  }
+  return null; /* info: alamat diatur bukaInfo */
+}
 function tampilHalaman(nama,lewatKembali){
+  const tujuanEl=document.getElementById("hal-"+nama);
+  if(!tujuanEl) nama="beranda";
+  if(nama!=="detail") document.documentElement.classList.remove("muat-campaign");
+  if(nama!=="detail") document.title=JUDUL_TAB_BAKU;
   const aktif=document.querySelector(".halaman.tampil");
   const sebelum=aktif?aktif.id.replace("hal-",""):null;
-  if(!lewatKembali && sebelum && sebelum!==nama) riwayatHalaman.push(sebelum);
+  if(nama==="daftar"&&sebelum==="daftar"&&!bukaDaftarKhususSesaat&&modeDaftarKhusus){
+    modeDaftarKhusus=null; renderCampaign();
+  }
+  if(nama!=="daftar"&&!["detail","donasi","rincian","penggalang"].includes(nama)) modeDaftarKhusus=null;
+  if(!lewatKembali && sebelum && sebelum!==nama)
+    riwayatHalaman.push({halaman:sebelum,campaignId:campaignAktif?campaignAktif.id:null,info:typeof infoAktif!=="undefined"?infoAktif:null});
   document.querySelectorAll(".halaman").forEach(h=>h.classList.remove("tampil"));
   document.getElementById("hal-"+nama).classList.add("tampil");
   document.querySelectorAll(".nav-bawah button").forEach(b=>b.classList.toggle("aktif",b.dataset.hal===nama));
-  if(nama in ALAMAT_HALAMAN){
-    const alamat=ALAMAT_HALAMAN[nama];
-    history.replaceState(null,"",alamat?"/"+alamat:"/"+location.search);
+  const alamat=alamatHalaman(nama);
+  if(alamat){
+    const kini=location.pathname+location.search;
+    if(lewatKembali||alamat===kini){
+      history.replaceState({sapa:urutanRiwayatBrowser,halaman:nama},"",alamat);
+    }else{
+      urutanRiwayatBrowser++;
+      history.pushState({sapa:urutanRiwayatBrowser,halaman:nama},"",alamat);
+    }
   }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function kembaliSelangkah(){
+  if(history.state&&Number(history.state.sapa)>0){ history.back(); return; }
   const tujuan=riwayatHalaman.pop();
-  if(tujuan && tujuan.indexOf("info:")===0){ bukaInfo(tujuan.slice(5),true); return; }
-  if(tujuan==="detail" && campaignAktif){ tampilHalaman("detail",true); if(campaignAktif.slug) history.replaceState(null,"","/"+campaignAktif.slug); return; }
-  tampilHalaman(tujuan||"beranda",true);
+  if(!tujuan){ tampilHalaman("beranda",true); return; }
+  const nama=typeof tujuan==="string"?tujuan:tujuan.halaman;
+  if(typeof tujuan==="string"&&tujuan.indexOf("info:")===0){ bukaInfo(tujuan.slice(5),true); return; }
+  if(nama==="info"&&tujuan.info){ bukaInfo(tujuan.info,true); return; }
+  if(["detail","donasi","rincian","penggalang"].includes(nama)&&tujuan.campaignId){
+    const c=CAMPAIGNS.find(x=>x.id===tujuan.campaignId);
+    if(c){ campaignAktif=c; if(nama==="detail"){ bukaCampaign(c.id,true); return; } }
+  }
+  tampilHalaman(nama||"beranda",true);
 }
+window.addEventListener("popstate",e=>{
+  urutanRiwayatBrowser=e.state&&Number(e.state.sapa)?Number(e.state.sapa):0;
+  riwayatHalaman=[];
+  const jalur=location.pathname.replace(/^\/+|\/+$/g,"");
+  const peta={"":"beranda","tentang-kami":"tentang","akun":"ajukan","daftar-galang-dana":"galang",
+    "semua-galang-dana":"daftar","semua-campaign":"daftar","donasi":"daftar","laporan":"laporan",
+    "relawan":"relawan","program-mendesak":"mendesak","program-unggulan":"unggulan",
+    "program-jangka-panjang":"panjang"};
+  if(jalur==="daftar"){ tampilHalaman("ajukan",true); tampilDaftar(); return; }
+  if(["kontak","syarat","privasi","faq"].includes(jalur)){ bukaInfo(jalur,true); return; }
+  if(jalur in peta){ tampilHalaman(peta[jalur],true); if(peta[jalur]==="ajukan") segarkanAkun(); return; }
+  let kunci=jalur; try{ kunci=decodeURIComponent(jalur); }catch(err){}
+  const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci);
+  if(c){
+    bukaCampaign(c.id,true);
+    if(new URLSearchParams(location.search).get("donasi")==="1") bukaFormulirDonasi(true);
+  }else tampilHalaman("beranda",true);
+});
 function selesaikanRuteAwal(hanyaCampaign){
   const jalur=location.pathname.replace(/^\/+|\/+$/g,"");
   const h=location.hash.slice(1)||jalur;
@@ -111,9 +218,40 @@ function selesaikanRuteAwal(hanyaCampaign){
     if(["kontak","syarat","privasi","faq"].includes(h)){ bukaInfo(h); return; }
   }
   if(h.length>1 && !h.includes("access_token") && !h.includes("error=") && !h.includes("error_description")){
-    const kunci=decodeURIComponent(h);
+    let kunci=h; try{ kunci=decodeURIComponent(h); }catch(e){}
     const c=CAMPAIGNS.find(x=>x.slug===kunci||String(x.id)===kunci);
-    if(c) bukaCampaign(c.id);
+    if(c){
+      bukaCampaign(c.id);
+      if(new URLSearchParams(location.search).get("donasi")==="1") bukaFormulirDonasi(true);
+    }else if(!hanyaCampaign||window.__campaignPublikDimuat){
+      periksaSlugTakDikenal(kunci);
+    }
+  }
+}
+async function periksaSlugTakDikenal(kunci){
+  /* Data publik mungkin belum selesai dimuat: tanya database dulu sebelum
+     menyatakan link tidak ditemukan, agar slug sah tidak ditolak. */
+  try{
+    const kolom=/^\d+$/.test(kunci)?"id":"slug";
+    const {data,error}=await klienPublik().from("campaigns").select("id,slug,status")
+      .eq(kolom,kolom==="id"?Number(kunci):kunci).maybeSingle();
+    if(!error&&data&&["aktif","selesai"].includes(data.status)){
+      for(let i=0;i<20;i++){
+        const c=CAMPAIGNS.find(x=>x.id===data.id);
+        if(c){ bukaCampaign(c.id);
+          if(new URLSearchParams(location.search).get("donasi")==="1") bukaFormulirDonasi(true);
+          return; }
+        await new Promise(r=>setTimeout(r,500));
+      }
+      return; /* data belum tiba; jangan nyatakan tidak ditemukan */
+    }
+    if(error) return; /* tidak bisa memastikan; biarkan beranda tampil */
+  }catch(e){ return; }
+  tampilHalaman("beranda",true);
+  const pengumuman=document.getElementById("pengumumanSitus");
+  if(pengumuman){
+    pengumuman.textContent="Maaf, galang dana dengan link \u201C"+kunci+"\u201D tidak ditemukan atau sudah tidak tampil. Berikut galang dana yang sedang berjalan.";
+    pengumuman.classList.remove("sembunyi");
   }
 }
 function gulirKe(sel){
@@ -123,15 +261,17 @@ function gulirKe(sel){
 }
 
 function kartuHTML(c){
-  const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-  return `<article class="kartu" onclick="bukaCampaign(${c.id})">
-    <div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
+  const persen=persenCampaign(c);
+  const foto=urlAman(c.foto);
+  const warna=/^linear-gradient\([#0-9a-zA-Z,()%\.\s-]+\)$/.test(c.warna||"")?c.warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)";
+  return `<article class="kartu" onclick="bukaCampaign(${Number(c.id)||0})">
+    <div class="sampul" style="background:${warna}"><span class="lencana">${escHTML(c.kategori)}</span>${foto?`<img src="${escHTML(foto)}" alt="${escHTML(c.judul)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:escHTML(c.judul)}</div>
     <div class="isi">
-      <h3>${c.judul}</h3>
-      <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
+      <h3>${escHTML(c.judul)}</h3>
+      <div class="penggalang">${campaignTerverifikasi(c)?'<span class="verif" title="Terverifikasi SAPA Sesama">&#10003;</span> ':""}<b>${escHTML(c.namaTampilPenggalang||c.penggalang)}</b></div>
       <div class="bar"><i style="width:${persen}%"></i></div>
       <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-      <div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)==="∞"?"∞":labelSisaHari(c)}</span></div>
+      <div class="angka"><span>${jumlahDonatur(c)} Donatur</span><span>${escHTML(labelSisaHari(c))}</span></div>
     </div></article>`;
 }
 let timerKatalog=[];
@@ -182,11 +322,12 @@ function renderKategori(){
   const w=document.getElementById("pilihKategori");
   if(!w) return;
   w.innerHTML = `<option value="Semua">Pilih kategori kebaikanmu</option>` + Object.entries(POHON_KATEGORI).map(([induk,subs])=>
-    `<optgroup label="${induk}"><option value="${induk}">Semua ${induk}</option>` +
-    subs.map(k=>`<option value="${k}">${k}</option>`).join("") + `</optgroup>`).join("");
+    `<optgroup label="${escHTML(induk)}"><option value="${escHTML(induk)}">Semua ${escHTML(induk)}</option>` +
+    subs.map(k=>`<option value="${escHTML(k)}">${escHTML(k)}</option>`).join("") + `</optgroup>`).join("");
   w.value = kategoriAktif;
 }
 function pilihKategori(k,tanpaGulir){
+  k=normalKategori(k); modeDaftarKhusus=null;
   kategoriAktif=k; renderKategori(); renderCampaign(); if(k==="Semua") renderDaftar();
   const judul=document.getElementById("judulJembatan");
   if(judul) judul.textContent = k==="Semua" ? "Jembatan Kebaikan" : "Jembatan Kebaikan — "+k;
@@ -197,36 +338,32 @@ function pilihKategori(k,tanpaGulir){
 
 function renderCampaign(filterTeks=""){
   const grid=document.getElementById("gridCampaign");
-  const daftar=CAMPAIGNS.filter(c=>cocokKategori(c,kategoriAktif) && c.judul.toLowerCase().includes(filterTeks.toLowerCase()));
-  document.getElementById("hasilKosong").classList.toggle("sembunyi", daftar.length>0);
+  if(!grid) return;
+  let daftar;
+  if(modeDaftarKhusus&&modeDaftarKhusus.jenis==="sapa"&&!filterTeks){
+    daftar=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
+  }else{
+    daftar=CAMPAIGNS.filter(c=>cocokKategori(c,kategoriAktif) && String(c.judul||"").toLowerCase().includes(filterTeks.toLowerCase()));
+  }
+  const kosong=document.getElementById("hasilKosong");
+  if(kosong) kosong.classList.toggle("sembunyi", daftar.length>0);
   const batasBeranda = window.innerWidth<=820 ? 2 : 6;
-  const kartu = c=>{
-    const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-    return `<article class="kartu" onclick="bukaCampaign(${c.id})">
-      <div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div>
-      <div class="isi">
-        <h3>${c.judul}</h3>
-        <div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div>
-        <div class="bar"><i style="width:${persen}%"></i></div>
-        <div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-        <div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)}</span></div>
-      </div></article>`;
-  };
-  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartu).join("");
+  grid.innerHTML = daftar.slice(0,batasBeranda).map(kartuHTML).join("");
   const gridSemua=document.getElementById("gridSemua");
   const katalog=document.getElementById("daftarKatalog");
-  if(gridSemua) gridSemua.innerHTML = daftar.map(kartu).join("");
+  if(gridSemua) gridSemua.innerHTML = daftar.map(kartuHTML).join("");
   if(gridSemua && katalog){
-    const semuaKategori = kategoriAktif==="Semua" && !filterTeks;
+    const semuaKategori = kategoriAktif==="Semua" && !filterTeks && !modeDaftarKhusus;
     gridSemua.style.display = semuaKategori ? "none" : "";
     katalog.style.display = semuaKategori ? "" : "none";
   }
-  document.getElementById("stat-terkumpul").textContent = rp(CAMPAIGNS.reduce((a,c)=>a+c.terkumpul,0));
-  document.getElementById("stat-galang dana").textContent = CAMPAIGNS.length;
-  document.getElementById("stat-donatur").textContent = CAMPAIGNS.reduce((a,c)=>a+c.donatur.length,0) + "+";
-  document.getElementById("stat-tersalurkan").textContent = rp(DANA_TERSALURKAN);
-  ["stat-program","stat-program-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el&&CAMPAIGNS.length>Number(el.textContent||0)) el.textContent=CAMPAIGNS.length; });
-  ["stat-terbantu","stat-terbantu-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el&&(!el.textContent||el.textContent==="0")) el.textContent=CAMPAIGNS.filter(c=>(c.dicairkan||0)>0).length; });
+  const aturStat=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.textContent=nilai; };
+  aturStat("stat-terkumpul",rp(CAMPAIGNS.reduce((a,c)=>a+(Number(c.terkumpul)||0),0)));
+  aturStat("stat-galang dana",CAMPAIGNS.length);
+  aturStat("stat-donatur",CAMPAIGNS.reduce((a,c)=>a+jumlahDonatur(c),0) + "+");
+  aturStat("stat-tersalurkan",rp(CAMPAIGNS.reduce((a,c)=>a+(Number(c.dicairkan)||0),0)||DANA_TERSALURKAN));
+  ["stat-program","stat-program-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=Math.max(CAMPAIGNS.length,Number(el.textContent)||0); });
+  ["stat-terbantu","stat-terbantu-relawan"].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=Math.max(CAMPAIGNS.filter(c=>(Number(c.dicairkan)||0)>0).length,Number(el.textContent)||0); });
   sesuaikanStat();
 }
 function sesuaikanStat(){
@@ -290,6 +427,83 @@ function keteranganHasil(el,jenis,teks){
   el.style.cssText=(gaya[jenis]||gaya.berhasil)+";border-radius:10px;padding:11px 13px;font-size:14px;margin:0;display:block";
   el.scrollIntoView({behavior:"smooth",block:"center"});
   el.textContent=teks;
+}
+/* Angka publik disegarkan dari database: jumlah donatur tercatat (bukan
+   panjang daftar doa yang dibatasi), terkumpul, dicairkan, fee, verifikasi,
+   dan Pixel/Tag per campaign. tahap2.js tidak meneruskan kolom-kolom ini. */
+let segarAngkaTerakhir=0, segarAngkaBerjalan=false;
+async function segarkanAngkaCampaign(paksa){
+  const kini=Date.now();
+  if(segarAngkaBerjalan||(!paksa&&kini-segarAngkaTerakhir<30000)) return;
+  segarAngkaBerjalan=true;
+  try{
+    const {data,error}=await klienPublik().from("campaigns")
+      .select("id,terkumpul,donatur,dicairkan,iklan_terpakai,admin_bank_terpotong,tingkat_verifikasi,terverifikasi,pixel_meta,tag_google,status")
+      .in("status",["aktif","selesai"]);
+    if(error||!data) return;
+    window.__campaignPublikDimuat=true;
+    let berubah=false;
+    data.forEach(r=>{
+      const c=CAMPAIGNS.find(x=>x.id===r.id); if(!c) return;
+      const baru={jumlahDonatur:Number(r.donatur)||0,terkumpul:Number(r.terkumpul)||0,
+        dicairkan:Number(r.dicairkan)||0,iklanTerpakai:Number(r.iklan_terpakai)||0,
+        adminBankTerpotong:Number(r.admin_bank_terpotong)||0,
+        tingkatVerifikasi:r.tingkat_verifikasi||c.tingkatVerifikasi,
+        terverifikasi:!!r.terverifikasi,pixelMeta:r.pixel_meta||"",tagGoogle:r.tag_google||""};
+      Object.keys(baru).forEach(k=>{ if(c[k]!==baru[k]){ c[k]=baru[k]; berubah=true; } });
+    });
+    segarAngkaTerakhir=kini;
+    if(berubah){ renderCampaign(); renderDaftar(); renderSlider(); }
+  }catch(e){}finally{ segarAngkaBerjalan=false; }
+}
+/* Pixel Meta & Tag Google melekat per campaign (bukan hanya global situs). */
+const pixelCampaignTerpasang=new Set(), tagCampaignTerpasang=new Set();
+function pasangPixelCampaign(c){
+  if(!c) return;
+  const pixel=String(c.pixelMeta||c.pixel_meta||"").trim();
+  const tag=String(c.tagGoogle||c.tag_google||"").trim();
+  if(/^\d{5,20}$/.test(pixel)&&!pixelCampaignTerpasang.has(pixel)){
+    pixelCampaignTerpasang.add(pixel);
+    const init=()=>{ try{ window.fbq("init",pixel); window.fbq("trackSingle",pixel,"PageView"); }catch(e){} };
+    if(window.fbq) init();
+    else{
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      init();
+    }
+  }
+  if(/^(AW|G|GT)-[A-Z0-9-]+$/i.test(tag)&&!tagCampaignTerpasang.has(tag)){
+    tagCampaignTerpasang.add(tag);
+    if(!window.gtag){
+      const sc=document.createElement("script"); sc.async=true;
+      sc.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(tag);
+      document.head.appendChild(sc);
+      window.dataLayer=window.dataLayer||[];
+      window.gtag=function(){ window.dataLayer.push(arguments); };
+      window.gtag("js",new Date());
+    }
+    try{ window.gtag("config",tag); }catch(e){}
+  }
+}
+function lacakEventCampaign(c,namaEvent,nilai){
+  if(!c) return;
+  pasangPixelCampaign(c);
+  const pixel=String(c.pixelMeta||c.pixel_meta||"").trim();
+  const tag=String(c.tagGoogle||c.tag_google||"").trim();
+  const isi={content_ids:[String(c.id)],content_name:c.judul||"",content_type:"product",
+    currency:"IDR",value:Number(nilai)||0};
+  try{
+    if(window.fbq){
+      if(/^\d{5,20}$/.test(pixel)) window.fbq("trackSingle",pixel,namaEvent,isi);
+      else window.fbq("track",namaEvent,isi);
+    }
+  }catch(e){}
+  try{
+    if(window.gtag){
+      const peta={ViewContent:"view_item",InitiateCheckout:"begin_checkout",Purchase:"purchase",Donate:"donate"};
+      window.gtag("event",peta[namaEvent]||namaEvent.toLowerCase(),
+        Object.assign({send_to:tag||undefined,transaction_id:namaEvent==="Purchase"?"sapa-"+c.id+"-"+Date.now():undefined},isi));
+    }
+  }catch(e){}
 }
 let sbPublik=null;
 let gagalGoogleAwal=location.hash.includes("error=")||location.hash.includes("error_description");
@@ -356,8 +570,8 @@ async function segarkanAkun(){
     masuk.innerHTML=
       (sambutan?"<div style='background:#e7f6ec;border:1px solid #a9dcbc;color:#146c2e;border-radius:10px;padding:11px 13px;font-size:14px;margin-bottom:14px'><b>Pendaftaran berhasil.</b> Selamat datang di SAPA Sesama. Akunmu sudah aktif dan kamu sudah masuk.</div>":"")
       +"<div style='display:flex;gap:12px;align-items:center'>"
-      +"<div id='akunFotoSaya' style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden;flex:none'>"+inisial+"</div>"
-      +"<div><b id='akunNamaSaya' style='font-size:17px'>"+emailSaya+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+emailSaya+"</span></div></div>"
+      +"<div id='akunFotoSaya' style='width:52px;height:52px;border-radius:50%;background:#e8f2f7;color:var(--biru-gelap);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden;flex:none'>"+escHTML(inisial)+"</div>"
+      +"<div><b id='akunNamaSaya' style='font-size:17px'>"+escHTML(emailSaya)+"</b><br><span style='color:var(--abu);font-size:13.5px'>"+escHTML(emailSaya)+"</span></div></div>"
       +"<div style='display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3edf3;border-radius:12px;margin-top:16px;overflow:hidden'>"
       +"<div style='padding:14px;border-right:1px solid #e3edf3'><b id='akunKaliDonasi' style='font-size:18px'>0x</b><br><span style='color:var(--abu);font-size:13px'>Berdonasi</span></div>"
       +"<div style='padding:14px'><b id='akunTotalDonasi' style='font-size:18px'>Rp0</b><br><span style='color:var(--abu);font-size:13px'>Total Donasi Saya</span></div></div>"
@@ -398,6 +612,8 @@ async function segarkanAkun(){
 }
 
 function bukaBagianAkun(id){
+  if(id==="kotakFormulirPengajuan"&&!window.ubahCampaignId&&typeof modeFormulirPengajuan!=="undefined"&&modeFormulirPengajuan==="ubah")
+    resetFormulirPengajuan();
   const bagian=["kotakDonasiSaya","kotakSedekahRutin","kotakMilikSaya","kotakNotifikasi","kotakFormulirPengajuan","kotakProfilPublik","kotakPengaturan"];
   bagian.forEach(b=>{ const el=document.getElementById(b); if(el){ el.style.display=(b===id)?"grid":"none"; el.dataset.bagianTerbuka=(b===id)?"1":"0"; } });
   const akun=document.getElementById("kotakAkun");
@@ -441,14 +657,14 @@ async function muatNotifikasiSaya(){
   if(!daftar||!daftar.length){ el.innerHTML="<p style='color:var(--abu);font-size:14px;margin:0'>Belum ada notifikasi. Pemberitahuan dari Admin SAPA Sesama akan tampil di sini.</p>"; return; }
   el.innerHTML=daftar.map(n=>`<div style="border:1px solid ${n.dibaca_pada?"#e3edf3":"#f0d9b5"};background:${n.dibaca_pada?"#fff":"#fdf8ef"};border-radius:12px;padding:12px 14px;margin-top:10px">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
-      <b style="font-size:14.5px;color:#1c2b36">${String(n.judul||"Pemberitahuan").replace(/</g,"&lt;")}</b>
+      <b style="font-size:14.5px;color:#1c2b36">${escHTML(n.judul||"Pemberitahuan")}</b>
       ${n.dibaca_pada?"":"<span style='background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;white-space:nowrap'>Baru</span>"}
     </div>
     <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${n.dibuat?new Date(n.dibuat).toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):""}</div>
-    <p style="white-space:pre-line;color:#3c4f5e;font-size:14px;line-height:1.65;margin:8px 0 0">${String(n.pesan||"").replace(/</g,"&lt;")}</p>
+    <p style="white-space:pre-line;color:#3c4f5e;font-size:14px;line-height:1.65;margin:8px 0 0">${escHTML(n.pesan||"")}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      ${n.slug?`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${n.id},true);history.replaceState(null,'','/${n.slug}');selesaikanRuteAwal(true)">Lihat Galang Dana</button>`:""}
-      ${n.dibaca_pada?"":`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${n.id})">Tandai Sudah Dibaca</button>`}
+      ${n.slug&&/^[a-z0-9-]+$/.test(n.slug)?`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${Number(n.id)||0},true);history.replaceState(null,'','/${n.slug}');selesaikanRuteAwal(true)">Lihat Galang Dana</button>`:""}
+      ${n.dibaca_pada?"":`<button type="button" class="tombol" style="padding:8px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiNotifikasiDibaca(${Number(n.id)||0})">Tandai Sudah Dibaca</button>`}
     </div>
   </div>`).join("");
 }
@@ -462,8 +678,10 @@ async function muatSedekahRutin(){
   const email=data.session.user.email;
   const pilihan=document.getElementById("srCampaign");
   const {data:campaigns}=await klienPublik().from("campaigns").select("id,judul,slug,status").eq("status","aktif").order("id",{ascending:true});
+  const pilihanLama=pilihan.value;
   pilihan.innerHTML="<option value=''>Dana umum SAPA Sesama (kebutuhan paling mendesak)</option>"
-    +(campaigns||[]).map(c=>`<option value="${c.id}">${String(c.judul).replace(/</g,"&lt;")}</option>`).join("");
+    +(campaigns||[]).map(c=>`<option value="${Number(c.id)||0}">${escHTML(c.judul)}</option>`).join("");
+  if([...pilihan.options].some(o=>o.value===pilihanLama)) pilihan.value=pilihanLama;
   const {data:daftar,error}=await klienPublik().from("sedekah_rutin")
     .select("id,campaign_id,nominal,jadwal,aktif,terakhir_dibayar,campaigns(judul,slug)")
     .eq("email",email).order("id",{ascending:false});
@@ -476,13 +694,13 @@ async function muatSedekahRutin(){
     const tujuan=p.campaigns?p.campaigns.judul:"Dana umum SAPA Sesama";
     return `<div style="border:1px solid ${tiba?"#f0d9b5":"#e3edf3"};background:${tiba?"#fdf3e7":"#fff"};border-radius:12px;padding:12px;margin-top:10px;font-size:14px">
       <b>${rp(p.nominal)}</b> · ${p.jadwal==="mingguan"?"setiap Jumat":"setiap tanggal 1"} · ${p.aktif?"aktif":"berhenti"}<br>
-      <span style="color:var(--abu)">${String(tujuan).replace(/</g,"&lt;")}</span><br>
+      <span style="color:var(--abu)">${escHTML(tujuan)}</span><br>
       <span style="color:var(--abu)">${tiba?"Sudah waktunya berdonasi hari ini.":"Jadwal berikutnya: "+tempo.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        ${p.aktif&&p.campaigns?`<button type="button" class="tombol tombol-merah" style="padding:9px 14px" onclick="bayarSedekahRutin(${p.id},'${p.campaigns.slug||""}',${p.nominal})">Bayar Sekarang</button>`:""}
-        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiSedekahRutin(${p.id})">Sudah Kubayar</button>
-        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahAktifSedekahRutin(${p.id},${p.aktif?"false":"true"})">${p.aktif?"Berhenti Sementara":"Aktifkan Lagi"}</button>
-        <button type="button" class="tombol" style="padding:9px 14px;background:#fde8e8;color:#9c1f1f" onclick="hapusSedekahRutin(${p.id})">Hapus</button>
+        ${p.aktif?`<button type="button" class="tombol tombol-merah" style="padding:9px 14px" onclick="bayarSedekahRutin(${Number(p.id)||0},'${p.campaigns&&/^[a-z0-9-]+$/.test(p.campaigns.slug||"")?p.campaigns.slug:""}',${Number(p.nominal)||0},${Number(p.campaign_id)||0})">Bayar Sekarang</button>`:""}
+        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tandaiSedekahRutin(${Number(p.id)||0},true)">Sudah Kubayar di Luar Website</button>
+        <button type="button" class="tombol" style="padding:9px 14px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahAktifSedekahRutin(${Number(p.id)||0},${p.aktif?"false":"true"})">${p.aktif?"Berhenti Sementara":"Aktifkan Lagi"}</button>
+        <button type="button" class="tombol" style="padding:9px 14px;background:#fde8e8;color:#9c1f1f" onclick="hapusSedekahRutin(${Number(p.id)||0})">Hapus</button>
       </div></div>`;}).join("");
 }
 async function simpanSedekahRutin(){
@@ -490,8 +708,8 @@ async function simpanSedekahRutin(){
   const pesan=document.getElementById("srPesan");
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ pesan.textContent="Masuk dulu untuk mengatur donasi rutin."; return; }
-  const nominal=Number(document.getElementById("srNominal").value||0);
-  if(nominal<1000){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nominal donasi rutin minimal Rp1.000."); return; }
+  const nominal=Math.floor(Number(document.getElementById("srNominal").value||0));
+  if(!Number.isFinite(nominal)||nominal<1000){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nominal donasi rutin minimal Rp1.000."); return; }
   const campaignId=document.getElementById("srCampaign").value;
   const {error}=await klienPublik().from("sedekah_rutin").insert({
     email:data.session.user.email,
@@ -504,8 +722,9 @@ async function simpanSedekahRutin(){
   else keteranganHasil(pesan,"berhasil","Donasi rutin berhasil disimpan. Pengingat tampil di sini saat jadwalnya tiba; tidak ada penarikan otomatis.");
   if(!error){ document.getElementById("srNominal").value=""; muatSedekahRutin(); }
 }
-async function tandaiSedekahRutin(id){
-  const hariIni=new Date().toISOString().slice(0,10);
+async function tandaiSedekahRutin(id,manual){
+  if(manual&&!confirm("Tandai donasi rutin ini sudah dibayar? Tekan OK hanya bila pembayaran benar-benar sudah selesai di luar website.")) return;
+  const hariIni=new Date().toLocaleDateString("en-CA");
   const {error}=await klienPublik().from("sedekah_rutin").update({terakhir_dibayar:hariIni}).eq("id",id);
   if(error){ alert("Donasi rutin gagal ditandai sudah dibayar. Coba lagi."); return; }
   muatSedekahRutin();
@@ -521,11 +740,27 @@ async function hapusSedekahRutin(id){
   if(error){ alert("Jadwal donasi rutin gagal dihapus. Coba lagi."); return; }
   muatSedekahRutin();
 }
-function bayarSedekahRutin(id,slug,nominal){
-  tandaiSedekahRutin(id);
-  if(slug){
-    const c=CAMPAIGNS.find(x=>x.slug===slug);
-    if(c) bukaCampaign(c.id); else history.replaceState(null,"","/"+slug);
+function bayarSedekahRutin(id,slug,nominal,campaignId){
+  /* Belum lunas: penanda terakhir_dibayar hanya ditulis sesudah pembayaran
+     Snap berhasil (lihat pembungkus donasi), bukan saat tombol ditekan. */
+  const jumlah=Math.max(1000,Math.floor(Number(nominal)||0));
+  sessionStorage.setItem("donasiRutinMenunggu",JSON.stringify({id:Number(id)||0,nominal:jumlah,campaignId:Number(campaignId)||0}));
+  const c=CAMPAIGNS.find(x=>(campaignId&&x.id===Number(campaignId))||(slug&&x.slug===slug));
+  if(c){
+    bukaCampaign(c.id);
+    bukaFormulirDonasi();
+    const kolom=document.getElementById("dNominal"); if(kolom) kolom.value=jumlah;
+    const status=document.getElementById("dStatusDonasi");
+    if(status) status.textContent="Donasi rutin "+rp(jumlah)+" untuk galang dana ini. Selesaikan pembayaran; jadwal rutin baru ditandai lunas sesudah pembayaran berhasil.";
+    return;
+  }
+  /* Dana Umum: belum ada campaign tujuan, jadi donatur memilih program
+     SAPA Sesama yang paling mendesak; nominal rutin ikut terisi otomatis. */
+  lihatProgramSapa();
+  const pengumuman=document.getElementById("pengumumanSitus");
+  if(pengumuman){
+    pengumuman.textContent="Donasi rutin Dana Umum "+rp(jumlah)+": pilih program SAPA Sesama di bawah ini, nominalnya akan terisi otomatis dan jadwal ditandai lunas sesudah pembayaran berhasil.";
+    pengumuman.classList.remove("sembunyi");
   }
 }
 async function muatDonasiSaya(perbaruiFormulirProfil=true){
@@ -538,14 +773,14 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     const namaAkun=profil.nama_tampil||profil.nama;
     if(namaAkun) document.getElementById("akunNamaSaya").textContent=namaAkun;
     const fotoAkun=document.getElementById("akunFotoSaya");
-    if(fotoAkun) fotoAkun.innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil' style='width:100%;height:100%;object-fit:cover'>";
+    if(fotoAkun) fotoAkun.innerHTML="<img src='"+escHTML(urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU)+"' alt='Foto profil' style='width:100%;height:100%;object-fit:cover'>";
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgWa").value=profil.whatsapp||"";
     if(perbaruiFormulirProfil){
       document.getElementById("ppWilayah").value=profil.wilayah||"";
       document.getElementById("ppBio").value=profil.bio||"";
       document.getElementById("ppNamaTampil").value=profil.nama_tampil||profil.nama_lembaga||profil.nama||"";
-      document.getElementById("ppFoto").src=profil.foto_profil||FOTO_PROFIL_BAKU;
+      document.getElementById("ppFoto").src=urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU;
     }
     document.getElementById("pgNama").value=profil.nama||"";
     document.getElementById("pgEmail").value=data.session.user.email;
@@ -565,7 +800,7 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
   document.getElementById("akunKaliDonasi").textContent=sukses.length+"x";
   document.getElementById("akunTotalDonasi").textContent=rp(sukses.reduce((a,d)=>a+(d.jumlah||0),0));
   el.innerHTML=(daftar&&daftar.length)?daftar.map(d=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
-      <span><b>${d.campaigns?d.campaigns.judul:"Donasi SAPA Sesama"}</b><br><small style="color:var(--abu)">${d.dibuat_pada?new Date(d.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):""} · ${d.metode||"-"} · ${d.status}</small></span>
+      <span><b>${escHTML(d.campaigns?d.campaigns.judul:"Donasi SAPA Sesama")}</b><br><small style="color:var(--abu)">${d.dibuat_pada?new Date(d.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):""} · ${escHTML(d.metode||"-")} · ${escHTML(d.status)}</small></span>
       <b style="white-space:nowrap">${rp(d.jumlah)}</b></div>`).join("")
     :"<p style='color:var(--abu)'>Belum ada donasi dari akun ini. Donasi yang dilakukan saat masuk akun akan tercatat di sini.</p>";
 }
@@ -642,11 +877,12 @@ async function muatMilikSaya(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ el.innerHTML="Masuk dulu untuk melihat galang dana milikmu."; return; }
   const email=data.session.user.email;
-  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,status,cerita,tingkat_verifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,nik_penerima,nomor_kk_penerima,alamat_penerima,hubungan_penggalang,wilayah_tampil,bpjs_status,bpjs_kelas,bpjs_nomor,bpjs_iuran,jenis_pengaju,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
+  const {data:daftar,error}=await klienPublik().from("campaigns").select("id,judul,slug,target,terkumpul,donatur,status,cerita,tingkat_verifikasi,terverifikasi,dicairkan,iklan_terpakai,admin_bank_terpotong,kategori,subkategori,diagnosis,diagnosa,ajakan_singkat,nama_penerima,nik_penerima,nomor_kk_penerima,alamat_penerima,hubungan_penggalang,wilayah_tampil,bpjs_status,bpjs_kelas,bpjs_nomor,bpjs_iuran,jenis_pengaju,jenis_campaign,pixel_meta,tag_google,rincian,foto,sisa_hari,dibuat_pada,tanggal_berakhir").eq("email_pengaju",email).order("id",{ascending:false});
   if(error){ el.innerHTML="Donasi Saya belum bisa dimuat. Muat ulang halaman ini untuk mencoba lagi."; return; }
   campaignSaya=daftar||[];
-  const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan").eq("email",email);
-  const catatanPer={}; const aksesPer={}; (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id&&p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; if(p.campaign_id&&p.akses_perbaikan) aksesPer[p.campaign_id]=p.akses_perbaikan; });
+  const {data:pengajuanSaya}=await klienPublik().from("pengajuan").select("campaign_id,catatan_admin,status,akses_perbaikan,nama_pengaju,whatsapp,jenis_pengaju,jenis_campaign,pilihan_iklan,pixel_meta,tag_google,berkas_admin,nik_penggalang,alamat_penggalang,nomor_kk_penggalang,tempat_lahir_penggalang,tanggal_lahir_penggalang,nama_penanggung_jawab,nomor_sk_akta").eq("email",email);
+  const catatanPer={}; const aksesPer={}; window.pengajuanSayaPer={};
+  (pengajuanSaya||[]).forEach(p=>{ if(p.campaign_id){ window.pengajuanSayaPer[p.campaign_id]=p; if(p.catatan_admin) catatanPer[p.campaign_id]=p.catatan_admin; if(p.akses_perbaikan) aksesPer[p.campaign_id]=p.akses_perbaikan; } });
   const {data:pencairanSaya}=await klienPublik().from("pencairan").select("id,campaign_id,nominal,keperluan,pos,rincian_pos,status,dibuat,tanggal_cair,catatan_admin").eq("email",email).order("id",{ascending:false});
   window.pencairanSayaPer={}; (pencairanSaya||[]).forEach(p=>{ (window.pencairanSayaPer[p.campaign_id]=window.pencairanSayaPer[p.campaign_id]||[]).push(p); });
   const {data:kwitansiSaya}=await klienPublik().from("kwitansi_pencairan").select("id,campaign_id,pencairan_id,pos,foto,deskripsi,status,catatan_admin,dibuat").eq("email",email).order("id",{ascending:false});
@@ -678,16 +914,17 @@ function gambarCampaignSaya(){
     (!kata||(c.judul+" #"+(c.slug||c.id)).toLowerCase().includes(kata))&&(!status||statusTampil(c)===status));
   if(!daftar.length){ wadah.innerHTML="<p style='color:var(--abu)'>Tidak ditemukan.</p>"; return; }
   wadah.innerHTML=daftar.map(({c,i})=>{
-    const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
-    const saldo=Math.max(0,bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0));
-    const persen=c.target?Math.min(100,Math.round((c.terkumpul||0)/c.target*100)):0;
+    const menungguCair=((window.pencairanSayaPer||{})[c.id]||[]).filter(x=>x.status==="menunggu").reduce((a,x)=>a+(Number(x.nominal)||0),0);
+    const keuanganSaya=hitungKeuangan(c.terkumpul,c.iklan_terpakai,c.admin_bank_terpotong,c.dicairkan,menungguCair);
+    const saldo=keuanganSaya.saldo;
+    const persen=persenCampaign(c);
     const tampil=statusTampil(c); const labelStatus=tampil==="selesai"?"Berakhir":tampil==="arsip"?"Arsip":"Aktif";
     return `<div id="kartuSaya${i}" style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;margin-top:10px">
     <div style="display:flex;gap:12px;align-items:flex-start">
-      ${c.foto?`<img src="${c.foto}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
+      ${urlAman(c.foto)?`<img src="${escHTML(urlAman(c.foto))}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
       <div style="flex:1;min-width:0">
-        <b>${c.judul}</b><br>
-        <span style="font-size:13px;color:#5a7182">#${c.slug||c.id} · ${c.tingkat_verifikasi==="optimasi"?"Terverifikasi & Dioptimasi":c.tingkat_verifikasi==="terverifikasi"?"Terverifikasi":"Belum terverifikasi"}</span><br>
+        <b>${escHTML(c.judul)}</b><br>
+        <span style="font-size:13px;color:#5a7182">#${escHTML(c.slug||c.id)} · ${c.tingkat_verifikasi==="optimasi"?"Terverifikasi & Dioptimasi":c.tingkat_verifikasi==="terverifikasi"?"Terverifikasi":"Belum terverifikasi"} · ${jumlahDonatur(c)} donatur</span><br>
         <span style="font-size:13.5px">Raihan <b>${rp(c.terkumpul)}</b> · ${persen}% dari ${rp(c.target)} · ${c.tanggal_berakhir?(()=>{const sisa=Math.round((new Date(c.tanggal_berakhir+"T00:00:00")-hariIni)/86400000); return sisa>0?sisa+" hari lagi":sisa===0?"Hari terakhir":"Berakhir";})():"Sisa hari: "+(c.sisa_hari??"-")}</span><br>
         <span style="font-size:13.5px">Saldo bisa dicairkan <b>${rp(saldo)}</b>${c.dibuat_pada?" · Dibuat "+new Date(c.dibuat_pada).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}</span>
       </div>
@@ -697,7 +934,7 @@ function gambarCampaignSaya(){
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="ubahProgramSaya(${i})">Ubah Data Program</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'cair')">Ajukan Pencairan</button>
       <button type="button" class="tombol tombol-biru" style="padding:8px 13px" onclick="bukaDetailSaya(${i},'keuangan')">Laporan Keuangan</button>
-      <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${c.slug||c.id}" target="_blank">Lihat di Website</a>
+      <a class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap);text-decoration:none" href="/${escHTML(c.slug||c.id)}" target="_blank" rel="noopener">Lihat di Website</a>
     </div>
     <div id="detailSaya${i}" style="display:none;gap:8px;margin-top:10px">
       <div id="kembaliSaya${i}"><button type="button" class="tombol" style="padding:8px 13px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tutupDetailSaya()">&larr; Kembali ke Galang Dana Saya</button></div>
@@ -708,32 +945,33 @@ function gambarCampaignSaya(){
       </div>
       <div id="keuanganSaya${i}" style="display:grid;gap:8px">
         <b>Laporan Keuangan</b>
-        ${(()=>{ const kotor=c.terkumpul||0, iklan=c.iklan_terpakai||0, bank=c.admin_bank_terpotong||0;
-          const bersih=Math.max(0,kotor-iklan-bank);
+        ${(()=>{
           const baris=(label,nilai)=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:13.5px"><span>${label}</span><b>${rp(nilai)}</b></div>`;
-          return baris("Total dana terkumpul",kotor)+baris("Biaya optimasi/iklan terpakai",iklan)+baris("Biaya admin bank & pembayaran terpotong",bank)
-            +baris("Operasional yayasan/lembaga pendamping (10% dana bersih)",Math.round(bersih*0.10))
-            +baris("Pengembangan & pemeliharaan platform SAPA Sesama (5% dana bersih)",Math.round(bersih*0.05))
-            +baris("Sudah dicairkan",c.dicairkan||0)+baris("Saldo bisa dicairkan",saldo);
+          return baris("Total dana terkumpul",keuanganSaya.kotor)+baris("Biaya optimasi/iklan terpakai",keuanganSaya.iklan)+baris("Biaya admin bank & pembayaran terpotong",keuanganSaya.bank)
+            +baris("Operasional yayasan/lembaga pendamping (10% dana bersih)",keuanganSaya.yayasan)
+            +baris("Pengembangan & pemeliharaan platform SAPA Sesama (5% dana bersih)",keuanganSaya.platform)
+            +baris("Sudah dicairkan",keuanganSaya.dicairkan)
+            +(keuanganSaya.menunggu?baris("Pengajuan pencairan menunggu pemeriksaan",keuanganSaya.menunggu):"")
+            +baris("Saldo bisa dicairkan",saldo);
         })()}
         <span style="font-size:12.5px;color:#5a7182">Riwayat pencairan dan Laporan Kwitansi ada di bawah ini.</span>
       </div>
       <div id="dataSaya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Link galang dana (bagian belakang, huruf kecil tanpa spasi)</label>
-      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">https://sapasesama.github.io/</span><input id="sayaSlug${i}" value="${(c.slug||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:120px;padding:11px;border:1px solid #cfdde6;border-radius:10px"><button type="button" class="tombol tombol-biru" style="padding:10px 14px" onclick="salinLinkSaya(${i})">Salin Link</button></div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="color:#5a7182;font-size:13px">https://sapasesama.github.io/</span><input id="sayaSlug${i}" value="${escHTML(c.slug||"")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,60)" style="flex:1;min-width:120px;padding:11px;border:1px solid #cfdde6;border-radius:10px"><button type="button" class="tombol tombol-biru" style="padding:10px 14px" onclick="salinLinkSaya(${i})">Salin Link</button></div>
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Link terkunci: sudah diiklankan. Hanya admin kontrol penuh yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Link masih dapat diganti sebelum diiklankan.</small>"}
       <label style="font-size:13px;font-weight:600">Judul galang dana (maksimal 80 karakter)</label>
-      <input id="sayaJudul${i}" maxlength="80" value="${(c.judul||"").replace(/"/g,"&quot;")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
+      <input id="sayaJudul${i}" maxlength="80" value="${escHTML(c.judul||"")}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Nama galang dana terkunci: sudah diiklankan.</small>":""}
       <label style="font-size:13px;font-weight:600">Kategori galang dana</label>
-      <select id="sayaKategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} onchange="isiSubSaya(${i})" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
-        ${Object.keys(POHON_KATEGORI).map(k=>`<option value="${k}" ${indukKategori(c.kategori)===k?"selected":""}>${k}</option>`).join("")}
+      <select id="sayaKategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} onchange="isiSubSaya(${i})" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        ${Object.keys(POHON_KATEGORI).map(k=>`<option value="${escHTML(k)}" ${indukKategori(c.kategori)===k?"selected":""}>${escHTML(k)}</option>`).join("")}
       </select>
       <label style="font-size:13px;font-weight:600">Subkategori</label>
-      <select id="sayaSubkategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
-        ${(POHON_KATEGORI[indukKategori(c.kategori)]||[]).map(k=>`<option value="${k}" ${(c.subkategori||c.kategori)===k?"selected":""}>${k}</option>`).join("")}
+      <select id="sayaSubkategori${i}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        ${(POHON_KATEGORI[indukKategori(c.kategori)]||[]).map(k=>`<option value="${escHTML(k)}" ${(c.subkategori||c.kategori)===k?"selected":""}>${escHTML(k)}</option>`).join("")}
       </select>
       ${indukKategori(c.kategori)==="Kesehatan"?`<label style="font-size:13px;font-weight:600">Diagnosa (tampil publik)</label>
-      <textarea id="sayaDiagnosa${i}" rows="3" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px;font:inherit" placeholder="Mis. Ensefalokel (benjolan di dahi sejak lahir)">${String(c.diagnosis||c.diagnosa||"").replace(/</g,"&lt;")}</textarea>`:""}
+      <textarea id="sayaDiagnosa${i}" rows="3" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px;font:inherit" placeholder="Mis. Ensefalokel (benjolan di dahi sejak lahir)">${escHTML(c.diagnosis||c.diagnosa||"")}</textarea>`:""}
       ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"<small style='color:#6b7f8d'>Kategori, subkategori, dan diagnosa terkunci: sudah diiklankan. Hanya admin yang dapat menggantinya.</small>":"<small style='color:#6b7f8d'>Kategori, subkategori, dan diagnosa masih dapat diganti sebelum diiklankan.</small>"}
       </div>
       <div id="rincianSaya${i}" style="display:grid;gap:8px">
@@ -747,16 +985,16 @@ function gambarCampaignSaya(){
               .map(nama=>[nama,0,[[nama,0]]]);
             c.rincian=daftar;
           }
-          const kunci=(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":"";
+          const kunci=(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":"";
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada rincian penggunaan dana.</span>";
           let total=0;
           const kartu=daftar.map((r,ri)=>{ const nominal=Number(r[1])||0; total+=nominal;
             const subs=Array.isArray(r[2])&&r[2].length?r[2]:[[r[0],nominal]];
             return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;display:grid;gap:8px">
-              <b style="font-size:14px">${ri+1}. ${String(r[0]||"").replace(/</g,"&lt;")}</b>
+              <b style="font-size:14px">${ri+1}. ${escHTML(r[0]||"")}</b>
               <div id="subRincianSaya${i}-${ri}" style="display:grid;gap:6px">
               ${subs.map(sub=>`<div style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center">
-                <input class="namaSubSaya" placeholder="Nama kebutuhan" value="${String(sub[0]||"").replace(/"/g,"&quot;")}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <input class="namaSubSaya" placeholder="Nama kebutuhan" value="${escHTML(sub[0]||"")}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
                 <input class="nominalSubSaya" type="number" min="0" placeholder="Nominal (Rp)" value="${Number(sub[1])||0}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
                 <button type="button" class="tombol" style="padding:8px 11px;background:#e8f2f7;color:var(--biru-gelap)" ${kunci} onclick="this.parentElement.remove()">×</button>
               </div>`).join("")}
@@ -769,11 +1007,11 @@ function gambarCampaignSaya(){
       </div>
       <div id="data2Saya${i}" style="display:grid;gap:8px">
       <label style="font-size:13px;font-weight:600">Target (Rp)</label>
-      <input id="sayaTarget${i}" type="number" min="0" value="${c.target}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
+      <input id="sayaTarget${i}" type="number" min="0" value="${Number(c.target)||0}" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Cerita &amp; Latar Belakang Program</label>
-      <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.cerita||"").replace(/</g,"&lt;")}</textarea>
+      <textarea id="sayaCerita${i}" rows="6" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${escHTML(c.cerita||"")}</textarea>
       <label style="font-size:13px;font-weight:600">Ajakan kebaikan (teks singkat saat galang dana dibagikan)</label>
-      <textarea id="sayaAjakan${i}" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${(c.ajakan_singkat||"").replace(/</g,"&lt;")}</textarea>
+      <textarea id="sayaAjakan${i}" rows="4" maxlength="500" placeholder="Mis. Bantu Putri berobat, donasi dan bagikan ya" ${(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":""} style="padding:11px;border:1px solid #cfdde6;border-radius:10px">${escHTML(c.ajakan_singkat||"")}</textarea>
       </div>
       ${aksesPer[c.id]?`<div style="background:#eaf7ee;border:1px solid #bfe3cc;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Akses perbaikan dibuka admin:</b> ${aksesPer[c.id]==="data"?"data galang dana":aksesPer[c.id]==="berkas"?"berkas pengajuan":"data dan berkas"}. Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.</div>`:`<div style="background:#eef4f8;border:1px solid #d5e5ee;border-radius:10px;padding:10px 12px;font-size:13.5px">Link, judul, cerita, dan ajakan kebaikan dapat diubah selama belum diiklankan. Target, rincian, dan berkas terkunci sesudah terbit; bila ada yang salah, hubungi Admin SAPA Sesama agar akses perbaikan dibuka.</div>`}
       ${["berkas","keduanya"].includes(aksesPer[c.id])?`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;display:grid;gap:8px"><b>Unggah berkas pengganti</b>
@@ -786,7 +1024,7 @@ function gambarCampaignSaya(){
       ${aksesPer[c.id]?`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Kirim Perbaikan</button>`:(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)?"":`<button type="button" class="tombol tombol-biru" style="padding:12px" onclick="simpanCampaignSaya(${i})">Simpan Perubahan</button>`}
       <div id="cairSaya${i}" style="display:grid;gap:8px">
         <b>Ajukan Pencairan Dana</b>
-        <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.10)-Math.round(Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0))*0.05)-(c.dicairkan||0)))}</b>. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
+        <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(saldo)}</b>${keuanganSaya.menunggu?" (sudah dikurangi pengajuan yang menunggu pemeriksaan)":""}. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
         <label style="font-size:13px;font-weight:600">Nominal per pos yang diajukan (mengikuti jenis galang dana)</label>
         <div id="cairDaftarPos${i}" style="display:grid;gap:8px">
           ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
@@ -796,8 +1034,8 @@ function gambarCampaignSaya(){
             const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
             return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
               .map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
-                <span style="font-size:13.5px"><b>${nama}</b><br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
-                <div data-sub-pos="${nama}" style="display:grid;gap:6px;margin-top:8px">${nominal[nama]?`<div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button></div>`:""}</div>
+                <span style="font-size:13.5px"><b>${escHTML(nama)}</b><br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
+                <div data-sub-pos="${escHTML(nama)}" style="display:grid;gap:6px;margin-top:8px">${nominal[nama]?`<div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button></div>`:""}</div>
                 ${nominal[nama]?`<button type="button" class="tombol" style="margin-top:8px;padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tambahSubCairSaya(this)">+ Tambah Sub Rincian</button>`:""}
               </div>`).join("");
           })()}
@@ -812,15 +1050,15 @@ function gambarCampaignSaya(){
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada pengajuan pencairan.</span>";
           return daftar.map(p=>{
             const label=p.status==="disetujui"?"Disetujui":p.status==="ditolak"?"Ditolak":"Menunggu pemeriksaan admin";
-            const rincian=Array.isArray(p.rincian_pos)?p.rincian_pos.map(r=>r[0]+" "+rp(r[1])+(Array.isArray(r[2])&&r[2].length?" ("+r[2].map(s=>s[0]+" "+rp(s[1])).join(", ")+")":"")).join(" · "):(p.pos||"");
+            const rincian=Array.isArray(p.rincian_pos)?p.rincian_pos.map(r=>escHTML(r[0])+" "+rp(r[1])+(Array.isArray(r[2])&&r[2].length?" ("+r[2].map(x=>escHTML(x[0])+" "+rp(x[1])).join(", ")+")":"")).join(" · "):escHTML(p.pos||"");
             return `<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;font-size:13.5px">
               <b>${rp(p.nominal)}</b> · ${label}${p.dibuat?" · "+new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}<br>
               <span style="color:#5a7182">${rincian}</span><br>
-              <span style="color:#5a7182">Keperluan: ${String(p.keperluan||"").replace(/</g,"&lt;")}</span>
-              ${p.status==="ditolak"&&p.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${String(p.catatan_admin).replace(/</g,"&lt;")}</span>`:""}
+              <span style="color:#5a7182">Keperluan: ${escHTML(p.keperluan||"")}</span>
+              ${p.status==="ditolak"&&p.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${escHTML(p.catatan_admin)}</span>`:""}
               ${p.status==="menunggu"?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-                <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahPencairanSaya(${p.id},${i})">Ubah Pengajuan</button>
-                <button type="button" class="tombol" style="padding:7px 12px;background:#fde8e8;color:#9c1f1f" onclick="batalkanPencairanSaya(${p.id})">Batalkan Pengajuan</button>
+                <button type="button" class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="ubahPencairanSaya(${Number(p.id)||0},${i})">Ubah Pengajuan</button>
+                <button type="button" class="tombol" style="padding:7px 12px;background:#fde8e8;color:#9c1f1f" onclick="batalkanPencairanSaya(${Number(p.id)||0})">Batalkan Pengajuan</button>
               </div>`:""}
             </div>`;}).join("");
         })()}
@@ -837,10 +1075,10 @@ function gambarCampaignSaya(){
             return daftar.map(k=>{
               const label=k.status==="disetujui"?"Disetujui admin":k.status==="ditolak"?"Ditolak admin":"Menunggu pemeriksaan admin";
               return `<div style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px">
-                <img src="${k.foto}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">
+                ${urlAman(k.foto)?`<img src="${escHTML(urlAman(k.foto))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">`:""}
                 <div><b>${label}</b>${k.dibuat?" · "+new Date(k.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}<br>
-                <span style="color:#5a7182">${String(k.deskripsi||"").replace(/</g,"&lt;")}</span>
-                ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${String(k.catatan_admin).replace(/</g,"&lt;")}</span>`:""}</div>
+                <span style="color:#5a7182">${escHTML(k.deskripsi||"")}</span>
+                ${k.status==="ditolak"&&k.catatan_admin?`<br><span style="color:#9c1f1f"><b>Alasan penolakan admin:</b> ${escHTML(k.catatan_admin)}</span>`:""}</div>
               </div>`;}).join("");
           })()}
           <div id="kwitansiPanel${i}-${pi}" style="display:grid;gap:8px">
@@ -856,7 +1094,7 @@ function gambarCampaignSaya(){
           <p id="kwitansiPesan${i}-${pi}" style="color:var(--abu);font-size:13px;margin:0"></p>
         </div>`).join("")}
       </div>
-      ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${catatanPer[c.id].replace(/</g,"&lt;")}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar galang dana-mu direview ulang.</span></div>`:""}
+      ${catatanPer[c.id]?`<div style="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Info dari admin SAPA Sesama — masih ada kekurangan:</b><br>${escHTML(catatanPer[c.id])}<br><span style="color:#5a7182">Lengkapi kekurangan di atas, lalu hubungi Admin SAPA agar galang dana-mu direview ulang.</span></div>`:""}
       <p id="sayaPesan${i}" style="color:var(--abu);font-size:13px;margin:0">Nama dan link galang dana tidak dapat diganti setelah diiklankan.</p>
     </div></div>`;}).join("");
 }
@@ -868,7 +1106,7 @@ async function salinLinkSaya(i){
 }
 function isiSubSaya(i){
   const kat=document.getElementById("sayaKategori"+i).value;
-  document.getElementById("sayaSubkategori"+i).innerHTML=(POHON_KATEGORI[kat]||[]).map(k=>'<option value="'+k+'">'+k+'</option>').join("");
+  document.getElementById("sayaSubkategori"+i).innerHTML=(POHON_KATEGORI[kat]||[]).map(k=>'<option value="'+escHTML(k)+'">'+escHTML(k)+'</option>').join("");
 }
 function tambahRincianSaya(i,ri){
   const wadah=document.getElementById("subRincianSaya"+i+"-"+ri); if(!wadah) return;
@@ -921,9 +1159,9 @@ async function ubahPencairanSaya(id,i){
   if(nominalBaru===null) return;
   const nominal=Number(String(nominalBaru).replace(/[^0-9]/g,""));
   if(!nominal||nominal<=0){ alert("Nominal harus lebih dari Rp0."); return; }
-  const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
-  const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
-  if(nominal>sisa){ alert("Nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(Math.max(0,sisa))+")."); return; }
+  const menungguLain=daftar.filter(x=>x.status==="menunggu"&&x.id!==id).reduce((a,x)=>a+(Number(x.nominal)||0),0);
+  const sisa=hitungKeuangan(c.terkumpul,c.iklan_terpakai,c.admin_bank_terpotong,c.dicairkan,menungguLain).saldo;
+  if(nominal>sisa){ alert("Nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(sisa)+")."); return; }
   let rincianPos=Array.isArray(p.rincian_pos)?p.rincian_pos:null;
   if(rincianPos&&rincianPos.length===1){
     const sub=Array.isArray(rincianPos[0][2])&&rincianPos[0][2].length===1
@@ -1000,8 +1238,8 @@ async function ajukanPencairanSaya(i){
   const pos=rincianPos.length===1?rincianPos[0][0]:rincianPos.map(r=>r[0]).join(", ");
   if(!nominal||nominal<=0){ pesan.textContent="Isi nominal per pos yang diajukan dulu."; return; }
   if(!keperluan){ pesan.textContent="Isi keperluan pencairan dulu."; return; }
-  const bersih=Math.max(0,(c.terkumpul||0)-(c.iklan_terpakai||0)-(c.admin_bank_terpotong||0));
-  const sisa=bersih-Math.round(bersih*0.10)-Math.round(bersih*0.05)-(c.dicairkan||0);
+  const menungguCair=((window.pencairanSayaPer||{})[c.id]||[]).filter(x=>x.status==="menunggu").reduce((a,x)=>a+(Number(x.nominal)||0),0);
+  const sisa=hitungKeuangan(c.terkumpul,c.iklan_terpakai,c.admin_bank_terpotong,c.dicairkan,menungguCair).saldo;
   if(sisa<=0){ pesan.textContent="Pengajuan ditolak: belum ada dana terkumpul yang bisa dicairkan."; return; }
   if(nominal<100000){ pesan.textContent="Pengajuan ditolak: minimal penarikan Rp100.000."; return; }
   if(nominal>sisa){ pesan.textContent="Pengajuan ditolak: nominal melebihi sisa dana bersih yang bisa dicairkan ("+rp(Math.max(0,sisa))+")."; return; }
@@ -1052,10 +1290,11 @@ async function simpanCampaignSaya(i){
   const cerita=document.getElementById("sayaCerita"+i).value;
   const pesan=document.getElementById("sayaPesan"+i);
   if(c.terkumpul>0 && target<c.terkumpul){ pesan.textContent="Target tidak boleh lebih kecil dari dana yang sudah terkumpul ("+rp(c.terkumpul)+")."; return; }
-  const sudahIklan=c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0;
-  if(sudahIklan&&judul!==c.judul){ pesan.textContent="Nama galang dana tidak dapat diganti setelah diiklankan."; document.getElementById("sayaJudul"+i).value=c.judul; return; }
+  const sudahIklan=sudahDiiklankan(c);
+  const aksesAwal=(window.aksesPerbaikanSaya||{})[c.id];
+  if(sudahIklan&&!["data","keduanya"].includes(aksesAwal)&&judul!==c.judul){ pesan.textContent="Nama galang dana tidak dapat diganti setelah diiklankan."; document.getElementById("sayaJudul"+i).value=c.judul; return; }
   let slug=document.getElementById("sayaSlug"+i).value.trim();
-  if(sudahIklan) slug=c.slug;
+  if(sudahIklan&&!["data","keduanya"].includes(aksesAwal)) slug=c.slug;
   else if(!slug){ pesan.textContent="Link galang dana tidak boleh kosong."; return; }
   else if(slug!==c.slug){
     const {data:pakai}=await klienPublik().from("campaigns").select("id").eq("slug",slug).neq("id",c.id).maybeSingle();
@@ -1074,7 +1313,12 @@ async function simpanCampaignSaya(i){
     }
   }
   const ajakan=document.getElementById("sayaAjakan"+i)?.value.trim()||"";
+  if(!ajakan){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: ajakan kebaikan wajib diisi."); return; }
   const akses=(window.aksesPerbaikanSaya||{})[c.id];
+  if(akses==="berkas"&&(judul!==c.judul||slug!==c.slug||target!==c.target||cerita!==(c.cerita||"")||ajakan!==(c.ajakan_singkat||""))){
+    keteranganHasil(pesan,"perbaiki","Akses perbaikan yang dibuka admin hanya untuk berkas. Data galang dana tidak dapat diubah; unggah berkas pengganti saja, atau hubungi Admin SAPA Sesama.");
+    return;
+  }
   if(!akses){
     if(sudahIklan){ pesan.textContent="Galang dana sudah diiklankan, data tidak dapat diubah. Hubungi Admin SAPA Sesama."; return; }
     const rincianBaru=(Array.isArray(c.rincian)?c.rincian:[]).map((r,ri)=>{
@@ -1092,7 +1336,7 @@ async function simpanCampaignSaya(i){
   const {data:hasil,error}=await klienPublik().rpc("kirim_perbaikan_galang",{p_campaign_id:c.id,p_judul:judul,p_slug:slug,p_target:target,p_cerita:cerita,p_berkas:Object.keys(berkas).length?berkas:null});
   if(!error&&String(hasil||"").startsWith("Perbaikan berhasil")) await klienPublik().from("campaigns").update({ajakan_singkat:ajakan}).eq("id",c.id);
   const berhasil=!error&&String(hasil||"").startsWith("Perbaikan berhasil");
-  keteranganHasil(pesan,berhasil?"berhasil":"gagal",error?"Perbaikan gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":hasil);
+  keteranganHasil(pesan,berhasil?"berhasil":"gagal",error?"Perbaikan gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.":String(hasil||"Perbaikan belum berhasil. Hubungi Admin SAPA Sesama."));
   if(berhasil){ c.judul=judul; c.slug=slug; c.target=target; c.cerita=cerita; setTimeout(muatMilikSaya,1200); }
 }
 async function bukaDaftar(){
@@ -1173,7 +1417,7 @@ async function muatProfil(){
     kotak.style.cssText="background:#fdf3e7;border:1px solid #f0d9b5;border-radius:12px;padding:14px;margin-top:16px";
     kotak.innerHTML="<b>Lengkapi nama dan nomor telepon/WhatsApp aktif.</b><br><span style='font-size:13.5px;color:#5a7182'>NIK dan alamat lengkap baru wajib diisi saat menggalang dana.</span>"
       +"<div style='display:grid;gap:10px;margin-top:10px'>"
-      +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff'>"
+      +"<input id='lpNama' placeholder='Nama lengkap sesuai KTP' value='"+escHTML((profil&&profil.nama)||"")+"' style='padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff'>"
       +"<input id='lpWa' placeholder='Nomor telepon / WhatsApp aktif (wajib)' style='padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff'>"
       +"<button class='tombol tombol-merah' style='padding:12px' onclick='simpanProfilLengkap()'>Simpan</button></div>";
     document.getElementById("akunMasuk").appendChild(kotak);
@@ -1330,7 +1574,17 @@ async function masukGoogle(){
   const {error}=await klienPublik().auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+(dariDaftar?"/daftar":"/akun")}});
   if(error) keteranganHasil(document.getElementById("akPesan"),"gagal",dariDaftar?"Pendaftaran dengan Google belum berhasil. Coba lagi, atau daftar dengan email dan kata sandi.":"Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email dan kata sandi.");
 }
-async function keluarAkun(){ await klienPublik().auth.signOut(); segarkanAkun(); }
+async function keluarAkun(){
+  try{
+    Object.keys(localStorage).filter(k=>k.startsWith("draftGalangSapa")).forEach(k=>localStorage.removeItem(k));
+    localStorage.removeItem("profilTertunda"); localStorage.removeItem("relawanTertunda");
+    sessionStorage.removeItem("donasiRutinMenunggu");
+  }catch(e){}
+  campaignSaya=[]; window.pengajuanSayaPer={}; window.aksesPerbaikanSaya={};
+  window.pencairanSayaPer={}; window.kwitansiSayaPer={};
+  if(typeof resetFormulirPengajuan==="function") resetFormulirPengajuan();
+  await klienPublik().auth.signOut(); segarkanAkun();
+}
 
 async function unggahBerkasPengajuan(fileId,tautanId,statusId){
   const status=document.getElementById(statusId), berkas=[...document.getElementById(fileId).files];
@@ -1498,7 +1752,7 @@ function sesuaikanFormulirPengajuan(){
   document.getElementById("pjLabelTanggalLahir").textContent=lembaga?"Tanggal lahir penanggung jawab":"Tanggal lahir";
   const kategori=document.getElementById("pjKategori").value;
   const sub=document.getElementById("pjSubkategori"), terpilih=sub.value;
-  sub.innerHTML=(POHON_KATEGORI[kategori]||[]).map(s=>`<option value="${s.replace(/"/g,"&quot;")}">${s}</option>`).join("");
+  sub.innerHTML=(POHON_KATEGORI[kategori]||[]).map(x=>`<option value="${escHTML(x)}">${escHTML(x)}</option>`).join("");
   if([...sub.options].some(o=>o.value===terpilih)) sub.value=terpilih;
   const untuk=document.getElementById("pjJenisCampaign").value;
   document.getElementById("pjBlokOrangLain").style.display=untuk==="orang-lain"?"grid":"none";
@@ -1525,8 +1779,8 @@ function gambarRincianPengajuan(){
   el.innerHTML=daftarPos.map((pos,i)=>{
     if(pos[0]==="Operasional Lembaga/Relawan Pendamping" && jenis==="pribadi") return "";
     return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px">
-      <b style="font-size:14.5px">${i+1}. ${pos[0]}</b>
-      <div style="color:var(--abu);font-size:12.5px;margin:3px 0 8px">${pos[1]}</div>
+      <b style="font-size:14.5px">${i+1}. ${escHTML(pos[0])}</b>
+      <div style="color:var(--abu);font-size:12.5px;margin:3px 0 8px">${escHTML(pos[1])}</div>
       <div id="pjPos${i}" style="display:grid;gap:8px"></div>
       <button type="button" class="tombol tombol-biru" style="padding:9px 14px;margin-top:8px;font-size:13.5px" onclick="tambahBarisRincian(${i})">+ Tambah Rincian</button>
     </div>`;}).join("");
@@ -1589,17 +1843,82 @@ function hitungRincianPengajuan(){
 }
 function rapikanSlug(v){ return v.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,60); }
 function isiLinkOtomatis(){ const s=document.getElementById("pjSlug"); if(!s.dataset.manual) s.value=rapikanSlug(document.getElementById("pjJudul").value); }
+let modeFormulirPengajuan="baru";
+function resetFormulirPengajuan(){
+  modeFormulirPengajuan="baru";
+  window.ubahCampaignId=null;
+  window.berkasAdminPengajuan={};
+  window.sampulLamaPengajuan="";
+  const kosongkan=["pjJudul","pjSlug","pjAjakan","pjDiagnosa","pjBpjsKelas","pjBpjsNomor","pjBpjsIuran",
+    "pjNamaPenerima","pjNikPenerima","pjKkPenerima","pjAlamatPenerima","pjWilayah","pjHubungan",
+    "pjNamaProgram","pjWilayahProgram","pjLokasiProgram","pjPixelMeta","pjTagGoogle"];
+  kosongkan.forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+  const slug=document.getElementById("pjSlug"); if(slug) delete slug.dataset.manual;
+  const cerita=document.getElementById("pjCerita"); if(cerita){ cerita.innerHTML=""; cerita.contentEditable="true"; }
+  const pelengkap=document.getElementById("pjPelengkap"); if(pelengkap) pelengkap.innerHTML="";
+  const sampulFile=document.getElementById("pjSampulFile"); if(sampulFile) sampulFile.value="";
+  const pratinjau=document.getElementById("pjSampulPratinjau");
+  if(pratinjau){ pratinjau.removeAttribute("src"); pratinjau.style.display="none"; }
+  const pilihan=document.getElementById("pjPilihanIklan"); if(pilihan) pilihan.value="tidak";
+  const untuk=document.getElementById("pjJenisCampaign"); if(untuk) untuk.value="diri-sendiri";
+  const bpjs=document.getElementById("pjBpjsStatus"); if(bpjs) bpjs.value="";
+  ["pjKtpPenggalangStatus","pjKkPenggalangStatus","pjKtpPenerimaStatus","pjKkPenerimaStatus","pjDiagnosaStatus","pjFotoSisipStatus"]
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=""; });
+  const kotak=document.getElementById("kotakFormulirPengajuan");
+  if(kotak) kotak.querySelectorAll("input,select,textarea,button").forEach(el=>{ el.disabled=false; });
+  const tombol=document.querySelector("[onclick='kirimPengajuan()']");
+  if(tombol) tombol.textContent="Terbitkan Galang Dana Saya";
+  const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
+  if(judulForm) judulForm.textContent="Buat Galang Dana Baru";
+  const pesan=document.getElementById("pjPesan");
+  if(pesan){ pesan.textContent=""; pesan.style.display="none"; }
+  try{ sesuaikanPilihanIklan(); sesuaikanFormulirPengajuan(); }catch(e){}
+}
+function kunciFormulirPengajuan(terkunciData,terkunciBerkas,teks){
+  const kotak=document.getElementById("kotakFormulirPengajuan"); if(!kotak) return;
+  kotak.querySelectorAll("input,select,textarea,button").forEach(el=>{
+    const berkas=el.type==="file";
+    const kirim=el.getAttribute("onclick")==="kirimPengajuan()";
+    const draft=["simpanDraftGalang()","muatDraftGalang()"].includes(el.getAttribute("onclick")||"");
+    if(draft){ el.disabled=modeFormulirPengajuan==="ubah"; return; }
+    if(kirim){ el.disabled=terkunciData&&terkunciBerkas; return; }
+    el.disabled=berkas?terkunciBerkas:terkunciData;
+  });
+  const cerita=document.getElementById("pjCerita");
+  if(cerita) cerita.contentEditable=terkunciData?"false":"true";
+  if(teks) keteranganHasil(document.getElementById("pjPesan"),"perbaiki",teks);
+}
 async function ubahProgramSaya(i){
   const c=campaignSaya[i]; if(!c) return;
+  modeFormulirPengajuan="ubah";
   window.ubahCampaignId=c.id;
   const selKat=document.getElementById("pjKategori");
   if(selKat&&!selKat.options.length) Object.keys(POHON_KATEGORI).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;selKat.appendChild(o);});
+  /* Muat data terbaru agar pixel/tag/jenis program/sampul/berkas tidak hilang
+     saat disimpan: formulir lama tidak memuatnya lalu menimpanya kosong. */
+  let pengajuan=(window.pengajuanSayaPer||{})[c.id]||{};
+  try{
+    const [{data:segar},{data:pengajuanSegar}]=await Promise.all([
+      klienPublik().from("campaigns").select("tingkat_verifikasi,iklan_terpakai,jenis_campaign,pixel_meta,tag_google,foto,jenis_pengaju").eq("id",c.id).maybeSingle(),
+      klienPublik().from("pengajuan").select("akses_perbaikan,pilihan_iklan,pixel_meta,tag_google,jenis_campaign,berkas_admin,nama_pengaju,whatsapp,nik_penggalang,alamat_penggalang,nomor_kk_penggalang,tempat_lahir_penggalang,tanggal_lahir_penggalang,nama_penanggung_jawab,nomor_sk_akta").eq("campaign_id",c.id).maybeSingle()
+    ]);
+    if(segar) Object.assign(c,segar);
+    if(pengajuanSegar){ pengajuan=Object.assign({},pengajuan,pengajuanSegar); (window.pengajuanSayaPer=window.pengajuanSayaPer||{})[c.id]=pengajuan;
+      if(pengajuan.akses_perbaikan) (window.aksesPerbaikanSaya=window.aksesPerbaikanSaya||{})[c.id]=pengajuan.akses_perbaikan; }
+  }catch(e){}
   tampilHalaman("ajukan");
   bukaBagianAkun("kotakFormulirPengajuan");
-  const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
-  isi("pjJudul",c.judul); isi("pjSlug",c.slug);
-  isi("pjJenis",c.jenis_pengaju||"lembaga");
+  const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai??""; };
+  isi("pjNama",pengajuan.nama_pengaju||document.getElementById("pjNama").value);
+  isi("pjWa",pengajuan.whatsapp||document.getElementById("pjWa").value);
+  isi("pjNikPenggalang",pengajuan.nik_penggalang); isi("pjAlamatPenggalang",pengajuan.alamat_penggalang);
+  isi("pjKkPenggalang",pengajuan.nomor_kk_penggalang); isi("pjTempatLahir",pengajuan.tempat_lahir_penggalang);
+  isi("pjTanggalLahir",pengajuan.tanggal_lahir_penggalang); isi("pjPenanggung",pengajuan.nama_penanggung_jawab);
+  isi("pjNomorSk",pengajuan.nomor_sk_akta);
+  isi("pjJenis",c.jenis_pengaju||pengajuan.jenis_pengaju||"lembaga");
   isi("pjKategori",indukKategori(c.kategori));
+  const jenisCampaign=c.jenis_campaign||pengajuan.jenis_campaign||(c.nama_penerima?"orang-lain":"program");
+  isi("pjJenisCampaign",jenisCampaign);
   try{ sesuaikanFormulirPengajuan(); }catch(e){}
   isi("pjSubkategori",c.subkategori||c.kategori);
   isi("pjJudul",c.judul); isi("pjSlug",c.slug);
@@ -1607,9 +1926,36 @@ async function ubahProgramSaya(i){
   isi("pjAjakan",c.ajakan_singkat);
   isi("pjDiagnosa",c.diagnosis||c.diagnosa);
   isi("pjBpjsStatus",c.bpjs_status); isi("pjBpjsKelas",c.bpjs_kelas); isi("pjBpjsNomor",c.bpjs_nomor); isi("pjBpjsIuran",c.bpjs_iuran||"");
-  if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); try{ sesuaikanFormulirPengajuan(); }catch(e){} }
-  isi("pjNamaPenerima",c.nama_penerima); isi("pjNikPenerima",c.nik_penerima); isi("pjKkPenerima",c.nomor_kk_penerima); isi("pjAlamatPenerima",c.alamat_penerima); isi("pjHubungan",c.hubungan_penggalang); isi("pjWilayah",c.wilayah_tampil);
-  document.getElementById("pjCerita").innerHTML=c.cerita||"";
+  if(jenisCampaign==="program"){
+    isi("pjNamaProgram",c.nama_penerima); isi("pjWilayahProgram",c.wilayah_tampil); isi("pjLokasiProgram",c.alamat_penerima);
+  }else{
+    isi("pjNamaPenerima",c.nama_penerima); isi("pjNikPenerima",c.nik_penerima); isi("pjKkPenerima",c.nomor_kk_penerima);
+    isi("pjAlamatPenerima",c.alamat_penerima); isi("pjHubungan",c.hubungan_penggalang); isi("pjWilayah",c.wilayah_tampil);
+  }
+  document.getElementById("pjCerita").innerHTML=bersihkanHTMLCerita(c.cerita||"");
+  /* Sampul lama tampil dan dipertahankan bila tidak diganti. */
+  window.sampulLamaPengajuan=urlAman(c.foto);
+  const pratinjau=document.getElementById("pjSampulPratinjau");
+  if(pratinjau&&window.sampulLamaPengajuan){ pratinjau.src=window.sampulLamaPengajuan; pratinjau.style.display="block"; }
+  const sampulFile=document.getElementById("pjSampulFile"); if(sampulFile) sampulFile.value="";
+  /* Pilihan iklan + Pixel/Tag lama. */
+  const pixel=c.pixel_meta||pengajuan.pixel_meta||"", tag=c.tag_google||pengajuan.tag_google||"";
+  isi("pjPilihanIklan",pengajuan.pilihan_iklan||((pixel||tag)?"sendiri":"tidak"));
+  isi("pjPixelMeta",pixel); isi("pjTagGoogle",tag);
+  try{ sesuaikanPilihanIklan(); }catch(e){}
+  /* Berkas lama dipertahankan; unggahan baru mengganti kunci yang sama saja. */
+  window.berkasAdminPengajuan=Object.assign({},pengajuan.berkas_admin||{});
+  const statusBerkas={ktp_penggalang:"pjKtpPenggalangStatus",kk_penggalang:"pjKkPenggalangStatus",
+    ktp_penerima:"pjKtpPenerimaStatus",kk_penerima:"pjKkPenerimaStatus",diagnosa:"pjDiagnosaStatus"};
+  Object.entries(statusBerkas).forEach(([kunci,id])=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=window.berkasAdminPengajuan[kunci]?"Berkas lama tersimpan (hanya terlihat admin). Unggah hanya bila ingin mengganti.":"";
+  });
+  const pelengkap=document.getElementById("pjPelengkap");
+  if(pelengkap){
+    const lama=Array.isArray(window.berkasAdminPengajuan.pelengkap_data)?window.berkasAdminPengajuan.pelengkap_data:[];
+    pelengkap.innerHTML=lama.length?`<div style="font-size:13px;color:#5a7182">${lama.length} file pelengkap lama tersimpan (hanya terlihat admin) dan tetap dipertahankan. Tambah file baru di bawah ini bila perlu.</div>`:"";
+  }
   try{ gambarRincianPengajuan();
     (c.rincian||[]).forEach(pos=>{
       document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
@@ -1630,29 +1976,24 @@ async function ubahProgramSaya(i){
   if(tombol) tombol.textContent="Terbitkan Perubahan Sekarang";
   const judulForm=document.querySelector("#kotakFormulirPengajuan h3");
   if(judulForm) judulForm.textContent="Ubah Data Program";
-  setTimeout(()=>{ isi("pjJudul",c.judul); isi("pjSlug",c.slug); isi("pjAjakan",c.ajakan_singkat);
-    if(c.nama_penerima){ isi("pjJenisCampaign","orang-lain"); const blok=document.getElementById("pjBlokOrangLain"); if(blok) blok.style.display="grid"; }
-    isi("pjNamaPenerima",c.nama_penerima); isi("pjNikPenerima",c.nik_penerima); isi("pjKkPenerima",c.nomor_kk_penerima); isi("pjAlamatPenerima",c.alamat_penerima); isi("pjHubungan",c.hubungan_penggalang); isi("pjWilayah",c.wilayah_tampil);
-    (c.rincian||[]).forEach(pos=>{
-      document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
-        const judul=wadah.querySelector("b");
-        if(!judul||judul.textContent.replace(/^\d+\.\s*/,"")!==pos[0]) return;
-        const kotak=wadah.querySelector("[id^='pjPos']"); if(!kotak) return;
-        const sub=(pos[2]&&pos[2].length)?pos[2]:[[pos[0],pos[1]]];
-        kotak.innerHTML="";
-        sub.forEach(x=>{ tambahBarisRincian(Number(kotak.id.replace("pjPos","")));
-          const baris=kotak.lastElementChild;
-          baris.querySelector(".pjSubNama").value=x[0]||pos[0];
-          baris.querySelector(".pjSubNominal").value=x[1]||0; });
-      });
-    });
-    try{ hitungRincianPengajuan(); }catch(e){}
-    document.getElementById("pjCerita").innerHTML=c.cerita||"";
-    const t=document.querySelector("[onclick='kirimPengajuan()']"); if(t) t.textContent="Terbitkan Perubahan Sekarang";
-  },600);
+  const pesan=document.getElementById("pjPesan");
+  if(pesan){ pesan.textContent=""; pesan.style.display="none"; }
+  /* Pengunci iklan/akses: sesudah diiklankan data terkunci kecuali admin
+     membuka akses perbaikan data/keduanya; akses berkas hanya membuka berkas. */
+  const akses=(window.aksesPerbaikanSaya||{})[c.id]||pengajuan.akses_perbaikan||null;
+  const iklan=sudahDiiklankan(c);
+  if(iklan&&!["data","keduanya"].includes(akses)){
+    kunciFormulirPengajuan(true,akses!=="berkas",
+      akses==="berkas"
+        ?"Galang dana sudah diiklankan, data program terkunci. Akses perbaikan yang dibuka admin hanya untuk berkas: unggah berkas pengganti lalu tekan Terbitkan Perubahan Sekarang."
+        :"Galang dana sudah diiklankan, data program terkunci dan hanya admin yang dapat menggantinya. Hubungi Admin SAPA Sesama bila ada yang harus diperbaiki.");
+  }else{
+    kunciFormulirPengajuan(false,false,akses?"Akses perbaikan dibuka admin: "+(akses==="data"?"data galang dana":akses==="berkas"?"berkas pengajuan":"data dan berkas")+". Sesudah dikirim, akses tertutup kembali dan admin mereview ulang.":"");
+    if(akses==="berkas") kunciFormulirPengajuan(true,false,"Akses perbaikan yang dibuka admin hanya untuk berkas. Data program terkunci; unggah berkas pengganti lalu tekan Terbitkan Perubahan Sekarang.");
+  }
   window.scrollTo(0,0);
 }
-function kumpulDraftGalang(){
+function kumpulDraftGalang(email){
   const ambil=id=>{ const el=document.getElementById(id); return el?el.value:""; };
   const rincian=[];
   document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
@@ -1663,42 +2004,94 @@ function kumpulDraftGalang(){
       b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""]);
     rincian.push([pos,sub]);
   });
-  return {jenis:ambil("pjJenis"),kategori:ambil("pjKategori"),subkategori:ambil("pjSubkategori"),
+  return {email:email||"",jenis:ambil("pjJenis"),nama:ambil("pjNama"),wa:ambil("pjWa"),
+    nikPenggalang:ambil("pjNikPenggalang"),alamatPenggalang:ambil("pjAlamatPenggalang"),
+    kkPenggalang:ambil("pjKkPenggalang"),tempatLahir:ambil("pjTempatLahir"),tanggalLahir:ambil("pjTanggalLahir"),
+    penanggung:ambil("pjPenanggung"),nomorSk:ambil("pjNomorSk"),
+    kategori:ambil("pjKategori"),subkategori:ambil("pjSubkategori"),
     untuk:ambil("pjJenisCampaign"),namaPenerima:ambil("pjNamaPenerima"),nikPenerima:ambil("pjNikPenerima"),
     kkPenerima:ambil("pjKkPenerima"),alamatPenerima:ambil("pjAlamatPenerima"),hubungan:ambil("pjHubungan"),wilayah:ambil("pjWilayah"),
+    namaProgram:ambil("pjNamaProgram"),wilayahProgram:ambil("pjWilayahProgram"),lokasiProgram:ambil("pjLokasiProgram"),
     diagnosa:ambil("pjDiagnosa"),bpjsStatus:ambil("pjBpjsStatus"),bpjsKelas:ambil("pjBpjsKelas"),
     bpjsNomor:ambil("pjBpjsNomor"),bpjsIuran:ambil("pjBpjsIuran"),judul:ambil("pjJudul"),slug:ambil("pjSlug"),
-    ajakan:ambil("pjAjakan"),cerita:document.getElementById("pjCerita").innerHTML,rincian,
+    ajakan:ambil("pjAjakan"),cerita:bersihkanHTMLCerita(document.getElementById("pjCerita").innerHTML),rincian,
+    pilihanIklan:ambil("pjPilihanIklan"),pixelMeta:ambil("pjPixelMeta"),tagGoogle:ambil("pjTagGoogle"),
+    sampulUrl:window.sampulLamaPengajuan||"",berkasAdmin:Object.assign({},window.berkasAdminPengajuan||{}),
     disimpan:new Date().toISOString()};
 }
 async function simpanDraftGalang(otomatis){
-  try{ const draft=kumpulDraftGalang(); localStorage.setItem("draftGalangSapa",JSON.stringify(draft));
-    const {data}=await klienPublik().auth.getSession();
-    if(data.session) await klienPublik().from("draft_galang").upsert({email:data.session.user.email,isi:draft,diubah_pada:new Date().toISOString()});
-    const pesan=document.getElementById("pjDraftPesan");
-    if(pesan) pesan.textContent=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+". Hanya terlihat olehmu dan admin, tidak tampil publik.";
+  const pesan=document.getElementById("pjDraftPesan");
+  if(window.ubahCampaignId){ if(!otomatis&&pesan) pesan.textContent="Mode Ubah Data Program tidak memakai draft. Tekan Terbitkan Perubahan Sekarang untuk menyimpan perubahan."; return false; }
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){
+    if(pesan) pesan.textContent="Draft belum tersimpan: masuk akun dulu agar draft terikat pada akunmu dan tidak terbaca pengguna lain di perangkat ini.";
+    return false;
+  }
+  const email=data.session.user.email;
+  const draft=kumpulDraftGalang(email);
+  let lokal=false, server=false;
+  try{ localStorage.setItem("draftGalangSapa:"+email,JSON.stringify(draft)); lokal=true; }catch(e){}
+  try{
+    const {error}=await klienPublik().from("draft_galang").upsert({email,isi:draft,diubah_pada:new Date().toISOString()});
+    server=!error;
   }catch(e){}
+  if(pesan){
+    const jam=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+    if(server) pesan.textContent=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+jam+" pada akunmu. Hanya terlihat olehmu dan admin, tidak tampil publik.";
+    else if(lokal) pesan.textContent="Draft tersimpan di perangkat ini untuk akunmu pukul "+jam+", tetapi belum tersimpan ke server. Periksa sambungan internetmu lalu tekan Simpan Draft lagi.";
+    else pesan.textContent="Draft gagal disimpan. Periksa sambungan internetmu lalu tekan Simpan Draft lagi; jangan tutup halaman ini sebelum berhasil.";
+  }
+  return server||lokal;
+}
+async function hapusDraftGalang(email){
+  try{
+    if(email) localStorage.removeItem("draftGalangSapa:"+email);
+    localStorage.removeItem("draftGalangSapa");
+  }catch(e){}
+  if(email){ try{ await klienPublik().from("draft_galang").delete().eq("email",email); }catch(e){} }
 }
 async function muatDraftGalang(){
-  let draft=null;
-  try{ const {data}=await klienPublik().auth.getSession();
-    if(data.session){ const {data:baris}=await klienPublik().from("draft_galang").select("isi").eq("email",data.session.user.email).maybeSingle(); if(baris) draft=baris.isi; }
-  }catch(e){}
-  if(!draft) try{ draft=JSON.parse(localStorage.getItem("draftGalangSapa")||"null"); }catch(e){}
   const pesan=document.getElementById("pjDraftPesan");
-  if(!draft){ if(pesan) pesan.textContent="Belum ada draft tersimpan di perangkat ini."; return; }
+  const {data}=await klienPublik().auth.getSession();
+  if(!data.session){ if(pesan) pesan.textContent="Masuk akun dulu untuk membuka draft milikmu."; return; }
+  const email=data.session.user.email;
+  let draft=null, dariServer=false;
+  try{
+    const {data:baris,error}=await klienPublik().from("draft_galang").select("isi").eq("email",email).maybeSingle();
+    if(!error&&baris&&baris.isi){ draft=baris.isi; dariServer=true; }
+  }catch(e){}
+  if(!draft){
+    try{
+      const lokal=JSON.parse(localStorage.getItem("draftGalangSapa:"+email)||"null");
+      if(lokal&&lokal.email===email) draft=lokal;
+    }catch(e){}
+  }
+  if(!draft){ if(pesan) pesan.textContent="Belum ada draft tersimpan untuk akun ini."; return; }
+  if(draft.email&&draft.email!==email){ if(pesan) pesan.textContent="Draft itu milik akun lain dan tidak dibuka."; return; }
+  resetFormulirPengajuan();
   const isi=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.value=nilai||""; };
-  isi("pjJenis",draft.jenis); isi("pjKategori",draft.kategori);
+  isi("pjJenis",draft.jenis); isi("pjNama",draft.nama); isi("pjWa",draft.wa);
+  isi("pjNikPenggalang",draft.nikPenggalang); isi("pjAlamatPenggalang",draft.alamatPenggalang);
+  isi("pjKkPenggalang",draft.kkPenggalang); isi("pjTempatLahir",draft.tempatLahir);
+  isi("pjTanggalLahir",draft.tanggalLahir); isi("pjPenanggung",draft.penanggung); isi("pjNomorSk",draft.nomorSk);
+  isi("pjKategori",draft.kategori); isi("pjJenisCampaign",draft.untuk);
   try{ sesuaikanFormulirPengajuan(); }catch(e){}
-  isi("pjSubkategori",draft.subkategori); isi("pjJenisCampaign",draft.untuk);
-  try{ sesuaikanFormulirPengajuan(); }catch(e){}
+  isi("pjSubkategori",draft.subkategori);
   isi("pjNamaPenerima",draft.namaPenerima); isi("pjNikPenerima",draft.nikPenerima);
   isi("pjKkPenerima",draft.kkPenerima); isi("pjAlamatPenerima",draft.alamatPenerima);
   isi("pjHubungan",draft.hubungan); isi("pjWilayah",draft.wilayah);
+  isi("pjNamaProgram",draft.namaProgram); isi("pjWilayahProgram",draft.wilayahProgram); isi("pjLokasiProgram",draft.lokasiProgram);
   isi("pjDiagnosa",draft.diagnosa); isi("pjBpjsStatus",draft.bpjsStatus);
   isi("pjBpjsKelas",draft.bpjsKelas); isi("pjBpjsNomor",draft.bpjsNomor); isi("pjBpjsIuran",draft.bpjsIuran);
   isi("pjJudul",draft.judul); isi("pjSlug",draft.slug); isi("pjAjakan",draft.ajakan);
-  document.getElementById("pjCerita").innerHTML=draft.cerita||"";
+  if(draft.slug) document.getElementById("pjSlug").dataset.manual="1";
+  isi("pjPilihanIklan",draft.pilihanIklan||"tidak"); isi("pjPixelMeta",draft.pixelMeta); isi("pjTagGoogle",draft.tagGoogle);
+  try{ sesuaikanPilihanIklan(); }catch(e){}
+  window.berkasAdminPengajuan=Object.assign({},draft.berkasAdmin||{});
+  window.sampulLamaPengajuan=urlAman(draft.sampulUrl);
+  const pratinjau=document.getElementById("pjSampulPratinjau");
+  if(pratinjau&&window.sampulLamaPengajuan){ pratinjau.src=window.sampulLamaPengajuan; pratinjau.style.display="block"; }
+  document.getElementById("pjCerita").innerHTML=bersihkanHTMLCerita(draft.cerita||"");
   try{ gambarRincianPengajuan();
     (draft.rincian||[]).forEach(([pos,sub])=>{
       document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
@@ -1714,11 +2107,15 @@ async function muatDraftGalang(){
     });
     hitungRincianPengajuan();
   }catch(e){}
-  if(pesan) pesan.textContent="Draft dibuka. Lanjutkan isian yang belum selesai, lalu Terbitkan bila sudah lengkap.";
+  if(pesan) pesan.textContent="Draft akunmu dibuka"+(dariServer?" dari server":" dari perangkat ini")+". Lanjutkan isian yang belum selesai, lalu Terbitkan bila sudah lengkap. Foto sampul berkas dan file pelengkap yang belum terunggah perlu dipilih lagi.";
   window.scrollTo(0,0);
 }
+let timerDraftOtomatis=null;
 document.addEventListener("input",e=>{
-  if(e.target.closest&&e.target.closest("#kotakFormulirPengajuan")&&!window.ubahCampaignId) simpanDraftGalang(true);
+  if(e.target.closest&&e.target.closest("#kotakFormulirPengajuan")&&!window.ubahCampaignId){
+    clearTimeout(timerDraftOtomatis);
+    timerDraftOtomatis=setTimeout(()=>simpanDraftGalang(true),900);
+  }
 });
 async function kirimPengajuan(){
   try{ await kirimPengajuanDalam(); }
@@ -1726,18 +2123,57 @@ async function kirimPengajuan(){
 }
 async function kirimPengajuanDalam(){
   const pesan=document.getElementById("pjPesan");
+  const tombol=document.querySelector("[onclick='kirimPengajuan()']");
+  if(tombol&&tombol.dataset.mengirim==="1") return;
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: daftar atau masuk akun dulu, menggalang dana wajib memiliki akun."); return; }
-  const isi={email:data.session.user.email,
+  const sb=klienPublik();
+  const emailSaya=data.session.user.email;
+  /* Pengunci iklan/akses diperiksa ulang ke database saat menyimpan,
+     bukan hanya dari tampilan formulir. */
+  let aksesPerbaikan=null, campaignLama=null;
+  if(window.ubahCampaignId){
+    const [{data:segar},{data:pengajuanSegar}]=await Promise.all([
+      sb.from("campaigns").select("id,email_pengaju,tingkat_verifikasi,iklan_terpakai,slug,judul,foto,pixel_meta,tag_google,jenis_campaign").eq("id",window.ubahCampaignId).maybeSingle(),
+      sb.from("pengajuan").select("akses_perbaikan,berkas_admin,pilihan_iklan").eq("campaign_id",window.ubahCampaignId).maybeSingle()
+    ]);
+    campaignLama=segar||null;
+    aksesPerbaikan=pengajuanSegar?pengajuanSegar.akses_perbaikan:null;
+    if(!campaignLama||campaignLama.email_pengaju!==emailSaya){
+      keteranganHasil(pesan,"gagal","Perubahan gagal diterbitkan: galang dana ini bukan milik akunmu atau sudah tidak ada."); return;
+    }
+    if(sudahDiiklankan(campaignLama)&&!["data","keduanya","berkas"].includes(aksesPerbaikan)){
+      keteranganHasil(pesan,"perbaiki","Galang dana sudah diiklankan, data program terkunci dan hanya admin yang dapat menggantinya. Hubungi Admin SAPA Sesama bila ada yang harus diperbaiki.");
+      kunciFormulirPengajuan(true,true); return;
+    }
+    if(aksesPerbaikan==="berkas"){
+      /* Hanya berkas yang boleh berubah: data diambil dari database. */
+      const berkasBaru=Object.assign({},(pengajuanSegar&&pengajuanSegar.berkas_admin)||{},window.berkasAdminPengajuan||{});
+      const pelengkapBaru=await unggahPelengkapBaru(pesan);
+      if(pelengkapBaru===null) return;
+      if(pelengkapBaru.length)
+        berkasBaru.pelengkap_data=[...(Array.isArray(berkasBaru.pelengkap_data)?berkasBaru.pelengkap_data:[]),...pelengkapBaru];
+      if(tombol){ tombol.dataset.mengirim="1"; tombol.disabled=true; }
+      try{
+        const {error}=await sb.from("pengajuan").update({berkas_admin:berkasBaru,akses_perbaikan:null}).eq("campaign_id",window.ubahCampaignId);
+        if(error){ keteranganHasil(pesan,"gagal","Berkas perbaikan gagal dikirim. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+        keteranganHasil(pesan,"berhasil","Berkas perbaikan berhasil dikirim. Akses perbaikan tertutup kembali dan admin akan mereview ulang.");
+        resetFormulirPengajuan(); muatMilikSaya();
+      }finally{ if(tombol){ delete tombol.dataset.mengirim; tombol.disabled=false; } }
+      return;
+    }
+  }
+  const ceritaBersih=bersihkanHTMLCerita(document.getElementById("pjCerita").innerHTML).trim();
+  const isi={email:emailSaya,
     nama_pengaju:document.getElementById("pjNama").value.trim(),
     whatsapp:document.getElementById("pjWa").value.trim(),
     judul:document.getElementById("pjJudul").value.trim(),
     kategori:document.getElementById("pjKategori").value,
     subkategori:document.getElementById("pjSubkategori").value||null,
     target:hitungRincianPengajuan().total,
-    cerita:document.getElementById("pjCerita").innerHTML.trim(),
-    ajakan_singkat:document.getElementById("pjAjakan").value.trim()||null,
-    foto:(document.getElementById("pjCerita").querySelector("img")||{}).src||null,
+    cerita:ceritaBersih,
+    ajakan_singkat:document.getElementById("pjAjakan").value.trim(),
+    foto:null,
     dokumen:null};
   const hitung=hitungRincianPengajuan();
   if(hitung.pendamping>hitung.kebutuhan){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: Operasional Lembaga/Relawan Pendamping tidak boleh lebih besar dari total kebutuhan penerima manfaat."); return; }
@@ -1754,6 +2190,8 @@ async function kirimPengajuanDalam(){
   isi.tanggal_lahir_penggalang=document.getElementById("pjTanggalLahir").value||null;
   isi.nama_penanggung_jawab=document.getElementById("pjPenanggung").value.trim()||null;
   isi.nomor_sk_akta=document.getElementById("pjNomorSk").value.trim()||null;
+  isi.nama_penerima=null; isi.nik_penerima=null; isi.nomor_kk_penerima=null;
+  isi.alamat_penerima=null; isi.wilayah_tampil=null; isi.hubungan_penggalang=null;
   if(isi.jenis_campaign==="orang-lain"){
     isi.nama_penerima=document.getElementById("pjNamaPenerima").value.trim()||null;
     isi.nik_penerima=document.getElementById("pjNikPenerima").value.trim()||null;
@@ -1766,75 +2204,162 @@ async function kirimPengajuanDalam(){
     isi.wilayah_tampil=document.getElementById("pjWilayahProgram").value.trim()||null;
     isi.alamat_penerima=document.getElementById("pjLokasiProgram").value.trim()||null;
   }
-  isi.diagnosa=isi.kategori==="Kesehatan"?(document.getElementById("pjDiagnosa").value.trim()||null):null;
+  isi.diagnosa=(isi.kategori==="Kesehatan"&&isi.jenis_campaign!=="program")?(document.getElementById("pjDiagnosa").value.trim()||null):null;
   isi.bpjs_status=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsStatus").value||null):null;
   isi.bpjs_kelas=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsKelas").value.trim()||null):null;
   isi.bpjs_nomor=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(document.getElementById("pjBpjsNomor").value.trim()||null):null;
   isi.bpjs_iuran=(isi.kategori==="Kesehatan"&&isi.jenis_campaign==="orang-lain")?(Number(document.getElementById("pjBpjsIuran").value)||0):0;
   isi.pilihan_iklan=document.getElementById("pjPilihanIklan").value;
-  const sampulBaru=await unggahSampulPengajuan();
-  if(sampulBaru) isi.gambar=sampulBaru;
   isi.pixel_meta=isi.pilihan_iklan==="sendiri"?(document.getElementById("pjPixelMeta").value.trim()||null):null;
   isi.tag_google=isi.pilihan_iklan==="sendiri"?(document.getElementById("pjTagGoogle").value.trim()||null):null;
-  const berkas={...(window.berkasAdminPengajuan||{})};
-  const pelengkap=[...document.querySelectorAll("#pjPelengkap > div")];
-  if(pelengkap.length){
-    berkas.pelengkap_data=[];
-    for(const panel of pelengkap){
-      const isiPanel=panel.querySelectorAll("input");
-      const berkasFile=isiPanel[0].files[0];
-      if(!berkasFile) continue;
-      const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkasFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,berkasFile);
-      if(error){ keteranganHasil(pesan,"gagal","Pelengkap data gagal diunggah. Coba lagi."); return; }
-      berkas.pelengkap_data.push({url:"pribadi:"+nama,keterangan:isiPanel[1].value.trim()||null});
-    }
+  if(isi.pilihan_iklan==="sendiri"&&!isi.pixel_meta&&!isi.tag_google){
+    keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: pilihan iklan sendiri wajib mengisi ID Pixel Meta atau ID Tag Google campaign ini."); return;
   }
-  isi.berkas_admin=Object.keys(berkas).length?berkas:null;
+  if(isi.pixel_meta&&!/^\d{5,20}$/.test(isi.pixel_meta)){
+    keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: ID Pixel Meta harus berupa angka. Periksa lagi ID Pixel campaign ini."); return;
+  }
+  if(isi.tag_google&&!/^(AW|G|GT)-[A-Z0-9-]+$/i.test(isi.tag_google)){
+    keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: ID Tag Google tidak dikenal, contoh AW-123456789 atau G-XXXXXXXXXX."); return;
+  }
+  if(!isi.ajakan_singkat){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: ajakan kebaikan wajib diisi."); return; }
   if(isi.jenis_campaign==="orang-lain" && (!isi.nama_penerima||!isi.alamat_penerima||(!isi.nik_penerima&&isi.jenis_pengaju==="pribadi"))){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: menggalang untuk orang lain wajib mengisi nama dan alamat penerima manfaat; penggalang pribadi juga wajib NIK penerima."); return; }
-  if(isi.kategori==="Kesehatan" && !isi.diagnosa){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: kategori Kesehatan wajib mengisi diagnosa."); return; }
+  if(isi.kategori==="Kesehatan"&&isi.jenis_campaign!=="program" && !isi.diagnosa){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: kategori Kesehatan wajib mengisi diagnosa."); return; }
   if(!window.ubahCampaignId&&(!isi.nik_penggalang||!isi.alamat_penggalang)){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: NIK dan alamat lengkap penggalang wajib diisi untuk verifikasi, hanya terlihat admin."); return; }
-  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."); return; }
-  const sb=klienPublik();
-  const {data:sesi}=await sb.auth.getSession();
-  if(sesi.session){
-    const emailSaya=sesi.session.user.email;
-    const {data:profil}=await sb.from("profil_penggalang").select("jenis,kuota").eq("email",emailSaya).maybeSingle();
-    const kuota=profil&&profil.kuota?profil.kuota:1;
-    if(kuota<999){
-      const {data:sudah}=await sb.from("pengajuan").select("id").eq("email",emailSaya);
-      const {data:aktif}=await sb.from("campaigns").select("id").eq("email_pengaju",emailSaya).eq("status","aktif");
-      if(((sudah||[]).length+(aktif||[]).length)>=kuota){
-        pesan.innerHTML="Kuota galang dana akun pribadimu sudah terpakai ("+kuota+"). Untuk menggalang lagi, hubungi Admin SAPA melalui WhatsApp <a href='https://wa.me/6282111202220' target='_blank'>0821-1120-2220</a> untuk menambah kuota — statusmu akan dinaikkan menjadi relawan dan kami wadahi belajar menjadi relawan.";
+  if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita.replace(/<[^>]*>/g,"").trim()){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."); return; }
+  if(tombol){ tombol.dataset.mengirim="1"; tombol.disabled=true; }
+  try{
+    const sampulBaru=await unggahSampulPengajuan();
+    if(sampulBaru) isi.gambar=sampulBaru;
+    else if(window.sampulLamaPengajuan) isi.gambar=window.sampulLamaPengajuan;
+    isi.foto=isi.gambar||null;
+    const berkas={...(window.berkasAdminPengajuan||{})};
+    const pelengkapBaru=await unggahPelengkapBaru(pesan);
+    if(pelengkapBaru===null) return;
+    if(pelengkapBaru.length)
+      berkas.pelengkap_data=[...(Array.isArray(berkas.pelengkap_data)?berkas.pelengkap_data:[]),...pelengkapBaru];
+    isi.berkas_admin=Object.keys(berkas).length?berkas:null;
+    /* Kuota hanya untuk galang dana BARU; mengubah galang dana sendiri tidak
+       ditolak kuota. Hitungan memakai gabungan id unik agar campaign dan
+       pengajuannya tidak terhitung dobel. */
+    if(!window.ubahCampaignId){
+      const {data:profil}=await sb.from("profil_penggalang").select("jenis,kuota").eq("email",emailSaya).maybeSingle();
+      const kuota=profil&&profil.kuota?profil.kuota:1;
+      if(kuota<999){
+        const [{data:sudah},{data:aktif}]=await Promise.all([
+          sb.from("pengajuan").select("campaign_id").eq("email",emailSaya),
+          sb.from("campaigns").select("id").eq("email_pengaju",emailSaya).eq("status","aktif")
+        ]);
+        const unik=new Set();
+        (sudah||[]).forEach(x=>{ if(x.campaign_id) unik.add(x.campaign_id); });
+        (aktif||[]).forEach(x=>unik.add(x.id));
+        if(unik.size>=kuota){
+          pesan.innerHTML="Kuota galang dana akun pribadimu sudah terpakai ("+kuota+"). Untuk menggalang lagi, hubungi Admin SAPA melalui WhatsApp <a href='https://wa.me/6282111202220' target='_blank' rel='noopener'>0821-1120-2220</a> untuk menambah kuota — statusmu akan dinaikkan menjadi relawan dan kami wadahi belajar menjadi relawan.";
+          pesan.style.display="block";
+          return;
+        }
+      }
+    }
+    let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
+    if(window.ubahCampaignId){
+      if(sudahDiiklankan(campaignLama)&&!["data","keduanya"].includes(aksesPerbaikan)) slug=campaignLama.slug;
+      const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
+      if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
+      const ubahCampaign={judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,
+        target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,
+        diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima,
+        nik_penerima:isi.nik_penerima,nomor_kk_penerima:isi.nomor_kk_penerima,
+        alamat_penerima:isi.alamat_penerima,hubungan_penggalang:isi.hubungan_penggalang,
+        wilayah_tampil:isi.wilayah_tampil,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,
+        bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,
+        tag_google:isi.tag_google,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign};
+      if(isi.gambar) ubahCampaign.foto=isi.gambar;
+      const {error:errU}=await sb.from("campaigns").update(ubahCampaign).eq("id",window.ubahCampaignId).eq("email_pengaju",emailSaya);
+      if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+      /* Samakan baris pengajuan (pilihan iklan, pixel/tag, berkas, identitas)
+         agar Pusat Kendali membaca data yang sama. */
+      const isiPengajuan=Object.assign({},isi,{campaign_id:window.ubahCampaignId});
+      delete isiPengajuan.gambar;
+      if(aksesPerbaikan) isiPengajuan.akses_perbaikan=null;
+      const {data:adaPengajuan}=await sb.from("pengajuan").select("id").eq("campaign_id",window.ubahCampaignId).maybeSingle();
+      const hasilPengajuan=adaPengajuan
+        ? await sb.from("pengajuan").update(isiPengajuan).eq("campaign_id",window.ubahCampaignId)
+        : await sb.from("pengajuan").insert(isiPengajuan);
+      if(hasilPengajuan.error){
+        keteranganHasil(pesan,"gagal","Perubahan tampil di website, tetapi data pengajuan untuk admin gagal disamakan. Hubungi Admin SAPA Sesama agar diperiksa; jangan ubah lagi sebelum admin memastikan.");
+        return;
+      }
+      keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
+      pesan.scrollIntoView({behavior:"smooth",block:"center"});
+      resetFormulirPengajuan(); muatMilikSaya();
+      setTimeout(()=>{ location.assign("/"+slug); },3500);
+      return;
+    }
+    const slugDiminta=slug;
+    const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
+    if(cekSlug) slug=slug+"-"+Date.now().toString(36);
+    const isiCampaign={judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,
+      terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),
+      prioritas:false,foto:isi.gambar||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,
+      email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,
+      subkategori:isi.subkategori,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,
+      ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,
+      nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,nomor_kk_penerima:isi.nomor_kk_penerima,
+      alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,
+      hubungan_penggalang:isi.hubungan_penggalang,nama_penggalang:isi.nama_pengaju,
+      nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,
+      telepon_penggalang:isi.whatsapp,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,
+      bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google};
+    const isiPengajuanBaru=Object.assign({},isi); delete isiPengajuanBaru.gambar;
+    /* Atomik lewat RPC bila tersedia di database:
+       buat_campaign_dan_pengajuan(p_campaign jsonb, p_pengajuan jsonb)
+       -> {campaign_id, pengajuan_id, slug, slug_diminta}. Bila RPC belum ada, fallback dua langkah dengan
+       kompensasi: campaign yang pengajuannya gagal dihapus/diarsipkan,
+       tidak dinyatakan berhasil. */
+    let baru=null;
+    const rpc=await sb.rpc("buat_campaign_dan_pengajuan",{p_campaign:isiCampaign,p_pengajuan:isiPengajuanBaru});
+    if(!rpc.error&&rpc.data){
+      baru=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
+      if(baru){ baru.id=baru.id||baru.campaign_id; if(!baru.slug) baru.slug=slug; }
+    }else if(rpc.error&&!(rpc.error.code==="PGRST202"||/buat_campaign_dan_pengajuan/i.test(rpc.error.message||""))){
+      keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
+      return;
+    }
+    if(!baru){
+      const hasilCampaign=await sb.from("campaigns").insert(isiCampaign).select("id,slug").single();
+      if(hasilCampaign.error){ keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+      baru=hasilCampaign.data;
+      isiPengajuanBaru.campaign_id=baru.id;
+      const hasilPengajuan=await sb.from("pengajuan").insert(isiPengajuanBaru);
+      if(hasilPengajuan.error){
+        const hapus=await sb.from("campaigns").delete().eq("id",baru.id).eq("email_pengaju",emailSaya);
+        if(hapus.error) await sb.from("campaigns").update({status:"arsip"}).eq("id",baru.id).eq("email_pengaju",emailSaya);
+        keteranganHasil(pesan,"gagal","Galang dana belum diterbitkan karena data pengajuan gagal disimpan. Isianmu tetap ada di formulir ini; coba Terbitkan lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
         return;
       }
     }
+    await hapusDraftGalang(emailSaya);
+    keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi."+(slug!==slugDiminta?" Link yang kamu pilih sudah dipakai, jadi link galang danamu menjadi sapasesama.github.io/"+baru.slug+".":"")+" Kamu dibawa ke halaman galang dana kamu.");
+    resetFormulirPengajuan(); muatMilikSaya();
+    setTimeout(()=>{ location.assign("/"+baru.slug); },slug!==slugDiminta?4000:1200);
+  }finally{
+    if(tombol){ delete tombol.dataset.mengirim; tombol.disabled=false; }
   }
-  let slug=rapikanSlug(document.getElementById("pjSlug").value).replace(/-$/,"")||rapikanSlug(isi.judul).replace(/-$/,"");
-  if(window.ubahCampaignId){
-    const {data:cek}=await sb.from("campaigns").select("id").eq("slug",slug).neq("id",window.ubahCampaignId).maybeSingle();
-    if(cek){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: link program "+slug+" sudah dipakai program lain. Ganti linknya, mis. tambahkan angka di belakangnya."); return; }
-    const {error:errU}=await sb.from("campaigns").update({judul:isi.judul,kategori:isi.subkategori||isi.kategori,subkategori:isi.subkategori,target:isi.target,cerita:isi.cerita,ajakan_singkat:isi.ajakan_singkat,rincian:isi.rincian,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,slug:slug,nama_penerima:isi.nama_penerima||null,nik_penerima:isi.nik_penerima||null,nomor_kk_penerima:isi.nomor_kk_penerima||null,alamat_penerima:isi.alamat_penerima||null,hubungan_penggalang:isi.hubungan_penggalang||null,wilayah_tampil:isi.wilayah_tampil||null,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,foto:isi.gambar||undefined,jenis_pengaju:isi.jenis_pengaju}).eq("id",window.ubahCampaignId);
-    if(errU){ keteranganHasil(pesan,"gagal","Perubahan gagal diterbitkan: "+(errU.message||"kesalahan sistem")+"."); return; }
-    keteranganHasil(pesan,"berhasil","Perubahan program berhasil disimpan dan langsung tampil di website.");
-    pesan.scrollIntoView({behavior:"smooth",block:"center"});
-    window.ubahCampaignId=null;
-    setTimeout(()=>{ location.assign("/"+slug); },3500);
-    return;
-  }
-  const slugDiminta=slug;
-  const {data:cekSlug}=await sb.from("campaigns").select("id").eq("slug",slug).maybeSingle();
-  if(cekSlug) slug=slug+"-"+Date.now().toString(36);
-  const {data:baru,error:errC}=await sb.from("campaigns").insert({judul:isi.judul,kategori:isi.kategori,penggalang:isi.nama_pengaju,target:isi.target,terkumpul:0,donatur:0,sisa_hari:90,tanggal_berakhir:new Date(Date.now()+90*86400000).toISOString().slice(0,10),prioritas:false,foto:isi.foto||"",galeri:[],cerita:isi.cerita,status:"aktif",slug:slug,email_pengaju:isi.email,terverifikasi:false,tingkat_verifikasi:"belum",rincian:isi.rincian,subkategori:isi.subkategori,diagnosa:isi.diagnosa,diagnosis:isi.diagnosa,ajakan_singkat:isi.ajakan_singkat,jenis_pengaju:isi.jenis_pengaju,jenis_campaign:isi.jenis_campaign,nama_penerima:isi.nama_penerima,nik_penerima:isi.nik_penerima,alamat_penerima:isi.alamat_penerima,wilayah_tampil:isi.wilayah_tampil,nama_penggalang:isi.nama_pengaju,nik_penggalang:isi.nik_penggalang,alamat_penggalang:isi.alamat_penggalang,hubungan_penggalang:isi.hubungan_penggalang,telepon_penggalang:isi.whatsapp,bpjs_status:isi.bpjs_status,bpjs_kelas:isi.bpjs_kelas,bpjs_nomor:isi.bpjs_nomor,bpjs_iuran:isi.bpjs_iuran,pixel_meta:isi.pixel_meta,tag_google:isi.tag_google,foto:isi.gambar||undefined}).select("id,slug").single();
-  if(errC){ keteranganHasil(pesan,"gagal","Galang dana gagal diterbitkan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
-  isi.campaign_id=baru.id;
-  const {error}=await sb.from("pengajuan").insert(isi);
-  keteranganHasil(pesan,"berhasil","Galang dana kamu berhasil diterbitkan dan sudah aktif menerima donasi."+(slug!==slugDiminta?" Link yang kamu pilih sudah dipakai, jadi link galang danamu menjadi sapasesama.github.io/"+baru.slug+".":"")+" Kamu dibawa ke halaman galang dana kamu.");
-  setTimeout(()=>{ location.assign("/"+baru.slug); },slug!==slugDiminta?4000:1200);
-  ["pjNama","pjWa","pjJudul","pjAjakan"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("pjCerita").innerHTML="";
 }
-
+async function unggahPelengkapBaru(pesan){
+  const hasil=[];
+  const panelBaru=[...document.querySelectorAll("#pjPelengkap > div")];
+  for(const panel of panelBaru){
+    const isiPanel=panel.querySelectorAll("input");
+    if(!isiPanel.length||!isiPanel[0].files) continue; /* catatan berkas lama */
+    const berkasFile=isiPanel[0].files[0];
+    if(!berkasFile) continue;
+    const nama="berkas-admin/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+berkasFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {error}=await klienPublik().storage.from("berkas-pribadi").upload(nama,berkasFile);
+    if(error){ keteranganHasil(pesan,"gagal","Pelengkap data gagal diunggah. Coba lagi."); return null; }
+    hasil.push({url:"pribadi:"+nama,keterangan:(isiPanel[1]?isiPanel[1].value.trim():"")||null});
+  }
+  return hasil;
+}
 function bukaRincian(){
   if(!campaignAktif) return;
   document.getElementById("rincianJudul").textContent=campaignAktif.judul;
@@ -1845,22 +2370,21 @@ function bukaRincian(){
       const nama=String(r[0]);
       const sub=Array.isArray(r[2])?r[2]:[];
       return `<div style="padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
-        <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${nama}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
-        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${x[0]}</span><span style="white-space:nowrap">${rp(x[1])}</span></div>`).join("")+'</div>':''}
+        <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${escHTML(nama)}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
+        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${escHTML(x[0])}</span><span style="white-space:nowrap">${rp(x[1])}</span></div>`).join("")+'</div>':''}
       </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +(()=>{ const c=campaignAktif;
-      const bersih=Math.max(0,c.terkumpul-(c.iklanTerpakai||0)-(c.adminBankTerpotong||0));
       const terkunci=c.statusCampaign==="selesai";
-      const yayasan=(terkunci&&c.kunciYayasan!=null)?c.kunciYayasan:Math.round(bersih*0.10);
-      const platform=(terkunci&&c.kunciPlatform!=null)?c.kunciPlatform:Math.round(bersih*0.05);
-      const sisa=Math.max(0,bersih-yayasan-platform);
+      const keuangan=hitungKeuangan(c.terkumpul,c.iklanTerpakai,c.adminBankTerpotong,0,0,
+        terkunci?c.kunciYayasan:null,terkunci?c.kunciPlatform:null);
+      const yayasan=keuangan.yayasan, platform=keuangan.platform, sisa=keuangan.sisaBersih;
       const baris=(label,nilai,tebal)=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${label}</span><b style="white-space:nowrap${tebal?";color:var(--biru-gelap)":""}">${rp(nilai)}</b></div>`;
       return `<div style="margin-top:16px;padding-top:12px;border-top:2px solid #e6f0f4;font-size:14px;display:grid;gap:8px">
       <h3 style="color:var(--biru-gelap);font-size:15px;margin:0">Total Capaian Program${terkunci?' <span style="font-size:12px;color:var(--abu);font-weight:600">(terkunci — penggalangan berakhir)</span>':''}</h3>
-      ${baris("Total dana terkumpul",c.terkumpul)}
-      ${baris("Biaya optimasi/iklan terpakai",c.iklanTerpakai||0)}
-      ${baris("Biaya admin bank & pembayaran terpotong",c.adminBankTerpotong||0)}
+      ${baris("Total dana terkumpul",keuangan.kotor)}
+      ${baris("Biaya optimasi/iklan terpakai",keuangan.iklan)}
+      ${baris("Biaya admin bank & pembayaran terpotong",keuangan.bank)}
       ${baris("Operasional Yayasan SAPA Tasikmalaya (10% dana bersih)",yayasan)}
       ${baris("Pengembangan & Pemeliharaan Platform SAPA Sesama (5% dana bersih)",platform)}
       ${baris("Sisa dana bersih",sisa,true)}
@@ -1882,12 +2406,20 @@ function labelSisaHari(c){
   if(sisa===0) return "Hari terakhir";
   return sisa+" hari lagi";
 }
-function bukaFormulirDonasi(){
+function bukaFormulirDonasi(lewatKembali){
   if(!campaignAktif || campaignAktif.statusCampaign==="selesai") return;
-  document.getElementById("donasiFoto").src=campaignAktif.foto||"";
+  document.getElementById("donasiFoto").src=urlAman(campaignAktif.foto);
   document.getElementById("donasiJudul").textContent=campaignAktif.judul;
-  document.getElementById("donasiPenggalang").textContent=campaignAktif.penggalang;
-  tampilHalaman("donasi");
+  document.getElementById("donasiPenggalang").textContent=campaignAktif.namaTampilPenggalang||campaignAktif.penggalang;
+  try{
+    const rutin=JSON.parse(sessionStorage.getItem("donasiRutinMenunggu")||"null");
+    if(rutin&&rutin.nominal&&(!rutin.campaignId||rutin.campaignId===campaignAktif.id)){
+      document.getElementById("dNominal").value=rutin.nominal;
+      document.getElementById("dStatusDonasi").textContent="Donasi rutin "+rp(rutin.nominal)+". Jadwal rutin baru ditandai lunas sesudah pembayaran berhasil.";
+    }
+  }catch(e){}
+  pasangPixelCampaign(campaignAktif);
+  tampilHalaman("donasi",!!lewatKembali);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function bagikanCampaign(){
@@ -1992,15 +2524,17 @@ function mulaiGeserDoa(){
   },3000);
 }
 function lihatProgramSapa(){
+  modeDaftarKhusus={jenis:"sapa"};
   kategoriAktif="Semua"; renderKategori();
-  tampilHalaman('daftar');
-  const daftar=CAMPAIGNS.filter(c=>c.penggalang==="SAPA Sesama");
-  const katalog=document.getElementById("daftarKatalog"); if(katalog) katalog.style.display="none";
-  const gridSemua=document.getElementById("gridSemua");
-  if(gridSemua && daftar.length) gridSemua.innerHTML=daftar.map(c=>{
-    const persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
-    return `<article class="kartu" onclick="bukaCampaign(${c.id})"><div class="sampul" style="background:${c.warna};--foto-latar:url('${c.foto||""}')"><span class="lencana">${c.kategori}</span>${c.foto?`<img src="${c.foto}" alt="${c.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:c.judul}</div><div class="isi"><h3>${c.judul}</h3><div class="penggalang"><span class="verif">&#10003;</span> <b>${c.penggalang}</b></div><div class="bar"><i style="width:${persen}%"></i></div><div class="angka"><span><b>${rp(c.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div><div class="angka"><span>${(c.donatur||[]).length} Donatur</span><span>${labelSisaHari(c)}</span></div></div></article>`;
-  }).join("");
+  bukaDaftarKhususSesaat=true;
+  tampilHalaman("daftar");
+  bukaDaftarKhususSesaat=false;
+  renderCampaign();
+  const judul=document.getElementById("judulJembatan");
+  if(judul) judul.textContent="Program SAPA Sesama";
+  const judulDonasi=document.getElementById("judulDonasi");
+  if(judulDonasi) judulDonasi.textContent="Program SAPA Sesama";
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function bukaDetailPenerima(){
   const c=campaignAktif; if(!c) return;
@@ -2025,8 +2559,8 @@ async function bukaProfilPenggalang(){
       const {data:profil}=await klienPublik().from("profil_penggalang").select("nama_tampil,foto_profil,wilayah,bio").eq("email",c.emailPengaju).maybeSingle();
       if(profil){
         if(profil.nama_tampil) namaPublik=profil.nama_tampil;
-        document.getElementById("profilPenggalangFoto").innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
-        if(profil.wilayah) document.getElementById("profilPenggalangWilayah").innerHTML="📍 <b>"+profil.wilayah+"</b>";
+        document.getElementById("profilPenggalangFoto").innerHTML="<img src='"+escHTML(urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
+        if(profil.wilayah) document.getElementById("profilPenggalangWilayah").innerHTML="📍 <b>"+escHTML(profil.wilayah)+"</b>";
         if(profil.bio) document.getElementById("profilPenggalangBio").textContent=profil.bio;
       }
     }catch(e){}
@@ -2036,25 +2570,23 @@ async function bukaProfilPenggalang(){
   const pertama=milik.map(x=>x.dibuatPada).filter(Boolean).sort()[0];
   document.getElementById("profilPenggalangSejak").textContent =
     pertama ? "Mulai aktif "+new Date(pertama).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}) : "";
-  document.getElementById("profilPenggalangCampaign").innerHTML = milik.map(x=>{
-    const persen=Math.min(100,Math.round(x.terkumpul/x.target*100));
-    return `<article class="kartu" onclick="bukaCampaign(${x.id})" style="margin-bottom:12px;cursor:pointer">
-      <div class="sampul" style="background:${x.warna}">${x.foto?`<img src="${x.foto}" alt="${x.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:x.judul}</div>
-      <div class="isi"><h3>${x.judul}</h3>
-      <div class="bar"><i style="width:${persen}%"></i></div>
-      <div class="angka"><span><b>${rp(x.terkumpul)}</b> terkumpul</span><span>${persen}%</span></div>
-      <div class="angka"><span>${x.donatur.length} Donatur</span><span>${labelSisaHari(x)}</span></div></div></article>`;
-  }).join("") || '<p style="color:var(--abu)">Belum ada galang dana.</p>';
+  document.getElementById("profilPenggalangCampaign").innerHTML =
+    milik.map(x=>kartuHTML(x).replace('class="kartu"','class="kartu" style="margin-bottom:12px;cursor:pointer"')).join("")
+    || '<p style="color:var(--abu)">Belum ada galang dana.</p>';
   tampilHalaman('penggalang');
 }
 function cariCampaign(){
   const teks=document.getElementById("kotakCari").value.trim();
+  modeDaftarKhusus=null;
   kategoriAktif="Semua"; renderKategori(); renderCampaign(teks);
   const judul=document.getElementById("judulJembatan");
   if(judul) judul.textContent = teks ? 'Hasil pencarian "'+teks+'"' : "Jembatan Kebaikan";
   const judulDonasi=document.getElementById("judulDonasi");
   if(judulDonasi) judulDonasi.textContent = teks ? 'Hasil pencarian "'+teks+'"' : "Donasi";
+  bukaDaftarKhususSesaat=true;
   tampilHalaman('daftar');
+  bukaDaftarKhususSesaat=false;
+  renderCampaign(teks);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -2065,43 +2597,55 @@ function pindahTabDetail(tab){
   document.getElementById("tabKabar").classList.toggle("aktif",tab==="kabar");
 }
 function linkCampaign(c){ return location.origin+"/"+(c.slug||c.id); }
-function bukaCampaign(id){
+function bukaCampaign(id,lewatKembali){
+  const sebelumnya=campaignAktif;
   campaignAktif = CAMPAIGNS.find(c=>c.id===id);
-  if(!campaignAktif) return;
-  const c=campaignAktif, persen=Math.min(100,Math.round(c.terkumpul/c.target*100));
+  if(!campaignAktif){ campaignAktif=sebelumnya; return; }
+  const c=campaignAktif, persen=persenCampaign(c);
+  document.title=c.judul+" | SAPA Sesama";
+  if(c.pixelMeta===undefined&&c.tagGoogle===undefined){
+    segarkanAngkaCampaign(true).then(()=>{ pasangPixelCampaign(c); lacakEventCampaign(c,"ViewContent",0); });
+  }else{
+    segarkanAngkaCampaign();
+    pasangPixelCampaign(c);
+    lacakEventCampaign(c,"ViewContent",0);
+  }
   const sampul=document.getElementById("dSampul");
-  sampul.style.background=c.warna;
-  if(c.foto){ sampul.innerHTML=`<img src="${c.foto}" alt="${c.judul}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
-  else { sampul.innerHTML=`<span style="padding:20px">${c.judul}</span>`; }
-  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>'+c.galeri.map(g=>`<img src="${g}" alt="Dokumentasi galang dana" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):"";
+  sampul.style.background=/^linear-gradient\([#0-9a-zA-Z,()%\.\s-]+\)$/.test(c.warna||"")?c.warna:"linear-gradient(120deg,#0a5a84,#0aa6bd)";
+  if(urlAman(c.foto)){ sampul.innerHTML=`<img src="${escHTML(urlAman(c.foto))}" alt="${escHTML(c.judul)}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
+  else { sampul.innerHTML=`<span style="padding:20px">${escHTML(c.judul)}</span>`; }
+  document.getElementById("dGaleri").innerHTML=(c.galeri&&c.galeri.length)?c.galeri.map(g=>{
+    const ilustrasi=String(g).includes("/sampul-ilustrasi/");
+    return (ilustrasi?'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Ilustrasi Program</h2>':'<h2 style="color:var(--biru-gelap);margin:0 0 4px">Dokumentasi</h2>')
+      +(urlAman(g)?`<img src="${escHTML(urlAman(g))}" alt="${ilustrasi?"Ilustrasi program":"Dokumentasi galang dana"}" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:"")
+      +(ilustrasi?'<p style="color:var(--abu);font-size:13px;margin:6px 0 0">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</p>':"");
+  }).join(""):"";
   const kabar=(typeof LAPORAN!=="undefined"?LAPORAN:[]).filter(l=>Number(l.campaign)===Number(c.id));
   document.getElementById("jumlahKabar").textContent=kabar.length?"("+kabar.length+")":""; pindahTabDetail("cerita"); document.getElementById("dKabar").innerHTML='<h2 style="color:var(--biru-gelap);margin:0 0 4px">Kabar Terbaru</h2>'
     +(kabar.length?'<div style="max-height:900px;overflow-y:auto;padding-right:4px">'+kabar.map(l=>l.kategori==="Laporan Penyaluran"
       ?`<div style="background:#eaf7f0;border:1px solid #bfe6d2;border-radius:14px;padding:14px 16px;margin:12px 0">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:15px;color:#146c43">${l.judul}</b><span style="background:#1faa6b;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap">SAPA Sesama</span></div>
-        <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${l.tanggal||""} · Pemberitahuan penyaluran dana</div>
-        ${l.ringkas?`<div style="color:#23483a;font-size:14px;margin:8px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):l.ringkas}</div>`:""}
-        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>`<img src="${f}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):""}
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:15px;color:#146c43">${escHTML(l.judul)}</b><span style="background:#1faa6b;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap">SAPA Sesama</span></div>
+        <div style="color:var(--abu);font-size:12.5px;margin-top:2px">${escHTML(l.tanggal||"")} · Pemberitahuan penyaluran dana</div>
+        ${l.ringkas?`<div style="color:#23483a;font-size:14px;margin:8px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):escHTML(l.ringkas)}</div>`:""}
+        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>urlAman(f)?`<img src="${escHTML(urlAman(f))}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:"").join(""):""}
       </div>`
       :`<div style="border-top:1px solid #e6f0f4;padding:12px 0">
-        <div style="color:var(--abu);font-size:12.5px">${l.tanggal||""}${l.kategori?" · "+l.kategori:""}</div>
-        <b style="font-size:15px">${l.judul}</b>
-        ${l.ringkas?`<div style="color:#3c4f5e;font-size:14px;margin:6px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):l.ringkas}</div>`:""}
-        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>`<img src="${f}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`).join(""):""}
+        <div style="color:var(--abu);font-size:12.5px">${escHTML(l.tanggal||"")}${l.kategori?" · "+escHTML(l.kategori):""}</div>
+        <b style="font-size:15px">${escHTML(l.judul)}</b>
+        ${l.ringkas?`<div style="color:#3c4f5e;font-size:14px;margin:6px 0 0;line-height:1.6;white-space:pre-line">${typeof renderCerita==="function"?renderCerita(l.ringkas):escHTML(l.ringkas)}</div>`:""}
+        ${l.foto?String(l.foto).split("\n").filter(Boolean).map(f=>urlAman(f)?`<img src="${escHTML(urlAman(f))}" alt="Dokumentasi penyaluran" loading="lazy" style="width:100%;border-radius:12px;margin-top:10px;display:block">`:"").join(""):""}
       </div>`).join("")+"</div>"
       :'<p style="color:var(--abu);font-size:14px;margin:6px 0 0">Belum ada kabar terbaru. Setiap pencairan dan perkembangan galang dana akan dilaporkan di sini secara terbuka.</p>');
   document.getElementById("dKategori").textContent=c.kategori;
   document.getElementById("dJudul").textContent=c.judul;
   document.getElementById("infoPenggalang").textContent=c.namaTampilPenggalang||c.penggalang;
   const fotoPenggalangEl=document.getElementById("infoPenggalangFoto");
-  if(fotoPenggalangEl) fotoPenggalangEl.innerHTML=c.fotoPenggalang
-    ? "<img src='"+c.fotoPenggalang+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>"
-    : "<img src='"+FOTO_PROFIL_BAKU+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
+  if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="<img src='"+escHTML(urlAman(c.fotoPenggalang)||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
   if(c.emailPengaju){
     klienPublik().from("profil_penggalang").select("nama_tampil,foto_profil").eq("email",c.emailPengaju).maybeSingle().then(({data:profil})=>{
       if(!campaignAktif||campaignAktif.id!==c.id||!profil) return;
       if(profil.nama_tampil) document.getElementById("infoPenggalang").textContent=profil.nama_tampil;
-      if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="<img src='"+(profil.foto_profil||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
+      if(fotoPenggalangEl) fotoPenggalangEl.innerHTML="<img src='"+escHTML(urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU)+"' alt='Foto profil penggalang' style='width:100%;height:100%;object-fit:cover'>";
     }).catch(()=>{});
   }
   document.getElementById("centangPenggalang").style.display =
@@ -2128,17 +2672,21 @@ function bukaCampaign(id){
     '<b>Terverifikasi SAPA Sesama.</b> Galang Dana ini telah terverifikasi oleh SAPA Sesama. Penyaluran dana dipantau dan dilaporkan secara terbuka oleh SAPA Sesama.':
     '<b>Disclaimer.</b> Galang Dana ini diajukan dan dikelola oleh penggalang dana yang bersangkutan. Isi cerita dan penggunaan dana sepenuhnya menjadi tanggung jawab penggalang dana. SAPA Sesama menyediakan platform dan memfasilitasi penyaluran, serta memantau laporan penyalurannya.')+'</div>'; }
   else dsc.innerHTML="";
-  document.getElementById("dDonatur").innerHTML=c.donatur.length?
+  document.getElementById("dDonatur").innerHTML=(c.donatur&&c.donatur.length)?
     '<div class="doa-jalur" id="jalurDoa">'+c.donatur.map(d=>`
-    <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${d[0].trim()[0].toUpperCase()}</div>
-    <div><b>${d[0]}</b><br><span style="color:var(--abu);font-size:13px">berdonasi ${rp(d[1])}</span></div></div>
-    ${d[2]?`<p>&ldquo;${d[2]}&rdquo;</p>`:""}
+    <div class="kartu-doa"><div class="doa-atas"><div class="avatar">${escHTML(String(d[0]||"S").trim().charAt(0).toUpperCase()||"S")}</div>
+    <div><b>${escHTML(d[0]||"Sahabat SAPA")}</b><br><span style="color:var(--abu);font-size:13px">berdonasi ${rp(d[1])}</span></div></div>
+    ${d[2]?`<p>&ldquo;${escHTML(d[2])}&rdquo;</p>`:""}
     </div>`).join("")+'</div>'
     :'<p class="teks-doa-kosong">Belum ada doa tercatat. Jadilah orang baik pertama yang membantu dan mendoakan galang dana ini.</p>';
   mulaiGeserDoa(); segarkanReaksiCampaign(); mulaiGulirTeksDoa();
   document.getElementById("dStatusDonasi").textContent="";
-  if(c.slug) history.replaceState(null,"","/"+c.slug);
-  tampilHalaman("detail");
+  tampilHalaman("detail",!!lewatKembali);
+  if(document.documentElement.classList.contains("muat-campaign")){
+    const selesaiMuat=()=>document.documentElement.classList.remove("muat-campaign");
+    if(c.foto){ const pramuat=new Image(); pramuat.onload=selesaiMuat; pramuat.onerror=selesaiMuat; pramuat.src=c.foto; setTimeout(selesaiMuat,3000); }
+    else selesaiMuat();
+  }
 }
 
 document.querySelectorAll("#dPilihanNominal button").forEach(b=>{
@@ -2149,29 +2697,154 @@ document.querySelectorAll("#dPilihanNominal button").forEach(b=>{
   });
 });
 
+function namaTampilDonasi(){
+  const sembunyi=document.getElementById("dSembunyi");
+  if(sembunyi&&sembunyi.checked){
+    const samaran=(document.getElementById("dNamaSamaran")||{}).value||"Sahabat SAPA";
+    return String(samaran).trim().slice(0,60)||"Sahabat SAPA";
+  }
+  return ((document.getElementById("dNama")||{}).value||"").trim().slice(0,60)||"Hamba Allah";
+}
 function kirimDonasi(){
-  const nominal=parseInt(document.getElementById("dNominal").value||"0",10);
-  const nama=(document.getElementById("dNama").value||"Hamba Allah").trim();
+  const nominal=Math.floor(Number(document.getElementById("dNominal").value||0));
+  const nama=namaTampilDonasi();
   const status=document.getElementById("dStatusDonasi");
   if(!campaignAktif){ status.textContent="Pilih galang dana terlebih dahulu."; return; }
-  if(isNaN(nominal)||nominal<1000){ status.textContent="Nominal donasi minimal Rp1.000."; return; }
+  if(campaignAktif.statusCampaign==="selesai"){ status.textContent="Galang dana ini sudah berakhir dan tidak menerima donasi lagi."; return; }
+  if(!Number.isFinite(nominal)||nominal<1000){ keteranganHasil(status,"perbaiki","Belum bisa dilanjutkan: nominal donasi minimal Rp1.000."); return; }
   if(TAUTAN_MIDTRANS){
-    status.innerHTML=`Terima kasih, ${nama}. Anda akan diarahkan ke halaman pembayaran Midtrans untuk galang dana &ldquo;${campaignAktif.judul}&rdquo; sebesar <b>${rp(nominal)}</b>.`;
-    window.open(TAUTAN_MIDTRANS,"_blank");
+    status.innerHTML="Terima kasih, "+escHTML(nama)+". Anda akan diarahkan ke halaman pembayaran Midtrans untuk galang dana &ldquo;"+escHTML(campaignAktif.judul)+"&rdquo; sebesar <b>"+rp(nominal)+"</b>.";
+    window.open(TAUTAN_MIDTRANS,"_blank","noopener");
   } else if(NOMOR_WA_YAYASAN){
-    const teks=encodeURIComponent(`Assalamualaikum, saya ${nama} ingin berdonasi ${rp(nominal)} untuk galang dana "${campaignAktif.judul}" di SAPA Sesama. Mohon info cara pembayarannya. Terima kasih.`);
+    const teks=encodeURIComponent("Assalamualaikum, saya "+nama+" ingin berdonasi "+rp(nominal)+" untuk galang dana \""+campaignAktif.judul+"\" di SAPA Sesama. Mohon info cara pembayarannya. Terima kasih.");
     status.textContent="Anda akan diarahkan ke WhatsApp pengurus untuk menyelesaikan donasi.";
-    window.open(`https://wa.me/${NOMOR_WA_YAYASAN}?text=${teks}`,"_blank");
+    window.open("https://wa.me/"+NOMOR_WA_YAYASAN+"?text="+teks,"_blank","noopener");
   } else {
     status.innerHTML="Terima kasih atas niat baik Anda. <b>Tautan pembayaran sedang disiapkan pengurus.</b> Untuk berdonasi saat ini, silakan hubungi pengurus Yayasan SAPA melalui kontak di bagian bawah halaman.";
   }
 }
-
+/* Pembungkus donasi Snap (tahap2.js mengganti kirimDonasi sesudah file ini
+   dimuat): kunci tombol anti dobel, validasi, sembunyikan nama, onClose,
+   event Pixel/Tag per campaign, dan Donasi Rutin hanya lunas sesudah bayar. */
+let donasiBerjalan=false, snapDonasiTerbuka=false, timerKunciDonasi=null;
+function kunciTombolDonasi(terkunci){
+  const tombol=document.querySelector("[onclick='kirimDonasi()']");
+  if(!tombol) return;
+  if(terkunci){
+    if(!tombol.dataset.teksAsli) tombol.dataset.teksAsli=tombol.textContent;
+    tombol.disabled=true; tombol.style.opacity=".6"; tombol.textContent="Memproses pembayaran…";
+  }else{
+    tombol.disabled=false; tombol.style.opacity="";
+    if(tombol.dataset.teksAsli) tombol.textContent=tombol.dataset.teksAsli;
+  }
+}
+function lepasKunciDonasi(pesanStatus){
+  donasiBerjalan=false; snapDonasiTerbuka=false;
+  clearTimeout(timerKunciDonasi);
+  kunciTombolDonasi(false);
+  if(pesanStatus){
+    const status=document.getElementById("dStatusDonasi");
+    if(status) keteranganHasil(status,"perbaiki",pesanStatus);
+  }
+}
+async function tandaiRutinSesudahBayar(campaignId){
+  try{
+    const rutin=JSON.parse(sessionStorage.getItem("donasiRutinMenunggu")||"null");
+    if(!rutin||!rutin.id) return;
+    if(rutin.campaignId&&rutin.campaignId!==campaignId) return;
+    sessionStorage.removeItem("donasiRutinMenunggu");
+    localStorage.setItem("donasiRutinLunasTertunda",JSON.stringify(rutin));
+    await tandaiSedekahRutin(rutin.id);
+    localStorage.removeItem("donasiRutinLunasTertunda");
+  }catch(e){}
+}
+async function prosesRutinLunasTertunda(){
+  try{
+    const rutin=JSON.parse(localStorage.getItem("donasiRutinLunasTertunda")||"null");
+    if(!rutin||!rutin.id) return;
+    const {data}=await klienPublik().auth.getSession();
+    if(!data.session) return;
+    await tandaiSedekahRutin(rutin.id);
+    localStorage.removeItem("donasiRutinLunasTertunda");
+  }catch(e){}
+}
+function bungkusSnapDonasi(){
+  if(!window.snap||typeof window.snap.pay!=="function"||window.snap.__sapaDibungkus) return;
+  const payAsli=window.snap.pay.bind(window.snap);
+  window.snap.pay=function(token,callback){
+    snapDonasiTerbuka=true;
+    const cb=Object.assign({},callback||{});
+    const campaignSaatBayar=campaignAktif;
+    const nominalSaatBayar=Math.floor(Number((document.getElementById("dNominal")||{}).value||0));
+    const suksesAsli=cb.onSuccess, pendingAsli=cb.onPending, errorAsli=cb.onError, tutupAsli=cb.onClose;
+    cb.onSuccess=function(hasil){
+      lacakEventCampaign(campaignSaatBayar,"Purchase",nominalSaatBayar);
+      lacakEventCampaign(campaignSaatBayar,"Donate",nominalSaatBayar);
+      tandaiRutinSesudahBayar(campaignSaatBayar?campaignSaatBayar.id:0);
+      lepasKunciDonasi();
+      if(suksesAsli) suksesAsli(hasil);
+    };
+    cb.onPending=function(hasil){
+      lepasKunciDonasi("Pembayaran menunggu penyelesaian. Selesaikan sesuai petunjuk Midtrans; donasi tercatat sesudah pembayaran berhasil.");
+      if(pendingAsli) pendingAsli(hasil);
+    };
+    cb.onError=function(hasil){
+      lepasKunciDonasi("Pembayaran gagal. Periksa metode pembayaranmu lalu coba lagi.");
+      if(errorAsli) errorAsli(hasil);
+    };
+    cb.onClose=function(){
+      lepasKunciDonasi("Pembayaran belum selesai karena jendela pembayaran ditutup. Tekan Lanjutkan Pembayaran lagi bila ingin melanjutkan.");
+      if(tutupAsli) tutupAsli();
+    };
+    clearTimeout(timerKunciDonasi);
+    timerKunciDonasi=setTimeout(()=>lepasKunciDonasi(),10*60*1000);
+    return payAsli(token,cb);
+  };
+  window.snap.__sapaDibungkus=true;
+}
+let kirimDonasiTerbungkus=null;
+function bungkusKirimDonasi(){
+  bungkusSnapDonasi();
+  if(typeof window.kirimDonasi!=="function"||window.kirimDonasi===kirimDonasiTerbungkus) return;
+  const asli=window.kirimDonasi;
+  const terbungkus=async function(){
+    if(donasiBerjalan) return;
+    const status=document.getElementById("dStatusDonasi");
+    const nominal=Math.floor(Number((document.getElementById("dNominal")||{}).value||0));
+    if(!campaignAktif){ if(status) keteranganHasil(status,"perbaiki","Pilih galang dana terlebih dahulu."); return; }
+    if(campaignAktif.statusCampaign==="selesai"){ if(status) keteranganHasil(status,"perbaiki","Galang dana ini sudah berakhir dan tidak menerima donasi lagi."); return; }
+    if(!Number.isFinite(nominal)||nominal<1000){ if(status) keteranganHasil(status,"perbaiki","Belum bisa dilanjutkan: nominal donasi minimal Rp1.000."); return; }
+    const pesanDonasi=document.getElementById("dPesan");
+    if(pesanDonasi&&pesanDonasi.value.length>500){ if(status) keteranganHasil(status,"perbaiki","Belum bisa dilanjutkan: doa/pesan maksimal 500 karakter."); return; }
+    /* Sembunyikan nama: nama asli tidak dikirim sebagai nama tampil. */
+    const kolomNama=document.getElementById("dNama");
+    const namaAsli=kolomNama?kolomNama.value:"";
+    const sembunyi=document.getElementById("dSembunyi");
+    if(kolomNama) kolomNama.value=namaTampilDonasi();
+    donasiBerjalan=true; snapDonasiTerbuka=false;
+    kunciTombolDonasi(true);
+    lacakEventCampaign(campaignAktif,"InitiateCheckout",nominal);
+    try{
+      await asli.apply(this,arguments);
+    }catch(e){
+      lepasKunciDonasi("Donasi belum bisa diproses. Periksa sambungan internetmu lalu coba lagi.");
+      return;
+    }finally{
+      if(kolomNama&&sembunyi&&sembunyi.checked) kolomNama.value=namaAsli;
+    }
+    if(!snapDonasiTerbuka) lepasKunciDonasi();
+  };
+  window.kirimDonasi=terbungkus;
+  kirimDonasiTerbungkus=terbungkus;
+}
+window.addEventListener("load",()=>{ bungkusKirimDonasi(); prosesRutinLunasTertunda(); segarkanAngkaCampaign(true);
+setInterval(()=>segarkanAngkaCampaign(),15000); });
+setInterval(bungkusKirimDonasi,700);
 
 function renderProgram(){
   const gridProgram=document.getElementById("gridProgram"); if(!gridProgram) return;
   gridProgram.innerHTML = PROGRAM.map(p=>`
-    <div class="kotak"><h4>${p[0]}</h4><p>${p[1]}</p></div>`).join("");
+    <div class="kotak"><h4>${escHTML(p[0])}</h4><p>${escHTML(p[1])}</p></div>`).join("");
 }
 
 /* ===== PWA: daftarkan service worker & tombol pasang aplikasi ===== */
@@ -2353,6 +3026,7 @@ if(bannerSlides.length>1){
   setInterval(()=>keBanner((bi+1)%bannerSlides.length),2000);
 }
 function menuKategori(k){
+  k=normalKategori(k);
   tampilHalaman('daftar');
   pilihKategori(k,true);
   window.scrollTo({top:0,behavior:"smooth"});
@@ -2373,12 +3047,12 @@ function renderLaporan(){
     const fotoLaporan=String(l.foto||"").replace("https://jejaksiranting.github.io/sapa-sesama/","")
       || (CAMPAIGNS.find(c=>Number(c.id)===Number(l.campaign))||{}).foto || "assets/logo.png";
     return `
-   <article class="laporan-kartu" onclick="bukaCampaign(${l.campaign})">
-     <div class="lap-foto" style="background-image:url('${fotoLaporan}')"><span class="lap-tgl">${l.tanggal}</span></div>
+   <article class="laporan-kartu" onclick="bukaCampaign(${Number(l.campaign)||0})">
+     <div class="lap-foto" style="background-image:url('${escHTML(urlAman(fotoLaporan)||"assets/logo.png")}')"><span class="lap-tgl">${escHTML(l.tanggal)}</span></div>
      <div class="lap-isi">
-       <span class="lap-kat">${l.kategori}</span>
-       <h3>${l.judul}</h3>
-       <p>${l.ringkas}</p>
+       <span class="lap-kat">${escHTML(l.kategori)}</span>
+       <h3>${escHTML(l.judul)}</h3>
+       <p>${escHTML(l.ringkas)}</p>
        <span class="lap-link">Lihat Galang Dana &rarr;</span>
      </div>
    </article>`;}).join("");
@@ -2412,3 +3086,4 @@ renderLaporan();
 renderProgram();
 const paramCampaign=new URLSearchParams(location.search).get("galang dana");
 if(paramCampaign) bukaCampaign(Number(paramCampaign));
+segarkanAngkaCampaign(true);

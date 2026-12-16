@@ -1,8 +1,38 @@
+/* Snapshot settings terakhir yang dimuat dari server. Simpan hanya mengirim
+   kunci yang berubah dari snapshot, dan muat ulang mempertahankan isian
+   yang belum disimpan, supaya bagian pengaturan tidak saling menimpa. */
+let _settingsSnapshot=null;
+const PETA_FIELD_SETTINGS={sTersalurkan:"dana_tersalurkan",sPixelMeta:"pixel_meta",sTagGoogle:"tag_google",sMotto:"motto",sWhatsapp:"kontak_whatsapp",sEmail:"kontak_email",sFacebook:"sosial_facebook",sInstagram:"sosial_instagram",sTiktok:"sosial_tiktok",sYoutube:"sosial_youtube",sPengumuman:"pengumuman",sPengumumanAktif:"pengumuman_aktif",sLogoUrl:"logo_url",sSlogan:"slogan_yayasan",sAlamat:"alamat_yayasan",sSejarah:"tentang_sejarah",sVisi:"tentang_visi",sMisi:"tentang_misi",sLegalitas:"tentang_legalitas",sStatTerkumpul:"stat_terkumpul_manual",sStatCampaign:"stat_campaign_manual",sStatDonatur:"stat_donatur_manual",sStatTerbantu:"stat_terbantu",sStatProgram:"stat_program",sTampilVideo:"tampil_video",sTampilCara:"tampil_cara",sTampilLaporan:"tampil_laporan",sTampilProfil:"tampil_profil",sKabarCairJudul:"kabar_cair_judul",sKabarCairIsi:"kabar_cair_isi",sKabarOptimasiJudul:"kabar_optimasi_judul",sKabarOptimasiIsi:"kabar_optimasi_isi",sKabarIklanJudul:"kabar_iklan_judul",sKabarIklanIsi:"kabar_iklan_isi",sKabarBerakhirJudul:"kabar_berakhir_judul",sKabarBerakhirIsi:"kabar_berakhir_isi",sTerimaKasihJudul:"terima_kasih_judul",sTerimaKasihIsi:"terima_kasih_isi",sKegiatanBergerak:"kegiatan_relawan_bergerak",sKabarBergerak:"kabar_relawan_bergerak",sBatasUnggulan:"unggulan_batas"};
+function fieldSettingsKotor(){
+  const kotor={};
+  if(!_settingsSnapshot) return kotor;
+  Object.entries(PETA_FIELD_SETTINGS).forEach(([id,kunci])=>{
+    const el=document.getElementById(id);
+    if(el&&String(el.value??"")!==String(_settingsSnapshot[kunci]??"")) kotor[id]=el.value;
+  });
+  return kotor;
+}
+function daftarDinamisKotor(selektor,kunci){
+  if(!_settingsSnapshot) return false;
+  const sekarang=Array.from(document.querySelectorAll(selektor)).map(i=>i.value.trim()).filter(Boolean).join("\n");
+  return sekarang!==String(_settingsSnapshot[kunci]||"").split(/\n+/).filter(Boolean).join("\n");
+}
 async function muatPengaturan(){
-  const { data } = await sb.from("settings").select("*");
+  const kotor=fieldSettingsKotor();
+  const videoKotor=daftarDinamisKotor(".tautan-video","video_daftar");
+  const unggulanKotor=daftarDinamisKotor(".tautan-gambar-unggulan","unggulan_segera_gambar");
+  const mediaKotor=daftarDinamisKotor(".tautan-gambar-media","media_informasi_gambar");
+  const kegiatanKotor=daftarDinamisKotor(".tautan-gambar-kegiatan","kegiatan_relawan_gambar");
+  const { data, error } = await sb.from("settings").select("*");
+  if(error){ pesan("panelPesan","Pengaturan belum bisa dimuat. Isian di layar tidak diubah; muat ulang halaman.",false); return; }
   const m = {}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
-  if (m.dana_tersalurkan !== undefined) document.getElementById("sTersalurkan").value = m.dana_tersalurkan;
-  const isi=(id,nilai)=>{ if(nilai) document.getElementById(id).value=nilai; };
+  _settingsSnapshot={...m};
+  const isi=(id,nilai)=>{
+    const el=document.getElementById(id); if(!el) return;
+    if(nilai!==undefined&&nilai!==null&&nilai!=="") el.value=nilai;
+    else if(el.tagName!=="SELECT") el.value="";
+  };
+  isi("sTersalurkan",m.dana_tersalurkan);
   isi("sPixelMeta",m.pixel_meta); isi("sTagGoogle",m.tag_google); isi("sMotto",m.motto); isi("sWhatsapp",m.kontak_whatsapp); isi("sEmail",m.kontak_email);
   isi("sFacebook",m.sosial_facebook); isi("sInstagram",m.sosial_instagram);
   isi("sTiktok",m.sosial_tiktok); isi("sYoutube",m.sosial_youtube);
@@ -18,12 +48,13 @@ async function muatPengaturan(){
   isi("sKabarOptimasiJudul",m.kabar_optimasi_judul); isi("sKabarOptimasiIsi",m.kabar_optimasi_isi);
   isi("sKabarIklanJudul",m.kabar_iklan_judul); isi("sKabarIklanIsi",m.kabar_iklan_isi);
   isi("sKabarBerakhirJudul",m.kabar_berakhir_judul); isi("sKabarBerakhirIsi",m.kabar_berakhir_isi);
-  gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
-  gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
-  gambarDaftarGambarMedia(String(m.media_informasi_gambar || "").split(/\n+/).filter(Boolean));
-  gambarDaftarGambarKegiatan(String(m.kegiatan_relawan_gambar || "").split(/\n+/).filter(Boolean));
-  let kabarRelawan=[]; try{ kabarRelawan=JSON.parse(m.kabar_relawan||"[]")||[]; }catch(e){}
-  gambarDaftarKabarRelawan(kabarRelawan);
+  if(!videoKotor) gambarDaftarVideo(String(m.video_daftar || m.video_url || "").split(/\n+/).filter(Boolean));
+  if(!unggulanKotor) gambarDaftarGambarUnggulan(String(m.unggulan_segera_gambar || "").split(/\n+/).filter(Boolean));
+  if(!mediaKotor) gambarDaftarGambarMedia(String(m.media_informasi_gambar || "").split(/\n+/).filter(Boolean));
+  if(!kegiatanKotor) gambarDaftarGambarKegiatan(String(m.kegiatan_relawan_gambar || "").split(/\n+/).filter(Boolean));
+  let kabarRelawan=[]; try{ kabarRelawan=JSON.parse(m.kabar_relawan||"[]")||[]; }catch(e){ console.warn("Kabar relawan tersimpan tidak terbaca:",e.message); }
+  const kabarRelawanKotor=Array.from(document.querySelectorAll("#daftarKabarRelawan .kr-judul")).some((el,i)=>el.value.trim()!==String((kabarRelawan[i]||{}).judul||""));
+  if(!kabarRelawanKotor) gambarDaftarKabarRelawan(kabarRelawan);
   isi("sTerimaKasihJudul",m.terima_kasih_judul); isi("sTerimaKasihIsi",m.terima_kasih_isi);
   isi("sKegiatanBergerak",m.kegiatan_relawan_bergerak); isi("sKabarBergerak",m.kabar_relawan_bergerak);
   isi("sBatasUnggulan",m.unggulan_batas);
@@ -31,6 +62,21 @@ async function muatPengaturan(){
   const va = document.getElementById("videoAktif");
   if (va) va.textContent = m.video_sumber === "file" ? "Video aktif: unggahan manual." :
     m.video_sumber === "youtube" ? "Video aktif: YouTube." : "Video aktif: belum ada (tampil sampul Segera Hadir).";
+  /* Pulihkan isian yang belum disimpan agar tidak tertimpa muat ulang. */
+  Object.entries(kotor).forEach(([id,nilai])=>{ const el=document.getElementById(id); if(el) el.value=nilai; });
+}
+/* Kirim hanya kunci yang berubah dari snapshot; perbarui snapshot sesudahnya. */
+async function simpanSettingsBerubah(baris){
+  if(!_settingsSnapshot){
+    const {data,error}=await sb.from("settings").select("*");
+    if(error) return {error,berubah:0};
+    _settingsSnapshot={}; (data||[]).forEach(r=>_settingsSnapshot[r.kunci]=r.nilai);
+  }
+  const berubah=baris.filter(b=>String(_settingsSnapshot[b.kunci]??"")!==String(b.nilai??""));
+  if(!berubah.length) return {error:null,berubah:0};
+  const {error}=await sb.from("settings").upsert(berubah);
+  if(!error) berubah.forEach(b=>{ _settingsSnapshot[b.kunci]=b.nilai; });
+  return {error,berubah:berubah.length};
 }
 function gambarDaftarVideo(daftar){
   const wadah=document.getElementById("daftarVideo"); if(!wadah) return;
@@ -47,28 +93,57 @@ function tambahBarisVideo(nilai){
   wadah.appendChild(baris);
 }
 async function simpanPixel(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan pixel iklan")) return;
+  const pixel=document.getElementById("sPixelMeta").value.trim();
+  const tag=document.getElementById("sTagGoogle").value.trim();
+  if(pixel&&!/^\d{5,20}$/.test(pixel)) return pesan("panelPesan","ID Pixel Meta harus angka saja (5-20 digit).",false);
+  if(tag&&!/^(AW-|G-|GTM-)[A-Za-z0-9-]+$/.test(tag)) return pesan("panelPesan","ID Tag Google harus diawali AW-, G-, atau GTM-.",false);
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
-  const {error}=await sb.from("settings").upsert([
+  const {error}=await simpanSettingsBerubah([
     {kunci:"pixel_meta",nilai:document.getElementById("sPixelMeta").value.trim()},
     {kunci:"tag_google",nilai:document.getElementById("sTagGoogle").value.trim()}]);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Pixel iklan tersimpan dan terpasang di website.",!error);
 }
+function idYoutube(url){
+  try{
+    const u=new URL(String(url||"").trim());
+    if(u.protocol!=="https:"&&u.protocol!=="http:") return null;
+    const host=u.hostname.replace(/^www\./,"").replace(/^m\./,"");
+    let id=null;
+    if(host==="youtu.be") id=u.pathname.split("/").filter(Boolean)[0];
+    else if(host==="youtube.com"||host==="youtube-nocookie.com"){
+      if(u.pathname==="/watch") id=u.searchParams.get("v");
+      else { const m=u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/); if(m) id=m[1]; }
+    }
+    return id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:null;
+  }catch(e){ return null; }
+}
 async function simpanVideoYoutube(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan video beranda")) return;
+  const daftar = Array.from(document.querySelectorAll(".tautan-video")).map(i=>i.value.trim()).filter(Boolean);
+  if (!daftar.length) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
+  const tidakValid=daftar.filter(u=>!idYoutube(u));
+  if(tidakValid.length) return pesan("panelPesan", "Tautan ini bukan video YouTube yang valid: "+tidakValid[0]+" — pakai tautan youtube.com/watch?v=..., youtu.be/..., atau youtube.com/shorts/...", false);
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
-  const url = Array.from(document.querySelectorAll(".tautan-video")).map(i=>i.value.trim()).filter(Boolean).join("\n");
-  if (!url) return pesan("panelPesan", "Isi tautan YouTube dulu.", false);
-  const { error } = await sb.from("settings").upsert([
+  const url = daftar.join("\n");
+  const { error } = await simpanSettingsBerubah([
     { kunci:"video_daftar", nilai:url }, { kunci:"video_url", nilai:url.split(/\n+/)[0] }, { kunci:"video_sumber", nilai:"youtube" }
   ]);
   pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Video YouTube terpasang di beranda.", !error);
   muatPengaturan();
 }
 async function simpanVideoFile(){
+  if(!wajibJobdesk(["tampilan"],"mengunggah video beranda")) return;
+  const berkas=document.getElementById("sVideoFile").files[0];
+  if (!berkas) return pesan("panelPesan", "Pilih file video dulu.", false);
+  const jenisOk=["video/mp4","video/webm","video/quicktime","video/x-m4v"].includes(berkas.type)||/\.(mp4|webm|mov|m4v)$/i.test(berkas.name);
+  if(!jenisOk) return pesan("panelPesan", "File harus video MP4, WebM, atau MOV. File yang dipilih: "+berkas.name, false);
+  if(berkas.size>50*1024*1024) return pesan("panelPesan", "File video "+berkas.name+" berukuran "+(berkas.size/1024/1024).toFixed(1)+" MB, melebihi batas 50 MB. Perkecil dulu videonya.", false);
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try {
     const url = await unggahFoto("sVideoFile");
     if (!url) return pesan("panelPesan", "Pilih file video dulu.", false);
-    const { error } = await sb.from("settings").upsert([
+    const { error } = await simpanSettingsBerubah([
       { kunci:"video_file", nilai:url }, { kunci:"video_sumber", nilai:"file" }
     ]);
     pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Video unggahan terpasang di beranda.", !error);
@@ -90,6 +165,7 @@ function tambahBarisGambarUnggulan(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarUnggulan(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan gambar unggulan")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarUnggulan > div"));
@@ -105,24 +181,28 @@ async function simpanGambarUnggulan(){
         if(error) throw new Error("Unggah gambar gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
+      if(url&&!urlAman(url)) throw new Error("Alamat gambar harus diawali http://, https://, atau assets/: "+url);
       if(url) daftar.push(url);
     }
-    const {error}=await sb.from("settings").upsert([{kunci:"unggulan_segera_gambar",nilai:daftar.join("\n")}]);
+    const {error}=await simpanSettingsBerubah([{kunci:"unggulan_segera_gambar",nilai:daftar.join("\n")}]);
     pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Gambar Program Unggulan Segera Hadir tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar bawaan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanBatasUnggulan(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan batas unggulan")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const nilai=document.getElementById("sBatasUnggulan").value.trim()||"0";
-  const {error}=await sb.from("settings").upsert([{kunci:"unggulan_batas",nilai}]);
+  if(!/^\d+$/.test(nilai)) return pesan("panelPesan","Batas Program Unggulan harus angka rupiah 0 atau lebih, tanpa titik/koma.",false);
+  const {error}=await simpanSettingsBerubah([{kunci:"unggulan_batas",nilai}]);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Batas Program Unggulan tersimpan: campaign dengan terkumpul minimal Rp"+Number(nilai).toLocaleString("id-ID")+" tampil di Program Unggulan.",!error);
   muatPengaturan();
 }
 async function simpanKataKabar(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan pemberitahuan campaign")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const ambil=id=>document.getElementById(id).value.trim();
-  const { error } = await sb.from("settings").upsert([
+  const { error } = await simpanSettingsBerubah([
     { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
     { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
     { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
@@ -136,9 +216,11 @@ async function simpanKataKabar(){
   muatPengaturan();
 }
 async function simpanPengaturan(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan pengaturan tampilan")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const ambil=id=>document.getElementById(id).value.trim();
-  const { error } = await sb.from("settings").upsert([
+  let hasilSimpan;
+  try{ hasilSimpan=await simpanSettingsBerubah([
     { kunci:"dana_tersalurkan", nilai: document.getElementById("sTersalurkan").value || "0" },
     { kunci:"motto", nilai: ambil("sMotto") },
     { kunci:"kontak_whatsapp", nilai: ambil("sWhatsapp") },
@@ -164,17 +246,11 @@ async function simpanPengaturan(){
     { kunci:"tampil_video", nilai: ambil("sTampilVideo") },
     { kunci:"tampil_cara", nilai: ambil("sTampilCara") },
     { kunci:"tampil_laporan", nilai: ambil("sTampilLaporan") },
-    { kunci:"kabar_cair_judul", nilai: ambil("sKabarCairJudul") },
-    { kunci:"kabar_cair_isi", nilai: ambil("sKabarCairIsi") },
-    { kunci:"kabar_optimasi_judul", nilai: ambil("sKabarOptimasiJudul") },
-    { kunci:"kabar_optimasi_isi", nilai: ambil("sKabarOptimasiIsi") },
-    { kunci:"kabar_iklan_judul", nilai: ambil("sKabarIklanJudul") },
-    { kunci:"kabar_iklan_isi", nilai: ambil("sKabarIklanIsi") },
-    { kunci:"kabar_berakhir_judul", nilai: ambil("sKabarBerakhirJudul") },
-    { kunci:"kabar_berakhir_isi", nilai: ambil("sKabarBerakhirIsi") },
     { kunci:"tampil_profil", nilai: ambil("sTampilProfil") },
-  ]);
+  ]); }catch(e){ pesan("panelPesan", e.message||"Pengaturan gagal disimpan. Coba lagi.", false); return; }
+  const {error}=hasilSimpan;
   pesan("panelPesan", error ? "Gagal disimpan. Coba lagi." : "Pengaturan tersimpan.", !error);
+  if(!error) await muatPengaturan();
 }
 
 (async()=>{ const { data } = await sb.auth.getSession(); if (data.session) tampilPanel(); })();
@@ -184,48 +260,60 @@ async function muatPengguna(){
   if(data) data.sort((a,b)=>new Date(b.dibuat||0)-new Date(a.dibuat||0));
   const el=document.getElementById("daftarPengguna");
   if(error){ el.textContent="Gagal memuat. Coba lagi."; return; }
-  const {data:pengajuan}=await sb.from("pengajuan").select("email");
-  const {data:campaigns}=await sb.from("campaigns").select("email_pengaju");
-  const penggalang=new Set([...(pengajuan||[]).map(x=>x.email),...(campaigns||[]).map(x=>x.email_pengaju)].filter(Boolean));
-  const {data:donasi}=await sb.from("donations").select("email").eq("status","berhasil");
-  const donatur=new Set((donasi||[]).map(x=>x.email).filter(Boolean));
-  const {data:admins}=await sb.from("admin_peran").select("email,jabatan");
+  const [rPengajuan,rCampaigns,rDonasi,rAdmins]=await Promise.all([
+    sb.from("pengajuan").select("email"),
+    sb.from("campaigns").select("email_pengaju"),
+    /* Status donasi berhasil di sistem ini "sukses" (Midtrans), bukan "berhasil". */
+    sb.from("donations").select("email").eq("status","sukses"),
+    sb.from("admin_peran").select("email,jabatan"),
+  ]);
+  const errSebagian=[rPengajuan,rCampaigns,rDonasi,rAdmins].find(r=>r.error);
+  if(errSebagian) console.warn("Sebagian data pengguna gagal dimuat:",errSebagian.error.message);
+  const penggalang=new Set([...(rPengajuan.data||[]).map(x=>x.email),...(rCampaigns.data||[]).map(x=>x.email_pengaju)].filter(Boolean));
+  const donatur=new Set((rDonasi.data||[]).map(x=>x.email).filter(Boolean));
+  const admins=rAdmins.data;
   const petaAdmin=Object.fromEntries((admins||[]).map(a=>[a.email,a.jabatan]));
   semuaPengguna=(data||[]).filter(u=>!petaAdmin[u.email]).map(u=>({...u,pernahDonasi:donatur.has(u.email),pernahGalang:penggalang.has(u.email),status:penggalang.has(u.email)?"Penggalang Dana":(donatur.has(u.email)?"Donatur":"Calon Donatur")}));
   saringPengguna("semua");
 }
 async function ubahJenisPengguna(email,jenis){
+  if(!wajibJobdesk(["campaign"],"mengubah jenis pengguna")) return;
+  if(!["pribadi","lembaga","komunitas","relawan individu"].includes(jenis)){ alert("Jenis pengguna tidak dikenal."); return; }
   const kuota=jenis==="pribadi"?1:999;
   const {error}=await sb.from("profil_penggalang").update({jenis,kuota}).eq("email",email);
   if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
   muatPengguna();
 }
 async function kunciProfil(email,terkunci){
+  if(!wajibJobdesk(["campaign"],terkunci?"mengunci profil pengguna":"membuka akses perbaikan profil")) return;
   if(!confirm((terkunci?"Kunci profil ":"Buka akses perbaikan profil ")+email+"?")) return;
-  const {error}=await sb.from("profil_penggalang").update({profil_terkunci:terkunci}).eq("email",email);
-  if(error) alert("Gagal. Coba lagi.");
-  muatPengguna();
+  const {data,error}=await sb.from("profil_penggalang").update({profil_terkunci:!!terkunci}).eq("email",email).select("email");
+  if(error||!data||!data.length) alert("Gagal mengubah kunci profil. Muat ulang daftar pengguna lalu coba lagi.");
+  await muatPengguna();
 }
 async function naikkanRelawan(email){
+  if(!wajibJobdesk(["campaign"],"menaikkan pengguna menjadi relawan")) return;
   if(!confirm("Naikkan "+email+" menjadi relawan? Kuota campaign-nya menjadi bebas.")) return;
-  const {error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email);
-  if(error) alert("Gagal. Coba lagi, atau hubungi Founder bila masih gagal.");
-  muatPengguna();
+  const {data,error}=await sb.from("profil_penggalang").update({jenis:"relawan individu",kuota:999}).eq("email",email).select("email");
+  if(error||!data||!data.length) alert("Gagal. Muat ulang daftar pengguna lalu coba lagi, atau hubungi Founder bila masih gagal.");
+  await muatPengguna();
 }
 let penggunaDiedit=null;
 async function bolehKelolaPengguna(){
+  if(!bolehTulis("campaign")) return false;
   const {data:sesi}=await sb.auth.getSession();
   if(!sesi.session) return false;
-  const {data}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle();
+  const {data,error}=await sb.from("admin_peran").select("tingkat").eq("email",sesi.session.user.email).maybeSingle();
+  if(error) return false;
   return !!data && data.tingkat<=2;
 }
 async function editPengguna(email){
-  if(!await bolehKelolaPengguna()){ alert("Hanya admin kontrol penuh yang dapat mengubah data pengguna."); return; }
+  if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat mengubah data pengguna."); return; }
   const u=semuaPengguna.find(x=>x.email===email);
   if(!u) return;
   penggunaDiedit=email;
   const el=document.getElementById("daftarPengguna");
-  const kolom=(label,id,nilai)=>"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>"+label+"<input id='"+id+"' value='"+String(nilai||"").replace(/'/g,"&#39;")+"' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'></label>";
+  const kolom=(label,id,nilai)=>"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>"+esc(label)+"<input id='"+esc(id)+"' value='"+esc(nilai||"")+"' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'></label>";
   el.innerHTML="<div style='display:grid;gap:7px'>"
     +"<b>Ubah Data Pengguna</b>"
     +((u.jenis==="lembaga"||u.jenis==="komunitas")
@@ -250,6 +338,8 @@ async function editPengguna(email){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function simpanPengguna(){
+  if(!penggunaDiedit){ alert("Tidak ada pengguna yang sedang diubah."); return; }
+  if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat mengubah data pengguna."); return; }
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const pesanEl=document.getElementById("epPesan");
   const ambil=id=>document.getElementById(id).value.trim();
@@ -271,7 +361,7 @@ async function simpanPengguna(){
   await muatPengguna();
 }
 async function hapusPengguna(email){
-  if(!await bolehKelolaPengguna()){ alert("Hanya admin kontrol penuh yang dapat menghapus pengguna."); return; }
+  if(!await bolehKelolaPengguna()){ alert("Hanya Founder sampai Pengawas dengan jobdesk Campaign/Pusat yang dapat menghapus pengguna."); return; }
   if(!confirm("Hapus pengguna "+email+"? Data profilnya hilang dari Pengguna Terdaftar. Galang dana dan donasi yang sudah ada tidak ikut terhapus.")) return;
   const {error}=await sb.from("profil_penggalang").delete().eq("email",email);
   if(error){ alert("Pengguna gagal dihapus. Coba lagi."); return; }
@@ -286,7 +376,7 @@ function saringPengguna(f){
   if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
   if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
   if(f==="relawan-bergabung") daftar=daftar.filter(u=>!u.pernahGalang&&(u.jenis||"").includes("relawan"));
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+(u.nama||"-")+"</b> · "+u.email+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+u.status+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+(u.whatsapp||"-")+" · NIK: "+(u.nik||"belum diisi")+"<br>Alamat: "+(u.alamat||u.alamat_lengkap||"belum diisi")+"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle'><button style='padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer' onclick=\"editPengguna('"+u.email+"')\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna('"+u.email+"')\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil('"+u.email+"',"+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+esc(u.nama||"-")+"</b> · "+esc(u.email)+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.status)+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+esc(u.whatsapp||"-")+" · NIK: "+esc(u.nik||"belum diisi")+"<br>Alamat: "+esc(u.alamat||u.alamat_lengkap||"belum diisi")+"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle'><button style='padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer' onclick=\"editPengguna("+argJs(u.email)+")\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna("+argJs(u.email)+")\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil("+argJs(u.email)+","+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
 
@@ -305,6 +395,7 @@ function tambahBarisGambarMedia(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarMedia(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan gambar media")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarMedia > div"));
@@ -319,9 +410,10 @@ async function simpanGambarMedia(){
         if(error) throw new Error("Unggah gambar gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
+      if(url&&!urlAman(url)) throw new Error("Alamat gambar harus diawali http://, https://, atau assets/: "+url);
       if(url) daftar.push(url);
     }
-    const {error}=await sb.from("settings").upsert([{kunci:"media_informasi_gambar",nilai:daftar.join("\n")}]);
+    const {error}=await simpanSettingsBerubah([{kunci:"media_informasi_gambar",nilai:daftar.join("\n")}]);
     pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(daftar.length?"Gambar Media Informasi Beranda tersimpan ("+daftar.length+" gambar).":"Gambar dikosongkan, website memakai gambar Cara Berdonasi bawaan."),!error);
     muatPengaturan();
   }catch(e){ pesan("panelPesan",e.message,false); }
@@ -342,6 +434,7 @@ function tambahBarisGambarKegiatan(nilai){
   wadah.appendChild(baris);
 }
 async function simpanGambarKegiatan(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan foto kegiatan relawan")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarGambarKegiatan > div"));
@@ -356,10 +449,11 @@ async function simpanGambarKegiatan(){
         if(error) throw new Error("Unggah foto gagal: "+"terjadi kesalahan");
         url=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
+      if(url&&!urlAman(url)) throw new Error("Alamat gambar harus diawali http://, https://, atau assets/: "+url);
       if(url) daftar.push(url);
     }
     const bergerak=document.getElementById("sKegiatanBergerak").value;
-    const {error}=await sb.from("settings").upsert([
+    const {error}=await simpanSettingsBerubah([
       {kunci:"kegiatan_relawan_gambar",nilai:daftar.join("\n")},
       {kunci:"kegiatan_relawan_bergerak",nilai:bergerak}
     ]);
@@ -393,6 +487,7 @@ function tambahBarisKabarRelawan(k){
   wadah.appendChild(baris);
 }
 async function simpanKabarRelawan(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan kabar relawan")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const baris=Array.from(document.querySelectorAll("#daftarKabarRelawan > div"));
@@ -411,10 +506,11 @@ async function simpanKabarRelawan(){
         if(error) throw new Error("Unggah foto gagal: "+"terjadi kesalahan");
         foto=sb.storage.from("media").getPublicUrl(nama).data.publicUrl;
       }
+      if(foto&&!urlAman(foto)) throw new Error("Alamat foto kabar relawan harus diawali http://, https://, atau assets/: "+foto);
       if(judul||isi||foto) daftar.push({judul,tanggal,isi,foto});
     }
     const bergerak=document.getElementById("sKabarBergerak").value;
-    const {error}=await sb.from("settings").upsert([
+    const {error}=await simpanSettingsBerubah([
       {kunci:"kabar_relawan",nilai:JSON.stringify(daftar)},
       {kunci:"kabar_relawan_bergerak",nilai:bergerak}
     ]);
@@ -423,11 +519,12 @@ async function simpanKabarRelawan(){
   }catch(e){ pesan("panelPesan",e.message,false); }
 }
 async function simpanTerimaKasih(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan ucapan terima kasih")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   try{
     const judul=document.getElementById("sTerimaKasihJudul").value.trim();
     const isi=document.getElementById("sTerimaKasihIsi").value.trim();
-    const {error}=await sb.from("settings").upsert([
+    const {error}=await simpanSettingsBerubah([
       {kunci:"terima_kasih_judul",nilai:judul},
       {kunci:"terima_kasih_isi",nilai:isi}
     ]);
@@ -440,14 +537,15 @@ let pilihanProgramSapaManual=[];
 let campaignProgramSapaManual=[];
 async function muatPilihanProgramSapaManual(nilai){
   pilihanProgramSapaManual=String(nilai||"").split(",").map(x=>x.trim()).filter(Boolean);
-  const {data}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("penggalang","SAPA Sesama").eq("status","aktif").order("id");
+  const {data,error}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("penggalang","SAPA Sesama").eq("status","aktif").order("id");
+  if(error){ pesan("panelPesan","Daftar campaign Program SAPA Sesama gagal dimuat.",false); return; }
   campaignProgramSapaManual=data||[];
   gambarPilihanProgramSapaManual();
 }
 function gambarPilihanProgramSapaManual(){
   const wadah=document.getElementById("daftarProgramSapaManual"); if(!wadah) return;
   const cari=(document.getElementById("cariProgramSapaManual")?.value||"").toLowerCase();
-  const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const aman=esc;
   const daftar=campaignProgramSapaManual.filter(c=>!cari||(c.judul+" "+(c.slug||"")).toLowerCase().includes(cari));
   wadah.innerHTML=daftar.length?daftar.map(c=>'<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #eef3f6;font-weight:400"><input type="checkbox" class="pilihan-program-sapa-manual" value="'+aman(c.slug||c.id)+'" '+(pilihanProgramSapaManual.includes(String(c.slug||c.id))?"checked":"")+' onchange="ubahPilihanProgramSapaManual(this)" style="margin-top:3px"><span><b>'+aman(c.judul)+'</b><br><small style="color:#5a7182">/'+aman(c.slug||c.id)+'</small></span></label>').join(""):"Tidak ada campaign yang cocok.";
   const jumlah=document.getElementById("jumlahProgramSapaManual");
@@ -459,9 +557,10 @@ function ubahPilihanProgramSapaManual(el){
   gambarPilihanProgramSapaManual();
 }
 async function simpanProgramSapaManual(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan pilihan program SAPA Sesama")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const nilai=pilihanProgramSapaManual.join(",");
-  const {error}=await sb.from("settings").upsert([{kunci:"program_sapa_manual",nilai}]);
+  const {error}=await simpanSettingsBerubah([{kunci:"program_sapa_manual",nilai}]);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":(nilai?"Pilihan manual Program SAPA Sesama tersimpan ("+pilihanProgramSapaManual.length+" campaign).":"Pilihan manual kosong, beranda memakai otomatis semua campaign SAPA Sesama."),!error);
   muatPengaturan();
 }
@@ -484,11 +583,12 @@ async function muatBagianBeranda(m){
   BAGIAN_BERANDA.forEach(b=>{ if(!aturBagianBeranda.urutan.includes(b.kunci)) aturBagianBeranda.urutan.push(b.kunci);
     aturBagianBeranda[b.kunci]={mode:m["beranda_"+b.kunci+"_mode"]||"otomatis",manual:String(m["beranda_"+b.kunci+"_manual"]||(b.kunci==="sapa"?m.program_sapa_manual||"":"")).split(",").map(x=>x.trim()).filter(Boolean),cari:""};
   });
-  const {data}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("status","aktif").order("id");
+  const {data,error}=await sb.from("campaigns").select("id,judul,slug,penggalang,status").eq("status","aktif").order("id");
+  if(error){ pesan("panelPesan","Daftar campaign untuk bagian beranda gagal dimuat.",false); return; }
   campaignBagianBeranda=data||[];
   gambarBagianBeranda();
 }
-function amanBagian(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function amanBagian(s){return esc(s);}
 function gambarBagianBeranda(){
   const wadahUrutan=document.getElementById("urutanBagianBeranda");
   if(wadahUrutan) wadahUrutan.innerHTML=aturBagianBeranda.urutan.map((k,i)=>{
@@ -534,6 +634,7 @@ function geserManualBagianBeranda(kunci,i,arah){
   gambarBagianBeranda();
 }
 async function simpanBagianBeranda(){
+  if(!wajibJobdesk(["tampilan"],"menyimpan bagian beranda")) return;
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
   const baris=[{kunci:"beranda_urutan",nilai:aturBagianBeranda.urutan.join(",")}];
   BAGIAN_BERANDA.forEach(b=>{
@@ -541,7 +642,7 @@ async function simpanBagianBeranda(){
     baris.push({kunci:"beranda_"+b.kunci+"_manual",nilai:aturBagianBeranda[b.kunci].manual.join(",")});
   });
   baris.push({kunci:"program_sapa_manual",nilai:aturBagianBeranda.sapa.manual.join(",")});
-  const {error}=await sb.from("settings").upsert(baris);
+  const {error}=await simpanSettingsBerubah(baris);
   pesan("panelPesan",error?"Gagal disimpan. Coba lagi.":"Pengaturan bagian beranda tersimpan.",!error);
   muatPengaturan();
 }

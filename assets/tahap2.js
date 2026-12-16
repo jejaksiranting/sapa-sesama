@@ -1,5 +1,36 @@
+/* ===== Keamanan data publik =====
+   Data dari database (judul, nama donatur, pesan, laporan, kabar) tampil
+   lewat innerHTML di script utama, jadi dibersihkan di sini sebelum masuk:
+   - teksAman: buang < > " ` \ agar tidak bisa menyuntik tag/atribut.
+     Karakter & dan ' dipertahankan (kategori "Anak & Yatim" dan
+     "Al-Qur'an & Kitab" tetap tampil & cocok dengan pohon kategori
+     di textContent/judul tab); entitas HTML tidak pernah menjadi tag.
+   - escTeks: escape penuh, untuk HTML yang dibangun di file ini sendiri.
+   - urlAman: hanya http(s) atau path relatif tanpa spasi/kutip/kurung,
+     menolak javascript:, data:, dan sejenisnya. */
+function teksAman(s){ return String(s==null?"":s).replace(/[<>"`\\]/g,""); }
+function escTeks(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function urlAman(u){
+  const s=String(u==null?"":u).trim();
+  if(!s||/[\s<>"'`\\()]/.test(s)) return "";
+  if(/^https?:\/\//i.test(s)) return s;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(s)) return ""; // skema lain ditolak
+  if(s.startsWith("//")) return ""; // protocol-relative ditolak
+  return s; // path relatif / assets/...
+}
+function daftarUrlAman(daftar){ return (Array.isArray(daftar)?daftar:[]).map(urlAman).filter(Boolean); }
+function rincianAman(rincian){
+  if(!Array.isArray(rincian)) return [];
+  return rincian.filter(r=>Array.isArray(r)).map(r=>[
+    teksAman(r[0]), Number(r[1])||0,
+    Array.isArray(r[2]) ? r[2].filter(x=>Array.isArray(x)).map(x=>[teksAman(x[0]),Number(x[1])||0]) : []
+  ]);
+}
+
 function pasangPixelIklan(daftar){
   const m={}; (daftar||[]).forEach(r=>m[r.kunci]=r.nilai);
+  if(m.pixel_meta&&!/^[\w-]+$/.test(String(m.pixel_meta))) delete m.pixel_meta;
+  if(m.tag_google&&!/^[\w-]+$/.test(String(m.tag_google))) delete m.tag_google;
   if(m.pixel_meta&&!window.fbq){
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
     fbq('init',m.pixel_meta); fbq('track','PageView');
@@ -31,18 +62,27 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       pasangVideo(videoMap);
     }catch(e){}
     const batasWaktu=(janji,ms=8000)=>Promise.race([Promise.resolve(janji),new Promise(r=>setTimeout(()=>r({data:null,error:new Error("timeout")}),ms))]);
+    /* Kolom publik eksplisit: JANGAN select("*") — tabel campaigns juga
+       memuat data pribadi (email/NIK/KK/alamat penggalang & penerima,
+       nomor BPJS, telepon) yang tidak boleh terkirim ke pengunjung. */
+    const KOLOM_CAMPAIGN="id,judul,kategori,subkategori,penggalang,target,terkumpul,sisa_hari,tanggal_berakhir,prioritas,foto,slug,galeri,cerita,rincian,terverifikasi,tingkat_verifikasi,status,dicairkan,iklan_terpakai,admin_bank_terpotong,kunci_yayasan,kunci_platform,jenis_pengaju,jenis_campaign,nama_penerima,diagnosis,diagnosa,ajakan_singkat,usia_penerima,wilayah_tampil,dibuat_pada";
+    const KOLOM_CAMPAIGN_INTI="id,judul,kategori,penggalang,target,terkumpul,sisa_hari,tanggal_berakhir,foto,slug,cerita,status";
     const ambilCampaign=async()=>{
-      const hasil=await batasWaktu(sb.from("campaigns").select("*").in("status",["aktif","selesai"]).order("id"),8000);
+      const hasil=await batasWaktu(sb.from("campaigns").select(KOLOM_CAMPAIGN).in("status",["aktif","selesai"]).order("id"),8000);
       if(hasil.data&&hasil.data.length) return hasil;
-      const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select=*&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
-      if(!resp.ok) throw new Error("campaign gagal dimuat");
-      return {data:await resp.json(),error:null};
+      // Jalur cadangan REST; bila ada kolom tambahan yang belum ada di
+      // database, turun ke kolom inti agar katalog tetap tampil.
+      for(const kolom of [KOLOM_CAMPAIGN,KOLOM_CAMPAIGN_INTI]){
+        const resp=await fetch(SUPABASE_URL+"/rest/v1/campaigns?select="+encodeURIComponent(kolom)+"&status=in.(aktif,selesai)&order=id",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}});
+        if(resp.ok){ const data=await resp.json(); if(data&&data.length) return {data,error:null}; }
+      }
+      throw new Error("campaign gagal dimuat");
     };
     const [cmp, bnr, lap, setelan, don, rel] = await Promise.all([
       ambilCampaign(),
-      batasWaktu(sb.from("banners").select("*,campaigns(foto)").eq("aktif",true).order("urutan")),
-      batasWaktu(sb.from("reports").select("*").order("id",{ascending:false})),
-      batasWaktu(sb.from("settings").select("*")).then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
+      batasWaktu(sb.from("banners").select("campaign_id,foto,urutan,campaigns(foto)").eq("aktif",true).order("urutan")),
+      batasWaktu(sb.from("reports").select("id,judul,kategori,tanggal,foto,campaign_id,ringkasan").order("id",{ascending:false})),
+      batasWaktu(sb.from("settings").select("kunci,nilai")).then(r=>{ try{ pasangPixelIklan(r.data||[]); }catch(e){} return r; }),
       batasWaktu(sb.from("donations").select("id,campaign_id,nama_tampil,jumlah,pesan").eq("status","sukses").order("id",{ascending:false}).limit(300)),
       batasWaktu(sb.from("profil_penggalang").select("jenis").ilike("jenis","%relawan%")),
     ]);
@@ -55,15 +95,21 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     (don.data||[]).forEach(d=>{
       (donaturPer[d.campaign_id] = donaturPer[d.campaign_id] || []);
       if (donaturPer[d.campaign_id].length < 10)
-        donaturPer[d.campaign_id].push([d.nama_tampil, d.jumlah, d.pesan||"", d.id]);
+        donaturPer[d.campaign_id].push([teksAman(d.nama_tampil)||"Hamba Allah", Number(d.jumlah)||0, teksAman(d.pesan||""), d.id]);
     });
 
-    const emailPenggalang=[...new Set(cmp.data.map(c=>c.email_pengaju).filter(Boolean))];
-    const profilPerEmail={};
-    if(emailPenggalang.length){
-      const {data:profilPenggalang}=await sb.from("profil_penggalang")
-        .select("email,nama_tampil,foto_profil").in("email",emailPenggalang);
-      (profilPenggalang||[]).forEach(p=>{ profilPerEmail[p.email]=p; });
+    /* Profil penggalang dicocokkan lewat nama tampil publik, bukan email:
+       email pengaju tidak lagi diambil/dikirim ke pengunjung. Bila nama
+       penggalang tidak sama persis dengan nama_tampil profil, tampilannya
+       kembali ke nama penggalang + foto baku (perilaku cadangan lama). */
+    const namaPenggalang=[...new Set(cmp.data.map(c=>c.penggalang).filter(Boolean))];
+    const profilPerNama={};
+    if(namaPenggalang.length){
+      try{
+        const {data:profilPenggalang}=await sb.from("profil_penggalang")
+          .select("nama_tampil,foto_profil").in("nama_tampil",namaPenggalang);
+        (profilPenggalang||[]).forEach(p=>{ profilPerNama[p.nama_tampil]=p; });
+      }catch(e){}
     }
     CAMPAIGNS.length = 0;
     const hariIni=new Date(); hariIni.setHours(0,0,0,0);
@@ -74,46 +120,88 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
         if(status==="aktif" && sisaHari<0){ status="selesai"; sisaHari=0; }
       }
       CAMPAIGNS.push({
-      id: c.id, judul: c.judul, kategori: c.kategori, penggalang: c.penggalang,
-      target: c.target, terkumpul: c.terkumpul, sisaHari, tanggalBerakhir: c.tanggal_berakhir||"",
+      id: Number(c.id), judul: teksAman(c.judul), kategori: teksAman(c.kategori), penggalang: teksAman(c.penggalang),
+      target: Number(c.target)||0, terkumpul: Number(c.terkumpul)||0, sisaHari, tanggalBerakhir: c.tanggal_berakhir||"",
       darurat: c.prioritas || [8,9,10,11,12,13].includes(c.id), warna: "linear-gradient(120deg,#0a5a84,#0aa6bd)",
-      foto: c.foto || "", slug: c.slug || "", galeri: c.galeri || [], cerita: c.cerita || "",
-      donatur: donaturPer[c.id] || [], rincian: c.rincian || [], emailPengaju: c.email_pengaju || null,
-      namaTampilPenggalang: (profilPerEmail[c.email_pengaju]||{}).nama_tampil || "",
-      fotoPenggalang: (profilPerEmail[c.email_pengaju]||{}).foto_profil || "", terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: c.dicairkan||0, iklanTerpakai: c.iklan_terpakai||0, adminBankTerpotong: c.admin_bank_terpotong||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
-      jenisPengaju: c.jenis_pengaju || "", jenisCampaign: c.jenis_campaign || "", namaPenerima: c.nama_penerima || "", diagnosis: c.diagnosis || c.diagnosa || "", ajakanSingkat: c.ajakan_singkat || "", subkategori: c.subkategori || "", usiaPenerima: c.usia_penerima || "", wilayahTampil: c.wilayah_tampil || "", dibuatPada: c.dibuat_pada || c.created_at || "",
+      foto: urlAman(c.foto), slug: teksAman(c.slug||"").replace(/['\s]+/g,"-"), galeri: daftarUrlAman(c.galeri), cerita: c.cerita || "",
+      donatur: donaturPer[c.id] || [], rincian: rincianAman(c.rincian), emailPengaju: null,
+      namaTampilPenggalang: teksAman((profilPerNama[c.penggalang]||{}).nama_tampil || ""),
+      fotoPenggalang: urlAman((profilPerNama[c.penggalang]||{}).foto_profil || ""), terverifikasi: !!c.terverifikasi, tingkatVerifikasi: c.tingkat_verifikasi || (c.terverifikasi?"optimasi":"belum"), statusCampaign: status, dicairkan: Number(c.dicairkan)||0, iklanTerpakai: Number(c.iklan_terpakai)||0, adminBankTerpotong: Number(c.admin_bank_terpotong)||0, kunciYayasan: c.kunci_yayasan, kunciPlatform: c.kunci_platform,
+      jenisPengaju: teksAman(c.jenis_pengaju||""), jenisCampaign: teksAman(c.jenis_campaign||""), namaPenerima: teksAman(c.nama_penerima||""), diagnosis: teksAman(c.diagnosis || c.diagnosa || ""), ajakanSingkat: teksAman(c.ajakan_singkat||""), subkategori: teksAman(c.subkategori||""), usiaPenerima: teksAman(c.usia_penerima||""), wilayahTampil: teksAman(c.wilayah_tampil||""), dibuatPada: c.dibuat_pada || "",
     });});
 
     if (lap.data && lap.data.length) {
       LAPORAN.length = 0;
       lap.data.forEach(r=>LAPORAN.push({
-        judul: r.judul, kategori: r.kategori, tanggal: r.tanggal,
-        foto: r.foto || "", campaign: r.campaign_id, ringkas: r.ringkasan || "",
+        judul: teksAman(r.judul), kategori: teksAman(r.kategori), tanggal: teksAman(r.tanggal),
+        foto: String(r.foto||"").split("\n").map(urlAman).filter(Boolean).join("\n"),
+        campaign: Number(r.campaign_id)||0, ringkas: escTeks(r.ringkasan || ""),
       }));
     }
 
     try{ if(typeof selesaikanRuteAwal==="function") selesaikanRuteAwal(true); }catch(e){}
-    // Real-time: donasi sukses baru langsung tampil tanpa reload
+    /* Real-time: donasi sukses baru memperbarui angka TANPA membuka ulang
+       halaman detail — pengguna yang sedang mengisi formulir donasi/akun
+       tidak ditarik keluar, tab & posisi gulir tidak direset. Render
+       katalog hanya bila halaman katalog/beranda yang sedang tampil. */
+    let timerSegarkanKatalog=null;
     sb.channel("donasi-live")
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"donations", filter:"status=eq.sukses" }, async (payload)=>{
         const d = payload.new;
-        const c = CAMPAIGNS.find(x=>x.id===d.campaign_id);
+        const c = CAMPAIGNS.find(x=>x.id===Number(d.campaign_id));
         if (!c) return;
-        const { data: segar } = await sb.from("campaigns").select("terkumpul,donatur").eq("id", d.campaign_id).single();
-        if (segar) c.terkumpul = segar.terkumpul;
+        const { data: segar } = await sb.from("campaigns").select("terkumpul").eq("id", d.campaign_id).single();
+        if (segar) c.terkumpul = Number(segar.terkumpul)||c.terkumpul;
         c.donatur = c.donatur || [];
-        if (!c.donatur.some(x=>x[3]===d.id)) c.donatur.unshift([d.nama_tampil, d.jumlah, d.pesan||"", d.id]);
-        renderCampaign(); renderDaftar();
-        if (typeof campaignAktif!=="undefined" && campaignAktif && campaignAktif.id===d.campaign_id && typeof bukaCampaign==="function") bukaCampaign(d.campaign_id);
+        const donaturBaru=[teksAman(d.nama_tampil)||"Hamba Allah", Number(d.jumlah)||0, teksAman(d.pesan||""), d.id];
+        if (!c.donatur.some(x=>x[3]===d.id)) c.donatur.unshift(donaturBaru);
+        const halamanAktif=(document.querySelector(".halaman.tampil")||{}).id||"";
+        if (halamanAktif==="hal-detail" && typeof campaignAktif!=="undefined" && campaignAktif && campaignAktif.id===c.id){
+          const persen=c.target?Math.min(100,Math.round(c.terkumpul/c.target*100)):0;
+          const atur=(id,nilai)=>{ const el=document.getElementById(id); if(el) el.textContent=nilai; };
+          atur("dTerkumpul",rp(c.terkumpul)); atur("dPersen",persen+"%");
+          const bar=document.getElementById("dBar"); if(bar) bar.style.width=persen+"%";
+          const jalur=document.getElementById("jalurDoa");
+          if(jalur && !jalur.querySelector('[data-donasi="'+d.id+'"]')){
+            const kartu=document.createElement("div"); kartu.className="kartu-doa"; kartu.dataset.donasi=d.id;
+            const atas=document.createElement("div"); atas.className="doa-atas";
+            const avatar=document.createElement("div"); avatar.className="avatar";
+            avatar.textContent=(donaturBaru[0].trim()[0]||"H").toUpperCase();
+            const ket=document.createElement("div");
+            const nama=document.createElement("b"); nama.textContent=donaturBaru[0];
+            const jumlah=document.createElement("span");
+            jumlah.style.cssText="color:var(--abu);font-size:13px";
+            jumlah.textContent="berdonasi "+rp(donaturBaru[1]);
+            ket.append(nama,document.createElement("br"),jumlah);
+            atas.append(avatar,ket); kartu.appendChild(atas);
+            if(donaturBaru[2]){ const p=document.createElement("p"); p.textContent="\u201c"+donaturBaru[2]+"\u201d"; kartu.appendChild(p); }
+            jalur.prepend(kartu);
+          }
+          return;
+        }
+        if (["hal-beranda","hal-daftar","hal-mendesak","hal-unggulan","hal-panjang"].includes(halamanAktif)){
+          clearTimeout(timerSegarkanKatalog);
+          timerSegarkanKatalog=setTimeout(()=>{ renderCampaign(); renderDaftar(); },600);
+        }
+        // Halaman lain (formulir donasi, akun, galang dana): data di
+        // memori sudah segar, tampilan tidak disentuh sama sekali.
       })
       .subscribe();
+    // Setelan dibaca sebelum render pertama agar slider/katalog cukup
+    // dirender sekali (sebelumnya renderSlider diulang 2x sesudahnya).
+    const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);
+    window.berandaAtur={urutan:String(setMap.beranda_urutan||"prioritas,sapa,unggulan,panjang").split(",").map(x=>x.trim()).filter(Boolean)};
+    ["prioritas","sapa","unggulan","panjang"].forEach(k=>{
+      window.berandaAtur[k]={mode:setMap["beranda_"+k+"_mode"]||"otomatis",manual:String(setMap["beranda_"+k+"_manual"]||(k==="sapa"?setMap.program_sapa_manual||"":"")).split(",").map(x=>x.trim()).filter(Boolean)};
+    });
+    if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!=="")
+      window.batasUnggulan=Number(setMap.unggulan_batas)||0;
     renderKategori(); renderCampaign(); renderDaftar();
     renderSlider(); renderLaporan(); renderProgram();
     const pc=new URLSearchParams(location.search).get("galang dana");
     if(pc) bukaCampaign(Number(pc));
 
     // Statistik nyata: hilangkan label "(contoh)" & pakai dana tersalurkan dari database
-    const setMap = {}; (setelan.data||[]).forEach(s=>setMap[s.kunci]=s.nilai);
     const elTersalur = document.getElementById("stat-tersalurkan");
     if (elTersalur && setMap.dana_tersalurkan !== undefined)
       elTersalur.textContent = rp(Number(setMap.dana_tersalurkan||0));
@@ -138,7 +226,7 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
       const el=document.getElementById(id);
       if(el) el.textContent=(rel&&rel.data?rel.data.length:0);
     });
-    const pasang=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.href=nilai; };
+    const pasang=(id,nilai)=>{ const el=document.getElementById(id); const u=urlAman(nilai); if(el&&/^https:\/\//i.test(u)) el.href=u; };
     if(setMap.motto){ const el=document.getElementById("mottoSitus"); if(el) el.textContent=setMap.motto; }
     pasang("sosialFacebook",setMap.sosial_facebook);
     pasang("sosialInstagram",setMap.sosial_instagram);
@@ -147,18 +235,18 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     if(setMap.kontak_whatsapp){ const el=document.getElementById("kontakWhatsapp");
       if(el){ const nomor=setMap.kontak_whatsapp.replace(/[^0-9]/g,"").replace(/^0/,"62");
         el.href="https://wa.me/"+nomor; el.textContent=setMap.kontak_whatsapp; } }
-    if(setMap.kontak_email){ const el=document.getElementById("kontakEmail");
+    if(setMap.kontak_email&&/^[^\s<>"']+@[^\s<>"']+$/.test(setMap.kontak_email)){ const el=document.getElementById("kontakEmail");
       if(el){ el.href="mailto:"+setMap.kontak_email; el.textContent=setMap.kontak_email; } }
     const teks=(id,nilai)=>{ const el=document.getElementById(id); if(el&&nilai) el.textContent=nilai; };
     const daftar=(id,nilai)=>{ const el=document.getElementById(id);
-      if(el&&nilai) el.innerHTML=nilai.split("\n").filter(Boolean).map(x=>"<li>"+x.replace(/</g,"&lt;")+"</li>").join(""); };
+      if(el&&nilai) el.innerHTML=nilai.split("\n").filter(Boolean).map(x=>"<li>"+escTeks(x)+"</li>").join(""); };
     teks("tentangSejarah",setMap.tentang_sejarah);
     teks("tentangVisi",setMap.tentang_visi);
     daftar("tentangMisi",setMap.tentang_misi);
     daftar("tentangLegalitas",setMap.tentang_legalitas);
     teks("alamatYayasan",setMap.alamat_yayasan);
     if(setMap.slogan_yayasan) teks("sloganYayasan","\u201c"+setMap.slogan_yayasan+"\u201d");
-    if(setMap.logo_url) document.querySelectorAll(".logoSitus").forEach(el=>el.src=setMap.logo_url);
+    if(urlAman(setMap.logo_url)) document.querySelectorAll(".logoSitus").forEach(el=>el.src=urlAman(setMap.logo_url));
     if(setMap.pengumuman_aktif==="ya"&&setMap.pengumuman){
       const el=document.getElementById("pengumumanSitus");
       if(el){ el.textContent=setMap.pengumuman; el.classList.remove("sembunyi"); } }
@@ -170,54 +258,22 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
     });
 
     if(setMap.kegiatan_relawan_gambar){
-      const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      const daftarKegiatan=setMap.kegiatan_relawan_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
       if(daftarKegiatan.length) pasangKegiatanRelawan(daftarKegiatan,setMap.kegiatan_relawan_bergerak!=="tidak");
     }
-    if(setMap.kabar_relawan){
-      let daftarKabar=[]; try{ daftarKabar=JSON.parse(setMap.kabar_relawan)||[]; }catch(e){}
-      if(daftarKabar.length){
-        const seksi=document.getElementById("seksiKabarRelawan");
-        const jalur=document.getElementById("jalurRelawan");
-        const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-        if(jalur) jalur.innerHTML=daftarKabar.map(k=>`
-   <article class="laporan-kartu" style="cursor:default">
-     ${k.foto?`<div class="lap-foto" style="background-image:url('${aman(k.foto)}')">${k.tanggal?`<span class="lap-tgl">${aman(k.tanggal)}</span>`:""}</div>`:""}
-     <div class="lap-isi">
-       <span class="lap-kat">Kabar Relawan</span>
-       <h3>${aman(k.judul)}</h3>
-       <p>${aman(k.isi)}</p>
-     </div>
-   </article>`).join("");
-        if(seksi) seksi.classList.remove("sembunyi");
-        if(jalur&&setMap.kabar_relawan_bergerak!=="tidak"&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
-      }
-    }
-    if(setMap.terima_kasih_judul) teks("terimaKasihJudul",setMap.terima_kasih_judul);
-    if(setMap.terima_kasih_isi){
-      const wadah=document.getElementById("terimaKasihIsi");
-      if(wadah) wadah.innerHTML=String(setMap.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
-        '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
-    }
+    pasangKabarRelawan(setMap);
+    pasangTerimaKasih(setMap);
     try{ pasangVideo(setMap); }catch(e){}
-    window.berandaAtur={urutan:String(setMap.beranda_urutan||"prioritas,sapa,unggulan,panjang").split(",").map(x=>x.trim()).filter(Boolean)};
-    ["prioritas","sapa","unggulan","panjang"].forEach(k=>{
-      window.berandaAtur[k]={mode:setMap["beranda_"+k+"_mode"]||"otomatis",manual:String(setMap["beranda_"+k+"_manual"]||(k==="sapa"?setMap.program_sapa_manual||"":"")).split(",").map(x=>x.trim()).filter(Boolean)};
-    });
-    if(typeof renderSlider==="function") renderSlider();
-    if(setMap.unggulan_batas!==undefined&&setMap.unggulan_batas!==""){
-      window.batasUnggulan=Number(setMap.unggulan_batas)||0;
-      if(typeof renderSlider==="function") renderSlider();
-    }
     if(setMap.media_informasi_gambar){
-      const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      const daftarMedia=setMap.media_informasi_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
       if(daftarMedia.length) pasangMediaInformasi(daftarMedia);
     }
     if(setMap.unggulan_segera_gambar){
-      const daftar=setMap.unggulan_segera_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      const daftar=setMap.unggulan_segera_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
       if(daftar.length){
         window.gambarUnggulanSegera=daftar;
         const g=document.getElementById("gambarUnggulanSegera");
-        if(g) g.src=daftar[0];
+        if(g){ g.loading="lazy"; g.decoding="async"; g.src=daftar[0]; }
       }
     }
 
@@ -228,14 +284,15 @@ const SNAP_AKTIF = true; // diaktifkan setelah Edge Functions + Server Key siap
 function pasangBannerDB(daftar){
   const wadah = document.getElementById("bannerUtama");
   const titik = document.getElementById("bannerTitik");
-  if (!wadah) return;
+  if (!wadah || !titik) return;
   wadah.querySelectorAll(".banner-slide").forEach(el=>el.remove());
   titik.innerHTML = "";
   daftar.forEach((b,i)=>{
     const d = document.createElement("div");
     d.className = "banner-slide" + (i===0 ? " aktif" : "");
-    d.style.backgroundImage = `url('${b.campaigns?.foto||b.foto}')`;
-    if (b.campaign_id) d.onclick = ()=>bukaCampaign(b.campaign_id);
+    const fotoBanner=urlAman(b.campaigns?.foto||b.foto);
+    if(fotoBanner) d.style.backgroundImage = `url("${fotoBanner}")`;
+    if (b.campaign_id) d.onclick = ()=>bukaCampaign(Number(b.campaign_id));
     wadah.insertBefore(d, titik);
     const t = document.createElement("button");
     if (i===0) t.classList.add("aktif");
@@ -313,12 +370,21 @@ function pasangVideo(setMap){
   const panel = document.getElementById("panelVideo");
   if (!panel) return;
   const tombol = '<button class="tombol-putar" aria-label="Putar video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>';
-  const daftar = String(setMap.video_daftar || setMap.video_url || "").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const daftar = String(setMap.video_daftar || setMap.video_url || "").split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
   const ids = daftar.map(u=>{ const m=u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/); return m?m[1]:null; }).filter(Boolean);
-  if (setMap.video_sumber === "file" && setMap.video_file) {
-    panel.innerHTML = (setMap.video_poster ? '<img class="sampul-video" src="'+setMap.video_poster+'" alt="Sampul video SAPA Sesama">' : "") + tombol;
+  if (setMap.video_sumber === "file" && urlAman(setMap.video_file)) {
+    panel.innerHTML = tombol;
+    if(urlAman(setMap.video_poster)){
+      const poster=document.createElement("img");
+      poster.className="sampul-video"; poster.loading="lazy"; poster.decoding="async";
+      poster.alt="Sampul video SAPA Sesama"; poster.src=urlAman(setMap.video_poster);
+      panel.prepend(poster);
+    }
     panel.querySelector(".tombol-putar").onclick = () => {
-      panel.innerHTML = '<video controls autoplay playsinline src="'+setMap.video_file+'"></video>';
+      const video=document.createElement("video");
+      video.controls=true; video.autoplay=true; video.playsInline=true;
+      video.src=urlAman(setMap.video_file);
+      panel.replaceChildren(video);
     };
     return;
   }
@@ -326,7 +392,7 @@ function pasangVideo(setMap){
   panel.style.overflow="hidden";
   panel.innerHTML = '<div id="jalurVideo" style="display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none">'
     + ids.map(id=>'<div style="position:relative;min-width:100%;height:100%;scroll-snap-align:start">'
-      + '<img class="sampul-video" src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg\'" alt="Sampul video SAPA Sesama">'
+      + '<img class="sampul-video" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg\'" alt="Sampul video SAPA Sesama">'
       + '<button class="tombol-putar" data-video="'+id+'" aria-label="Putar video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>').join("")
     + '</div>';
   panel.querySelectorAll(".tombol-putar").forEach(b=>b.onclick=()=>{
@@ -347,7 +413,7 @@ function pasangVideo(setMap){
 
 async function muatTahapPencairan(campaignId){
   const el=document.getElementById("rincianTahap"); if(!el) return;
-  const {data,error}=await klienPublik().from("pencairan").select("*").eq("campaign_id",campaignId).eq("status","disetujui").order("id");
+  const {data,error}=await klienPublik().from("pencairan").select("id,nominal,keperluan,pos,rincian_pos,tanggal_cair,dibuat,admin_bank_transfer").eq("campaign_id",campaignId).eq("status","disetujui").order("id");
   if(error||!data||!data.length){ el.innerHTML='<p style="color:var(--abu);font-size:13.5px;margin:8px 0 0">Belum ada realisasi pencairan. Setiap tahap pencairan akan tampil di sini.</p>'; return; }
   const c=campaignAktif;
   const bersih=Math.max(0,c.terkumpul-(c.iklanTerpakai||0)-(c.adminBankTerpotong||0));
@@ -369,16 +435,16 @@ async function muatTahapPencairan(campaignId){
       if(Array.isArray(r[2])&&r[2].length) subCair[r[0]]=(subCair[r[0]]||[]).concat(r[2]);
     });
     const sisaAwal=sisa;
-    sisa-=p.nominal+(p.admin_bank_transfer||0);
+    sisa-=(Number(p.nominal)||0)+(Number(p.admin_bank_transfer)||0);
     const barisPos=rencana.map(r=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px">
-      <span>${r[0]}${(subCair[r[0]]||[]).map((x,j)=>`<br><small style="color:#3c4f5e;padding-left:14px">${String.fromCharCode(97+j)}. ${String(x[0]).replace(/</g,"&lt;")} — ${rp(x[1])}</small>`).join("")}</span>
+      <span>${escTeks(r[0])}${(subCair[r[0]]||[]).map((x,j)=>`<br><small style="color:#3c4f5e;padding-left:14px">${String.fromCharCode(97+j)}. ${escTeks(x[0])} — ${rp(Number(x[1])||0)}</small>`).join("")}</span>
       <b style="white-space:nowrap">${rp(cair[r[0]]||0)}</b></div>`).join("");
     return `<div class="blok-tahap" style="display:${i===data.length-1?"block":"none"}">
       <h4 style="color:var(--biru-gelap);margin:12px 0 2px;font-size:15px">Realisasi Tahap ${i+1}</h4>
-      <div style="color:var(--abu);font-size:12.5px;margin-bottom:4px">${p.keperluan} · ${new Date(p.tanggal_cair?p.tanggal_cair+"T00:00:00":p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
+      <div style="color:var(--abu);font-size:12.5px;margin-bottom:4px">${escTeks(p.keperluan)} · ${(()=>{ const t=new Date(p.tanggal_cair?p.tanggal_cair+"T00:00:00":p.dibuat); return isNaN(t)?"":t.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}); })()}</div>
       <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13.5px"><span>Sisa dana bersih${i===0?" (dari Total Capaian Program)":" tahap "+i}</span><b style="white-space:nowrap">${rp(Math.max(0,sisaAwal))}</b></div>
       ${barisPos}
-      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px"><span>Biaya Admin Bank untuk Transfer</span><b style="white-space:nowrap">${rp(p.admin_bank_transfer||0)}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13.5px"><span>Biaya Admin Bank untuk Transfer</span><b style="white-space:nowrap">${rp(Number(p.admin_bank_transfer)||0)}</b></div>
       <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0 2px;font-size:14px"><b>Sisa dana bersih tahap ${i+1}</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(Math.max(0,sisa))}</b></div>
     </div>`;}).join("");
   el.innerHTML=blok+(data.length>1?`<div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
@@ -427,9 +493,22 @@ function renderCerita(teks){
   });
   t=t.replace(/\u0001(\d+)\u0002/g,function(m,i){ return terlindung[Number(i)]; });
   t=t.replace(/\n{3,}/g,"\n\n").trim();
-  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")
-    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,'<img src="$1" alt="Dokumentasi galang dana" loading="lazy" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">')
-    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">$1</a>')
+  // Escape penuh (termasuk kutip) sebelum markdown menjadi HTML, dan URL
+  // foto/tautan divalidasi agar tidak bisa keluar dari atribut src/href.
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")
+    .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,function(m,urlMentah){
+      const url=urlAman(urlMentah.replace(/&amp;/g,"&"));
+      if(!url) return "";
+      const src=escTeks(url);
+      if(url.includes("/sampul-ilustrasi/"))
+        return '<figure style="margin:14px auto"><img src="'+src+'" alt="Ilustrasi program" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;display:block"><figcaption style="color:var(--abu);font-size:13px;margin-top:6px">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</figcaption></figure>';
+      return '<img src="'+src+'" alt="Dokumentasi galang dana" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">';
+    })
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,function(m,label,urlMentah){
+      const url=urlAman(urlMentah.replace(/&amp;/g,"&"));
+      if(!url) return label;
+      return '<a href="'+escTeks(url)+'" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">'+label+'</a>';
+    })
     .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:14px 0 4px">$1</span>')
     .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
     .replace(/^- (.+)$/gm,'<span style="display:block;padding-left:18px;text-indent:-12px">• $1</span>')
@@ -445,6 +524,24 @@ function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar,bergerak){
   const gambar=document.getElementById(idGambar);
   if(!seksi||!wadah||!gambar||!daftar.length) return;
   seksi.classList.remove("sembunyi");
+  pasangFotoBergilir(wadah,gambar,daftar,bergerak);
+}
+function pasangMediaInformasi(daftar){
+  const wadah=document.getElementById("mediaInformasi");
+  const gambar=document.getElementById("gambarMediaInformasi");
+  if(!wadah||!gambar||!daftar.length) return;
+  pasangFotoBergilir(wadah,gambar,daftar,true);
+}
+/* Satu mesin foto bergilir untuk kegiatan relawan & media informasi
+   (sebelumnya dua salinan identik). Dipanggil dua kali dengan daftar
+   yang sama tidak memasang interval/pendengar ganda. */
+function pasangFotoBergilir(wadah,gambar,daftar,bergerak){
+  daftar=daftarUrlAman(daftar);
+  if(!daftar.length) return;
+  const kunci=daftar.join("\n");
+  if(gambar.dataset.sumberFoto===kunci) return;
+  gambar.dataset.sumberFoto=kunci;
+  gambar.loading="lazy"; gambar.decoding="async";
   let urut=0, jeda=false;
   function tampil(i){
     urut=(i+daftar.length)%daftar.length;
@@ -453,7 +550,7 @@ function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar,bergerak){
   }
   gambar.src=daftar[0];
   if(daftar.length>1){
-    if(bergerak!==false) setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
+    if(bergerak!==false) setInterval(()=>{ if(!jeda&&!document.hidden) tampil(urut+1); },4000);
     let awalX=null;
     wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
     wadah.addEventListener("pointerup",e=>{
@@ -466,29 +563,34 @@ function pasangFotoKegiatan(idSeksi,idWadah,idGambar,daftar,bergerak){
     gambar.addEventListener("click",()=>{ jeda=true; tampil(urut+1); setTimeout(()=>{ jeda=false; },4000); });
   }
 }
-function pasangMediaInformasi(daftar){
-  const wadah=document.getElementById("mediaInformasi");
-  const gambar=document.getElementById("gambarMediaInformasi");
-  if(!wadah||!gambar||!daftar.length) return;
-  let urut=0, jeda=false;
-  function tampil(i){
-    urut=(i+daftar.length)%daftar.length;
-    gambar.style.opacity="0";
-    setTimeout(()=>{ gambar.src=daftar[urut]; gambar.style.opacity="1"; },250);
+function pasangKabarRelawan(setMap){
+  if(!setMap.kabar_relawan) return;
+  let daftarKabar=[]; try{ daftarKabar=JSON.parse(setMap.kabar_relawan)||[]; }catch(e){}
+  if(!Array.isArray(daftarKabar)||!daftarKabar.length) return;
+  const seksi=document.getElementById("seksiKabarRelawan");
+  const jalur=document.getElementById("jalurRelawan");
+  if(jalur) jalur.innerHTML=daftarKabar.map(k=>{
+    const foto=urlAman(k&&k.foto);
+    return `
+   <article class="laporan-kartu" style="cursor:default">
+     ${foto?`<div class="lap-foto" style="background-image:url(&quot;${escTeks(foto)}&quot;)">${k.tanggal?`<span class="lap-tgl">${escTeks(k.tanggal)}</span>`:""}</div>`:""}
+     <div class="lap-isi">
+       <span class="lap-kat">Kabar Relawan</span>
+       <h3>${escTeks(k&&k.judul)}</h3>
+       <p>${escTeks(k&&k.isi)}</p>
+     </div>
+   </article>`;}).join("");
+  if(seksi) seksi.classList.remove("sembunyi");
+  if(jalur&&setMap.kabar_relawan_bergerak!=="tidak"&&typeof geserOtomatisLaporan==="function"&&!jalur.dataset.geserOtomatis){
+    jalur.dataset.geserOtomatis="1"; geserOtomatisLaporan(jalur);
   }
-  gambar.src=daftar[0];
-  if(daftar.length>1){
-    setInterval(()=>{ if(!jeda) tampil(urut+1); },4000);
-    let awalX=null;
-    wadah.addEventListener("pointerdown",e=>{ awalX=e.clientX; jeda=true; });
-    wadah.addEventListener("pointerup",e=>{
-      if(awalX===null) return;
-      const geser=e.clientX-awalX; awalX=null;
-      if(Math.abs(geser)>40) tampil(urut+(geser<0?1:-1));
-      setTimeout(()=>{ jeda=false; },4000);
-    });
-    wadah.addEventListener("pointerleave",()=>{ awalX=null; setTimeout(()=>{ jeda=false; },4000); });
-    gambar.addEventListener("click",()=>{ jeda=true; tampil(urut+1); setTimeout(()=>{ jeda=false; },4000); });
+}
+function pasangTerimaKasih(setMap){
+  if(setMap.terima_kasih_judul){ const el=document.getElementById("terimaKasihJudul"); if(el) el.textContent=setMap.terima_kasih_judul; }
+  if(setMap.terima_kasih_isi){
+    const wadah=document.getElementById("terimaKasihIsi");
+    if(wadah) wadah.innerHTML=String(setMap.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
+      '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+escTeks(p)+'</p>').join("");
   }
 }
 
@@ -497,37 +599,112 @@ function pasangMediaInformasi(daftar){
 (async function muatHalamanRelawan(){
   try{
     const sb = klienPublik();
-    const { data } = await sb.from("settings").select("*")
+    const { data } = await sb.from("settings").select("kunci,nilai")
       .in("kunci",["kegiatan_relawan_gambar","kegiatan_relawan_bergerak","kabar_relawan","kabar_relawan_bergerak","terima_kasih_judul","terima_kasih_isi"]);
     const m={}; (data||[]).forEach(r=>m[r.kunci]=r.nilai);
     if(m.kegiatan_relawan_gambar){
-      const daftar=m.kegiatan_relawan_gambar.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+      const daftar=m.kegiatan_relawan_gambar.split(/\n+/).map(x=>urlAman(x)).filter(Boolean);
       if(daftar.length) pasangKegiatanRelawan(daftar,m.kegiatan_relawan_bergerak!=="tidak");
     }
-    if(m.kabar_relawan){
-      let daftarKabar=[]; try{ daftarKabar=JSON.parse(m.kabar_relawan)||[]; }catch(e){}
-      if(daftarKabar.length){
-        const seksi=document.getElementById("seksiKabarRelawan");
-        const jalur=document.getElementById("jalurRelawan");
-        const aman=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-        if(jalur) jalur.innerHTML=daftarKabar.map(k=>`
-   <article class="laporan-kartu" style="cursor:default">
-     ${k.foto?`<div class="lap-foto" style="background-image:url('${aman(k.foto)}')">${k.tanggal?`<span class="lap-tgl">${aman(k.tanggal)}</span>`:""}</div>`:""}
-     <div class="lap-isi">
-       <span class="lap-kat">Kabar Relawan</span>
-       <h3>${aman(k.judul)}</h3>
-       <p>${aman(k.isi)}</p>
-     </div>
-   </article>`).join("");
-        if(seksi) seksi.classList.remove("sembunyi");
-        if(jalur&&m.kabar_relawan_bergerak!=="tidak"&&typeof geserOtomatisLaporan==="function") geserOtomatisLaporan(jalur);
-      }
-    }
-    if(m.terima_kasih_judul){ const el=document.getElementById("terimaKasihJudul"); if(el) el.textContent=m.terima_kasih_judul; }
-    if(m.terima_kasih_isi){
-      const wadah=document.getElementById("terimaKasihIsi");
-      if(wadah) wadah.innerHTML=String(m.terima_kasih_isi).split(/\n\s*\n/).filter(Boolean).map(p=>
-        '<p style="color:#3c4f5e;max-width:680px;margin:10px auto">'+p.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p>').join("");
-    }
+    pasangKabarRelawan(m);
+    pasangTerimaKasih(m);
   }catch(e){}
+})();
+
+/* ===== Meta berbagi/SEO dinamis + salin tautan =====
+   Hook dipasang membungkus tampilHalaman/bagikanCampaign dari script
+   utama (tanpa mengubah struktur/menu/login). Catatan: crawler media
+   sosial umumnya tidak menjalankan JS, jadi pratinjau tautan tetap
+   memakai meta statis di index.html; meta dinamis ini melayani judul
+   tab, lembar berbagi di perangkat, dan crawler yang merender JS. */
+(function pasangHookMetaBagikan(){
+  if(window.__sapaHookMeta) return;
+  window.__sapaHookMeta=true;
+  const META_BAKU={
+    judul:"SAPA Sesama \u2014 Mari Peduli, Mari Berbagi | Yayasan SAPA Tasikmalaya",
+    deskripsi:"SAPA Sesama adalah platform donasi dan galang dana Yayasan Sahabat Amal Peduli Sesama Tasikmalaya (SAPA Foundation). Dari Kita untuk Sesama.",
+    gambar:"https://sapasesama.github.io/assets/logo.png",
+    url:"https://sapasesama.github.io/"
+  };
+  const aturMeta=(kunci,isi,properti)=>{
+    let el=document.head.querySelector('meta['+(properti?"property":"name")+'="'+kunci+'"]');
+    if(!el){ el=document.createElement("meta"); el.setAttribute(properti?"property":"name",kunci); document.head.appendChild(el); }
+    el.setAttribute("content",isi);
+  };
+  const aturKanonik=(url)=>{
+    let el=document.head.querySelector('link[rel="canonical"]');
+    if(!el){ el=document.createElement("link"); el.rel="canonical"; document.head.appendChild(el); }
+    el.href=url;
+  };
+  const terapkanMeta=(judul,deskripsi,gambar,url)=>{
+    aturMeta("description",deskripsi);
+    aturMeta("og:title",judul,true); aturMeta("og:description",deskripsi,true);
+    aturMeta("og:image",gambar,true); aturMeta("og:url",url,true); aturMeta("og:type","website",true);
+    aturMeta("twitter:card","summary_large_image");
+    aturMeta("twitter:title",judul); aturMeta("twitter:description",deskripsi);
+    aturMeta("twitter:image",gambar);
+    aturKanonik(url);
+  };
+  const ringkasCerita=(c)=>{
+    const sumber=String(c.ajakanSingkat||c.cerita||"")
+      .replace(/\[\[foto:[^\]]+\]\]/g," ")
+      .replace(/!?\[[^\]]*\]\([^)]+\)/g," ")
+      .replace(/<[^>]+>/g," ")
+      .replace(/[#>*_`]/g," ")
+      .replace(/\s+/g," ").trim();
+    return sumber.length>160 ? sumber.slice(0,157).trimEnd()+"\u2026" : (sumber||META_BAKU.deskripsi);
+  };
+  window.perbaruiMetaCampaign=function(c){
+    if(!c){ terapkanMeta(META_BAKU.judul,META_BAKU.deskripsi,META_BAKU.gambar,META_BAKU.url); return; }
+    const url=location.origin+"/"+(c.slug||c.id);
+    let gambar=META_BAKU.gambar;
+    if(urlAman(c.foto)){ try{ gambar=new URL(c.foto,location.origin+"/").href; }catch(e){} }
+    terapkanMeta(c.judul+" | SAPA Sesama",ringkasCerita(c),gambar,url);
+  };
+  if(typeof tampilHalaman==="function"){
+    const tampilAsli=tampilHalaman;
+    window.tampilHalaman=function(nama,lewatKembali){
+      const hasil=tampilAsli.apply(this,arguments);
+      try{
+        if(nama==="detail"&&typeof campaignAktif!=="undefined"&&campaignAktif) perbaruiMetaCampaign(campaignAktif);
+        else if(nama!=="detail") perbaruiMetaCampaign(null);
+      }catch(e){}
+      return hasil;
+    };
+  }
+  window.salinTautanCampaign=async function(){
+    if(typeof campaignAktif==="undefined"||!campaignAktif) return false;
+    const url=location.origin+"/"+(campaignAktif.slug||campaignAktif.id);
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(url);
+        alert("Tautan galang dana tersalin: "+url);
+        return true;
+      }
+    }catch(e){}
+    prompt("Salin tautan galang dana ini:",url);
+    return false;
+  };
+  if(typeof bagikanCampaign==="function"){
+    window.bagikanCampaign=async function(){
+      if(typeof campaignAktif==="undefined"||!campaignAktif) return;
+      const url=location.origin+"/"+(campaignAktif.slug||campaignAktif.id);
+      const teks=campaignAktif.ajakanSingkat||(campaignAktif.judul+" \u2014 bantu lewat SAPA Sesama.");
+      perbaruiMetaCampaign(campaignAktif);
+      if(navigator.share){
+        try{ await navigator.share({title:campaignAktif.judul,text:teks,url}); return; }
+        catch(e){ if(e&&e.name==="AbortError") return; }
+      }
+      // Tanpa lembar berbagi: salin tautan; bila clipboard pun tidak
+      // tersedia/ditolak, kembali ke WhatsApp seperti perilaku lama.
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(url);
+          alert("Tautan galang dana tersalin: "+url);
+          return;
+        }
+      }catch(e){}
+      window.open("https://wa.me/?text="+encodeURIComponent(teks+" "+url),"_blank");
+    };
+  }
 })();
