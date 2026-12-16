@@ -93,6 +93,20 @@
         <h3>Program SAPA Sesama</h3>
         <p style="color:#5a7182;margin:6px 0 14px">Campaign payung yang digalang langsung oleh SAPA Sesama. Pengelolaannya mengikuti prosedur yang sama seperti penggalang lain: rincian terbuka, pencairan diajukan dan disetujui lewat tab Pencairan, kabar terbaru wajib, realisasi terbuka.</p>
         <input id="cariProgramSapa" placeholder="Cari campaign SAPA Sesama…" oninput="gambarProgramSapa()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin:12px 0">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end;margin-bottom:12px">
+          <label style="font-weight:700;color:#40596a">Kategori
+            <select id="saringKategoriProgramSapa" onchange="aturSubkategoriProgramSapa();gambarProgramSapa()" style="display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-top:6px;background:#fff">
+              <option value="">Semua kategori</option>
+            </select>
+          </label>
+          <label style="font-weight:700;color:#40596a">Subkategori
+            <select id="saringSubkategoriProgramSapa" onchange="gambarProgramSapa()" disabled style="display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfdde6;border-radius:10px;margin-top:6px;background:#fff">
+              <option value="">Semua subkategori</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-abu" onclick="resetSaringProgramSapa()" style="padding:12px">Semua</button>
+        </div>
+        <div id="jumlahProgramSapa" aria-live="polite" style="color:#5a7182;margin-bottom:6px"></div>
         <div id="listProgramSapa" style="max-height:640px;overflow-y:auto;padding-right:6px">Memuat…</div>
       </div>
     </div>
@@ -571,7 +585,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=517"></script>
+<script src="assets/admin.js?v=518"></script>
 <script src="assets/admin-dana.js?v=517"></script>
 <script src="assets/admin-atur.js?v=517"></script>
 </body>

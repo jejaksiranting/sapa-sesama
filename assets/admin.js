@@ -545,14 +545,52 @@ function pindahKelompok(kelompok){
   pindahTab(kelompok==="kerja"?"beranda":kelompok==="sapa"?"program-sapa":"banner-utama");
   if(kelompok==="sapa") gambarProgramSapa();
 }
+function siapkanSaringProgramSapa(){
+  const selKategori=document.getElementById("saringKategoriProgramSapa");
+  if(!selKategori) return;
+  if(selKategori.options.length<=1){
+    selKategori.innerHTML='<option value="">Semua kategori</option>'+Object.keys(POHON_KATEGORI).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  }
+  aturSubkategoriProgramSapa();
+}
+function aturSubkategoriProgramSapa(){
+  const selKategori=document.getElementById("saringKategoriProgramSapa");
+  const selSubkategori=document.getElementById("saringSubkategoriProgramSapa");
+  if(!selKategori||!selSubkategori) return;
+  const kategori=selKategori.value;
+  const pilihanSebelumnya=selSubkategori.value;
+  const subkategori=POHON_KATEGORI[kategori]||[];
+  selSubkategori.innerHTML='<option value="">Semua subkategori</option>'+subkategori.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  selSubkategori.value=subkategori.includes(pilihanSebelumnya)?pilihanSebelumnya:"";
+  selSubkategori.disabled=!kategori;
+}
+function resetSaringProgramSapa(){
+  const cari=document.getElementById("cariProgramSapa");
+  const selKategori=document.getElementById("saringKategoriProgramSapa");
+  if(cari) cari.value="";
+  if(selKategori) selKategori.value="";
+  aturSubkategoriProgramSapa();
+  gambarProgramSapa();
+}
 function gambarProgramSapa(){
+  siapkanSaringProgramSapa();
   const kata=(document.getElementById("cariProgramSapa")?.value||"").trim().toLowerCase();
-  let daftar=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
-  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" #"+(c.slug||"")).toLowerCase().includes(kata));
+  const kategori=document.getElementById("saringKategoriProgramSapa")?.value||"";
+  const subkategori=document.getElementById("saringSubkategoriProgramSapa")?.value||"";
+  const semuaProgram=daftarCampaign.filter(c=>c.penggalang==="SAPA Sesama");
+  let daftar=semuaProgram;
+  if(kategori) daftar=daftar.filter(c=>indukKategori(c.kategori)===kategori||indukKategori(c.subkategori)===kategori);
+  if(subkategori) daftar=daftar.filter(c=>c.subkategori===subkategori||c.kategori===subkategori);
+  if(kata) daftar=daftar.filter(c=>(c.judul+" "+c.kategori+" "+(c.subkategori||"")+" #"+(c.slug||"")).toLowerCase().includes(kata));
+  const jumlah=document.getElementById("jumlahProgramSapa");
+  if(jumlah){
+    const keterangan=[kategori,subkategori].filter(Boolean).join(" — ");
+    jumlah.textContent=`Menampilkan ${daftar.length} dari ${semuaProgram.length} program SAPA Sesama${keterangan?" · "+keterangan:""}.`;
+  }
   document.getElementById("listProgramSapa").innerHTML=daftar.length?daftar.map(c=>`
     <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid #e6f0f4">
       ${urlAman(c.foto)?`<img src="${urlAman(c.foto)}" alt="" style="width:84px;height:56px;object-fit:cover;border-radius:8px;flex:none">`:""}
-      <div style="flex:1;min-width:0"><b>${esc(c.judul)}</b><br><small style="color:#6b7f8d">${esc(c.kategori)} · ${esc(c.status)} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
+      <div style="flex:1;min-width:0"><b>${esc(c.judul)}</b><br><small style="color:#6b7f8d">${esc(indukKategori(c.kategori))}${c.subkategori&&c.subkategori!==indukKategori(c.kategori)?" — "+esc(c.subkategori):c.kategori!==indukKategori(c.kategori)?" — "+esc(c.kategori):""} · ${esc(c.status)} · terkumpul ${rupiah(c.terkumpul||0)} · dicairkan ${rupiah(c.dicairkan||0)}</small></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'ubah')">Ubah &amp; Rincian</button>
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'pencairan')">Ajukan Pencairan</button>
@@ -560,7 +598,7 @@ function gambarProgramSapa(){
         <button class="btn btn-kecil" onclick="kelolaCampaign(${Number(c.id)||0},'donasi')">Donasi Masuk</button>
         <a class="btn btn-kecil btn-abu" style="text-decoration:none" href="https://sapasesama.github.io/${esc(encodeURIComponent(c.slug||c.id))}" target="_blank">Lihat di Website</a>
       </div>
-    </div>`).join(""):(kata?"Tidak ada campaign SAPA Sesama yang cocok dengan pencarian.":"Belum ada campaign SAPA Sesama.");
+    </div>`).join(""):((kata||kategori||subkategori)?"Tidak ada campaign SAPA Sesama yang cocok dengan pencarian atau saringan.":"Belum ada campaign SAPA Sesama.");
 }
 
 function pindahTab(tab){
