@@ -305,6 +305,37 @@ async function muatPengguna(){
   semuaPengguna=(data||[]).filter(u=>!petaAdmin[String(u.email||"").toLowerCase()]).map(u=>{ const kunci=String(u.email||"").toLowerCase();
     return {...u,pernahDonasi:donatur.has(kunci),pernahGalang:penggalang.has(kunci),status:penggalang.has(kunci)?"Penggalang Dana":(donatur.has(kunci)?"Donatur":"Calon Donatur")}; });
   saringPengguna("semua");
+  muatPermintaanHapusAkun();
+}
+async function muatPermintaanHapusAkun(){
+  const el=document.getElementById("permintaanHapusAkun");
+  if(!el) return;
+  const {data,error}=await bacaRpcAdmin("kanal_admin_semua",{},()=>
+    sb.from("kanal_admin").select("*").order("id",{ascending:false}).limit(100));
+  if(error){ el.innerHTML=""; return; }
+  const daftar=(data||[]).filter(k=>k.jenis==="Permintaan Hapus Akun"&&k.status==="menunggu");
+  if(!daftar.length){ el.innerHTML=""; return; }
+  el.innerHTML="<div style='background:#fdf3e7;border:1px solid #f0d9b5;border-radius:12px;padding:12px 14px;margin-bottom:12px'>"
+    +"<b>Permintaan Hapus Akun menunggu pemeriksaan ("+daftar.length+")</b>"
+    +daftar.map(k=>"<div style='border-top:1px solid #f0d9b5;margin-top:10px;padding-top:10px'>"
+      +"<span style='font-size:13px;color:#5a7182'>Dari "+esc(k.dari_email||"-")+" · "+(k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):"")+"</span>"
+      +"<p style='font-size:13.5px;margin:8px 0;white-space:pre-line'>"+esc(k.isi)+"</p>"
+      +"<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+      +"<button class='btn btn-kecil' onclick=\"putuskanPermintaanHapusAkun("+Number(k.id)+",'disetujui',"+argJs(k.dari_email||"")+")\">Setujui Permintaan</button>"
+      +"<button class='btn btn-abu btn-kecil' onclick=\"putuskanPermintaanHapusAkun("+Number(k.id)+",'ditolak',"+argJs(k.dari_email||"")+")\">Tolak Permintaan</button>"
+      +"</div></div>").join("")
+    +"<p style='font-size:13px;color:#5a7182;margin:10px 0 0'>Persetujuan di sini tidak menghapus akun otomatis. Periksa galang dana aktif, donasi, dan dana yang belum selesai; bila disetujui, lanjutkan dengan tombol Hapus Pengguna pada baris pengguna dan hubungi pengguna lewat WhatsApp/email.</p></div>";
+}
+async function putuskanPermintaanHapusAkun(id,status,email){
+  if(!wajibJobdesk(["campaign"],status==="disetujui"?"menyetujui permintaan hapus akun":"menolak permintaan hapus akun")) return;
+  if(!confirm((status==="disetujui"?"Setujui":"Tolak")+" permintaan hapus akun "+email+"? Akun tidak terhapus otomatis oleh keputusan ini.")) return;
+  const {data,error}=await sb.from("kanal_admin").update({status:status,dibaca:true}).eq("id",id).eq("status","menunggu").select("id");
+  if(error||!data||!data.length){ alert("Keputusan gagal disimpan atau permintaan sudah diputuskan admin lain. Muat ulang Pengguna Terdaftar."); return; }
+  if(email) await ubahProfilAdmin(email,{permintaan_hapus_akun_status:status});
+  alert(status==="disetujui"
+    ?"Permintaan disetujui. Lanjutkan pemeriksaan akhir, lalu Hapus Pengguna bila semua kewajiban dana sudah beres dan hubungi pengguna."
+    :"Permintaan ditolak. Hubungi pengguna lewat WhatsApp/email untuk menyampaikan alasannya.");
+  await muatPengguna();
 }
 async function ubahJenisPengguna(email,jenis){
   if(!wajibJobdesk(["campaign"],"mengubah jenis pengguna")) return;
@@ -316,10 +347,10 @@ async function ubahJenisPengguna(email,jenis){
   muatPengguna();
 }
 async function kunciProfil(email,terkunci){
-  if(!wajibJobdesk(["campaign"],terkunci?"mengunci profil pengguna":"membuka akses perbaikan profil")) return;
-  if(!confirm((terkunci?"Kunci profil ":"Buka akses perbaikan profil ")+email+"?")) return;
-  const {data,error}=await ubahProfilAdmin(email,{profil_terkunci:!!terkunci});
-  if(error||!data||!data.length) alert("Gagal mengubah kunci profil. Muat ulang daftar pengguna lalu coba lagi.");
+  if(!wajibJobdesk(["campaign"],terkunci?"mengunci identitas pengguna":"membuka akses perbaikan identitas")) return;
+  if(!confirm((terkunci?"Kunci identitas ":"Buka akses perbaikan identitas ")+email+"?"+(terkunci?"":" Pengguna dapat mengubah nama, NIK, dan alamat di Profil Saya; sesudah disimpan lengkap, identitas terkunci lagi otomatis."))) return;
+  const {data,error}=await ubahProfilAdmin(email,{identitas_terkunci:!!terkunci,profil_terkunci:false});
+  if(error||!data||!data.length) alert("Gagal mengubah kunci identitas. Muat ulang daftar pengguna lalu coba lagi.");
   await muatPengguna();
 }
 async function naikkanRelawan(email){
@@ -433,7 +464,7 @@ function unduhCsvPengguna(daftar,namaBerkas){
     ["Alamat Lengkap",u=>u.alamat||u.alamat_lengkap],["Wilayah",u=>u.wilayah],
     ["Nama Lembaga/Komunitas",u=>u.nama_lembaga],["Nomor SK/Akta",u=>u.nomor_sk],
     ["Nama Penanggung Jawab",u=>u.nama_penanggung_jawab],["Bio",u=>u.bio],
-    ["Kuota Galang Dana",u=>u.kuota],["Profil Terkunci",u=>u.profil_terkunci?"Ya":"Tidak"],
+    ["Kuota Galang Dana",u=>u.kuota],["Identitas Terkunci",u=>(u.identitas_terkunci||u.profil_terkunci)?"Ya":"Tidak"],
     ["Pernah Berdonasi",u=>u.pernahDonasi?"Ya":"Tidak"],
     ["Pernah Menggalang Dana",u=>u.pernahGalang?"Ya":"Tidak"],
     ["Tanggal Terdaftar",u=>{ const t=u.dibuat||u.created_at; return t?new Date(t).toLocaleString("id-ID"):""; }]
@@ -480,7 +511,7 @@ function saringPengguna(f){
       : "WhatsApp, NIK, dan alamat lengkap khusus akses data penuh.")
     +"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle;flex-wrap:wrap'>"
     +(aksesPenuh?"<button style='"+gayaTombol+"' onclick=\"unduhPenggunaSatu("+argJs(u.email)+")\">Unduh</button>":"")
-    +"<button style='"+gayaTombol+"' onclick=\"editPengguna("+argJs(u.email)+")\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna("+argJs(u.email)+")\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil("+argJs(u.email)+","+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
+    +"<button style='"+gayaTombol+"' onclick=\"editPengguna("+argJs(u.email)+")\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna("+argJs(u.email)+")\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil("+argJs(u.email)+","+(!(u.identitas_terkunci||u.profil_terkunci))+")\">"+((u.identitas_terkunci||u.profil_terkunci)?"Buka Akses Perbaikan Identitas":"Kunci Identitas")+"</button>"+((u.identitas_terkunci||u.profil_terkunci)?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Identitas Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
 

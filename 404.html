@@ -1116,7 +1116,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     <div class="kotak-putih" id="kotakProfilPublik" style="display:none;gap:10px;margin-top:16px">
       <a class="kembali" onclick="kembaliKeAkun()">&larr; Kembali</a>
       <h3 style="margin:0">Profil Saya</h3>
-      <p style="color:var(--abu);font-size:14px;margin:0">Bagian ini <b>terlihat publik</b>: foto profil, nama tampil publik, wilayah, dan bio tampil di halaman penggalang dana yang dibuka dari galang dana kamu. Nama tampil publik wajib sama dengan data Pengaturan: nama lembaga/komunitas untuk akun lembaga/komunitas, nama lengkap untuk akun pribadi dan relawan. Nama samaran hanya boleh untuk akun yang daftar tetapi tidak menggalang dana.</p>
+      <p style="color:var(--abu);font-size:14px;margin:0">Foto profil, nama tampil publik, wilayah, dan bio <b>terlihat publik</b> di halaman penggalang dana. Nama tampil publik wajib sama dengan nama lengkap, atau nama lembaga/komunitas untuk akun lembaga/komunitas. Nama samaran hanya boleh untuk akun yang daftar tetapi tidak menggalang dana.</p>
       <label style="font-size:13px;font-weight:600">Foto profil</label>
       <div style="display:flex;gap:14px;align-items:center">
         <img id="ppFoto" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/foto-profil-baku.jpg" alt="Foto profil" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:1px solid #e3edf3">
@@ -1132,39 +1132,80 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <input id="ppWilayah" placeholder="mis. Kabupaten Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
       <label style="font-size:13px;font-weight:600">Bio singkat</label>
       <textarea id="ppBio" rows="4" placeholder="Siapa kamu/lembagamu dan kegiatanmu" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
+      <hr style="border:none;border-top:1px solid #e3edf3;margin:8px 0 0">
+      <h4 style="margin:0">Identitas Penggalang</h4>
+      <p style="color:var(--abu);font-size:13.5px;margin:0">Nama lengkap, NIK, dan alamat lengkap hanya terlihat olehmu dan Admin SAPA Sesama, tidak tampil publik. Keduanya boleh dikosongkan selama hanya berdonasi, tetapi wajib lengkap sebelum membuat galang dana atau resmi bergabung menjadi relawan. <b>Sesudah lengkap, identitas terkunci otomatis</b> agar tidak disalahgunakan; mengubahnya lewat CS SAPA.</p>
+      <div id="ppKunciInfo" style="display:none;background:#fff8e6;border:1px solid #f0d9a0;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:13.5px">Identitasmu sudah lengkap dan <b>terkunci</b>. Untuk mengubah nama, NIK, atau alamat, hubungi CS SAPA lewat <a href="https://wa.me/6281214444922" target="_blank" rel="noopener">WhatsApp 0812-1444-4922</a> atau email <a href="mailto:cs.sahabatamal@gmail.com">cs.sahabatamal@gmail.com</a>.</div>
+      <label style="font-size:13px;font-weight:600">Nama lengkap sesuai KTP <span style="color:#c0392b">(wajib diisi)</span></label>
+      <input id="ppNama" name="nama-lengkap" autocomplete="name" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">NIK</label>
+      <input id="ppNik" inputmode="numeric" maxlength="16" placeholder="16 digit sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600">Alamat lengkap sesuai KTP</label>
+      <textarea id="ppAlamat" rows="3" placeholder="Jalan, RT/RW, desa/kelurahan, kecamatan, kabupaten/kota, provinsi, kode pos" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
+      <label style="display:flex;gap:10px;align-items:flex-start;background:#eef7f1;border:1px solid #cfe8d8;border-radius:10px;padding:12px;cursor:pointer;text-align:left"><input id="ppMinatRelawan" type="checkbox" style="width:18px;height:18px;margin-top:2px"><span><b>Saya berminat menjadi relawan SAPA Sesama</b><br><span style="color:var(--abu);font-size:13.5px">Tanda minat ini terlihat Admin SAPA di Pusat Kendali sebagai calon relawan, bukan relawan resmi.</span></span></label>
       <button class="tombol tombol-biru" style="padding:12px" onclick="simpanProfilPublik()">Simpan Profil Saya</button>
       <p id="ppPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
     </div>
     <div class="kotak-putih" id="kotakPengaturan" style="display:none;gap:6px;margin-top:16px">
-      <a class="kembali" onclick="kembaliKeAkun()">&larr; Kembali</a>
-      <h3 style="margin:0">Pengaturan</h3>
-      <p style="color:var(--abu);font-size:14px;margin:0">Data pribadi akunmu. Hanya terlihat olehmu dan Admin SAPA Sesama, tidak tampil publik.</p>
-      <label style="font-size:13px;font-weight:600" id="pgLabelNama">Nama lengkap</label>
-      <input id="pgNama" name="nama-lengkap" autocomplete="name" placeholder="Nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">Email</label>
-      <input id="pgEmail" type="email" disabled style="padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#f4f8fa;color:var(--abu)">
-      <label style="font-size:13px;font-weight:600">Nomor telepon / WhatsApp aktif</label>
-      <input id="pgWa" name="whatsapp-aktif" type="tel" autocomplete="tel" placeholder="Nomor telepon / WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">NIK</label>
-      <input id="pgNik" inputmode="numeric" maxlength="16" placeholder="16 digit sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">Alamat lengkap sesuai KTP</label>
-      <textarea id="pgAlamat" rows="3" placeholder="Jalan, RT/RW, desa/kelurahan, kecamatan, kabupaten/kota, provinsi, kode pos" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
-      <p style="color:var(--abu);font-size:13.5px;margin:0">NIK dan alamat lengkap boleh dikosongkan selama hanya berdonasi. Keduanya wajib diisi sesuai data kependudukan saat menggalang dana atau resmi bergabung menjadi relawan. Jenis pengaju dipilih saat membuat galang dana.</p>
-      <label style="display:flex;gap:10px;align-items:flex-start;background:#eef7f1;border:1px solid #cfe8d8;border-radius:10px;padding:12px;cursor:pointer;text-align:left"><input id="pgMinatRelawan" type="checkbox" style="width:18px;height:18px;margin-top:2px"><span><b>Saya berminat menjadi relawan SAPA Sesama</b><br><span style="color:var(--abu);font-size:13.5px">Tanda minat ini terlihat Admin SAPA di Pusat Kendali sebagai calon relawan.</span></span></label>
-      <button class="tombol tombol-biru" style="padding:12px" onclick="simpanPengaturan()">Simpan Pengaturan</button>
-      <label style="font-size:13px;font-weight:600;margin-top:8px">Kata sandi baru (minimal 6 karakter)</label>
-      <div style="position:relative">
-        <input id="pgSandi" name="kata-sandi-baru" type="password" autocomplete="new-password" placeholder="Kata sandi baru" oninput="cekSandiPengaturan()" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
-        <button type="button" id="mataPgSandi" aria-label="Lihat kata sandi baru" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandi','mataPgSandi')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
+      <div id="pgHalamanMenu" style="display:grid;gap:6px">
+        <a class="kembali" onclick="kembaliKeAkun()">&larr; Kembali</a>
+        <h3 style="margin:0">Pengaturan</h3>
+        <div style="display:grid;margin-top:6px">
+          <button type="button" onclick="bukaHalamanPengaturan('akun')" style="display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:var(--biru-gelap);font-weight:600;font-size:15px;cursor:pointer">Akun Terhubung<span>&rsaquo;</span></button>
+          <button type="button" onclick="bukaHalamanPengaturan('sandi')" style="display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:var(--biru-gelap);font-weight:600;font-size:15px;cursor:pointer">Ganti Kata Sandi<span>&rsaquo;</span></button>
+          <button type="button" onclick="bukaHalamanPengaturan('pemberitahuan')" style="display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:var(--biru-gelap);font-weight:600;font-size:15px;cursor:pointer">Pemberitahuan<span>&rsaquo;</span></button>
+          <button type="button" onclick="bukaHalamanPengaturan('hapus')" style="display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #e3edf3;padding:14px 4px;color:var(--biru-gelap);font-weight:600;font-size:15px;cursor:pointer">Hapus Akun<span>&rsaquo;</span></button>
+          <button type="button" onclick="keluarAkun()" style="display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:none;padding:14px 4px;color:#c0392b;font-weight:600;font-size:15px;cursor:pointer">Keluar<span>&rsaquo;</span></button>
+        </div>
       </div>
-      <label style="font-size:13px;font-weight:600">Ulangi kata sandi baru</label>
-      <div style="position:relative">
-        <input id="pgSandiUlang" name="ulangi-kata-sandi-baru" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru" oninput="cekSandiPengaturan()" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
-        <button type="button" id="mataPgSandiUlang" aria-label="Lihat ulangan kata sandi baru" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandiUlang','mataPgSandiUlang')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
+      <div id="pgHalamanAkun" style="display:none;gap:10px">
+        <a class="kembali" onclick="kembaliPengaturan()">&larr; Kembali</a>
+        <h3 style="margin:0">Akun Terhubung</h3>
+        <p style="color:var(--abu);font-size:14px;margin:0">Email dan nomor ponsel yang terdaftar pada akunmu.</p>
+        <label style="font-size:13px;font-weight:600">Email</label>
+        <input id="stEmail" type="email" disabled style="padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#f4f8fa;color:var(--abu)">
+        <label style="font-size:13px;font-weight:600">Nomor telepon / WhatsApp aktif</label>
+        <input id="stWa" name="whatsapp-aktif" type="tel" autocomplete="tel" placeholder="Nomor telepon / WhatsApp aktif" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <div id="stAkunInfo" style="display:none;background:#fff8e6;border:1px solid #f0d9a0;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:13.5px">Kamu sudah menggalang dana, jadi email dan nomor ponsel <b>terkunci</b> dan tidak bisa diganti sendiri. Untuk mengubahnya, hubungi CS SAPA lewat <a href="https://wa.me/6281214444922" target="_blank" rel="noopener">WhatsApp 0812-1444-4922</a> atau email <a href="mailto:cs.sahabatamal@gmail.com">cs.sahabatamal@gmail.com</a>.</div>
+        <button id="stSimpanAkun" class="tombol tombol-biru" style="padding:12px" onclick="simpanAkunTerhubung()">Simpan Akun Terhubung</button>
+        <p id="stPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
-      <p id="pgSandiPesan" style="display:none;font-size:13px;margin:0"></p>
-      <button class="tombol" style="padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="gantiSandiSaya()">Ganti Kata Sandi</button>
-      <p id="pgPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+      <div id="pgHalamanSandi" style="display:none;gap:10px">
+        <a class="kembali" onclick="kembaliPengaturan()">&larr; Kembali</a>
+        <h3 style="margin:0">Ganti Kata Sandi</h3>
+        <label style="font-size:13px;font-weight:600">Kata sandi baru (minimal 6 karakter)</label>
+        <div style="position:relative">
+          <input id="pgSandi" name="kata-sandi-baru" type="password" autocomplete="new-password" placeholder="Kata sandi baru" oninput="cekSandiPengaturan()" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
+          <button type="button" id="mataPgSandi" aria-label="Lihat kata sandi baru" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandi','mataPgSandi')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
+        </div>
+        <label style="font-size:13px;font-weight:600">Ulangi kata sandi baru</label>
+        <div style="position:relative">
+          <input id="pgSandiUlang" name="ulangi-kata-sandi-baru" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru" oninput="cekSandiPengaturan()" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
+          <button type="button" id="mataPgSandiUlang" aria-label="Lihat ulangan kata sandi baru" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandiUlang','mataPgSandiUlang')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
+        </div>
+        <p id="pgSandiPesan" style="display:none;font-size:13px;margin:0"></p>
+        <button class="tombol tombol-biru" style="padding:12px" onclick="gantiSandiSaya()">Ganti Kata Sandi</button>
+        <p id="pgPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+      </div>
+      <div id="pgHalamanPemberitahuan" style="display:none;gap:10px">
+        <a class="kembali" onclick="kembaliPengaturan()">&larr; Kembali</a>
+        <h3 style="margin:0">Pemberitahuan</h3>
+        <p style="color:var(--abu);font-size:14px;margin:0">Pilih pemberitahuan yang tampil di menu Notifikasi akunmu.</p>
+        <label style="display:flex;gap:10px;align-items:flex-start;border:1px solid #e3edf3;border-radius:10px;padding:12px;cursor:pointer;text-align:left"><input id="stNotifDonasi" type="checkbox" onchange="simpanPemberitahuan()" style="width:18px;height:18px;margin-top:2px"><span><b>Donasi masuk</b><br><span style="color:var(--abu);font-size:13.5px">Saat donasi berhasil masuk ke galang danamu.</span></span></label>
+        <label style="display:flex;gap:10px;align-items:flex-start;border:1px solid #e3edf3;border-radius:10px;padding:12px;cursor:pointer;text-align:left"><input id="stNotifGalang" type="checkbox" onchange="simpanPemberitahuan()" style="width:18px;height:18px;margin-top:2px"><span><b>Galang dana</b><br><span style="color:var(--abu);font-size:13.5px">Hasil review, info kekurangan, pencairan, dan kwitansi galang danamu.</span></span></label>
+        <label style="display:flex;gap:10px;align-items:flex-start;border:1px solid #e3edf3;border-radius:10px;padding:12px;cursor:pointer;text-align:left"><input id="stNotifKabar" type="checkbox" onchange="simpanPemberitahuan()" style="width:18px;height:18px;margin-top:2px"><span><b>Kabar terbaru</b><br><span style="color:var(--abu);font-size:13.5px">Saat ada kabar terbaru pada galang dana yang kamu donasikan.</span></span></label>
+        <p id="stNotifPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+      </div>
+      <div id="pgHalamanHapus" style="display:none;gap:10px">
+        <a class="kembali" onclick="kembaliPengaturan()">&larr; Kembali</a>
+        <h3 style="margin:0">Hapus Akun</h3>
+        <div style="background:#fdf3e7;border:1px solid #f0d9b5;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:14px">Permintaan hapus akun akan dikirim ke Admin SAPA Sesama untuk diperiksa. Akunmu <b>belum terhapus</b>. Kalau masih ada galang dana aktif, donasi, atau dana yang belum selesai, permintaan bisa ditolak sampai semuanya beres. Admin akan menghubungimu lewat WhatsApp atau email.</div>
+        <label style="font-size:13px;font-weight:600">Alasan (boleh dikosongkan)</label>
+        <textarea id="stAlasanHapus" rows="3" maxlength="1000" placeholder="Alasan mengajukan hapus akun" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
+        <button id="stKirimHapus" class="tombol" style="padding:12px;background:#fde8e8;color:#9c1f1f" onclick="ajukanHapusAkun()">Kirim Permintaan Hapus Akun</button>
+        <button class="tombol" style="padding:12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="kembaliPengaturan()">Batal</button>
+        <p id="stHapusPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
+      </div>
     </div>
 </div>
   </div>
@@ -1318,8 +1359,8 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=523"></script>
-<script src="/assets/info.js?v=523"></script>
+<script src="/assets/utama.js?v=524"></script>
+<script src="/assets/info.js?v=524"></script>
 <script src="/assets/tahap2.js?v=517"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>
