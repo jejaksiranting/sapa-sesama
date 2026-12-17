@@ -313,10 +313,12 @@ section{padding:9px 0}
 .teks-doa-kosong{color:var(--abu);font-size:12px;line-height:1.55;max-height:56px;overflow-y:auto;scrollbar-width:none}
 .teks-doa-kosong::-webkit-scrollbar{display:none}
 .tombol-rincian{border:1.5px solid #d9edf2;background:#f4fafc;color:var(--biru-gelap);border-radius:999px;padding:3px 8px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
-.reaksi-galang dana{display:flex;gap:6px}
-.reaksi-galang dana button{border:1.5px solid #d9edf2;background:#f4fafc;border-radius:999px;padding:4px 10px;font-family:inherit;font-size:15px;cursor:pointer;line-height:1.4}
-.reaksi-galang dana button.aktif{background:#fff1e6;border-color:#f7941e}
-.reaksi-galang dana .total-reaksi{font-size:12px;font-weight:700;color:#39505f}
+.reaksi-galang-dana{display:flex;align-items:center;gap:14px}
+.reaksi-galang-dana button{border:none;background:transparent;box-shadow:none;padding:2px 0;font-family:inherit;font-size:17px;cursor:pointer;line-height:1.2;display:inline-flex;align-items:center;gap:4px;opacity:.72;transition:opacity .15s,transform .15s}
+.reaksi-galang-dana button:hover,.reaksi-galang-dana button.aktif{opacity:1}
+.reaksi-galang-dana button.aktif{transform:scale(1.12)}
+.reaksi-galang-dana button:focus-visible{outline:2px solid var(--biru);outline-offset:2px;border-radius:4px}
+.reaksi-galang-dana .total-reaksi{font-size:12px;font-weight:700;color:#39505f;min-width:8px;text-align:left}
 .baris-tombol{display:flex;gap:10px;margin-top:14px}
 .tombol-donasi-utama{flex:1.4;border:none;background:linear-gradient(90deg,#f7941e,#f15a29);color:#fff;border-radius:24px;padding:12px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(241,90,41,.3)}
 .tombol-bagikan{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--biru);background:#fff;color:var(--biru-gelap);border-radius:24px;padding:11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -706,10 +708,10 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <div class="kotak-putih area-doa">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
             <h2 style="margin:0">Doa Terbaik</h2>
-            <div class="reaksi-galang dana">
-              <button data-reaksi="love" onclick="reaksiCampaign(this)" aria-label="Love">❤️ <span class="total-reaksi"></span></button>
-              <button data-reaksi="aamiin" onclick="reaksiCampaign(this)" aria-label="Aamiin">🤲 <span class="total-reaksi"></span></button>
-              <button data-reaksi="sedih" onclick="reaksiCampaign(this)" aria-label="Sedih">😢 <span class="total-reaksi"></span></button>
+            <div class="reaksi-galang-dana">
+              <button data-reaksi="love" onclick="reaksiCampaign(this)" aria-label="Love">❤️ <span class="total-reaksi">0</span></button>
+              <button data-reaksi="aamiin" onclick="reaksiCampaign(this)" aria-label="Aamiin">🤲 <span class="total-reaksi">0</span></button>
+              <button data-reaksi="sedih" onclick="reaksiCampaign(this)" aria-label="Sedih">😢 <span class="total-reaksi">0</span></button>
             </div>
           </div>
           <div id="dDonatur"></div>
@@ -1344,7 +1346,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=519"></script>
+<script src="/assets/utama.js?v=521"></script>
 <script src="/assets/info.js?v=517"></script>
 <script src="/assets/tahap2.js?v=517"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>

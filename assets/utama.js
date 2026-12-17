@@ -2756,25 +2756,47 @@ function tokenPerangkat(){
   if(!t){ t="p-"+Date.now()+"-"+Math.random().toString(36).slice(2,10); localStorage.setItem("sapa-perangkat",t); }
   return t;
 }
-function reaksiCampaign(btn){
+let totalReaksiServer=null;
+async function reaksiCampaign(btn){
   if(!campaignAktif) return;
-  const jenis=btn.dataset.reaksi;
-  const kunci="reaksi-"+campaignAktif.id+"-"+jenis;
-  const kunciTotal="reaksi-total-"+campaignAktif.id+"-"+jenis;
+  const id=campaignAktif.id, jenis=btn.dataset.reaksi;
+  const kunci="reaksi-"+id+"-"+jenis;
+  const kunciTotal="reaksi-total-"+id+"-"+jenis;
   let total=parseInt(localStorage.getItem(kunciTotal)||"0",10);
-  if(localStorage.getItem(kunci)){ localStorage.removeItem(kunci); total=Math.max(0,total-1); }
+  const sudah=!!localStorage.getItem(kunci);
+  if(sudah){ localStorage.removeItem(kunci); total=Math.max(0,total-1); }
   else { localStorage.setItem(kunci,"1"); total+=1; }
   localStorage.setItem(kunciTotal,String(total));
+  if(totalReaksiServer && totalReaksiServer[id]) totalReaksiServer[id][jenis]=Math.max(0,(totalReaksiServer[id][jenis]||0)+(sudah?-1:1));
   segarkanReaksiCampaign();
+  try{
+    const sb=klienPublik();
+    if(sudah) await sb.from("reaksi_campaign").delete().eq("campaign_id",id).eq("jenis",jenis).eq("perangkat",tokenPerangkat());
+    else await sb.from("reaksi_campaign").insert({campaign_id:Number(id),jenis,perangkat:tokenPerangkat()});
+    await muatTotalReaksiCampaign(id);
+  }catch(e){}
+}
+async function muatTotalReaksiCampaign(id){
+  try{
+    const {data,error}=await klienPublik().from("reaksi_campaign").select("jenis").eq("campaign_id",id);
+    if(error) return;
+    totalReaksiServer=totalReaksiServer||{}; totalReaksiServer[id]={love:0,aamiin:0,sedih:0};
+    (data||[]).forEach(r=>{ if(r.jenis in totalReaksiServer[id]) totalReaksiServer[id][r.jenis]++; });
+    ["love","aamiin","sedih"].forEach(j=>localStorage.setItem("reaksi-total-"+id+"-"+j,String(totalReaksiServer[id][j])));
+    if(campaignAktif && campaignAktif.id===id) segarkanReaksiCampaign();
+  }catch(e){}
 }
 function segarkanReaksiCampaign(){
-  document.querySelectorAll(".reaksi-galang dana button").forEach(btn=>{
+  document.querySelectorAll(".reaksi-galang-dana button").forEach(btn=>{
     const jenis=btn.dataset.reaksi;
     const aktif=campaignAktif && localStorage.getItem("reaksi-"+campaignAktif.id+"-"+jenis);
-    const total=campaignAktif?parseInt(localStorage.getItem("reaksi-total-"+campaignAktif.id+"-"+jenis)||"0",10):0;
+    const server=campaignAktif&&totalReaksiServer&&totalReaksiServer[campaignAktif.id]?totalReaksiServer[campaignAktif.id][jenis]:undefined;
+    const total=campaignAktif?(server!==undefined?server:parseInt(localStorage.getItem("reaksi-total-"+campaignAktif.id+"-"+jenis)||"0",10)):0;
     btn.classList.toggle("aktif",!!aktif);
-    btn.querySelector(".total-reaksi").textContent=total>0?total:"";
+    btn.setAttribute("aria-pressed",aktif?"true":"false");
+    btn.querySelector(".total-reaksi").textContent=String(total);
   });
+  if(campaignAktif && !(totalReaksiServer&&totalReaksiServer[campaignAktif.id])) muatTotalReaksiCampaign(campaignAktif.id);
 }
 let gulirTeksTimer=null;
 function mulaiGulirTeksDoa(){
