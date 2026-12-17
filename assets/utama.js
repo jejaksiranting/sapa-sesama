@@ -1405,9 +1405,63 @@ async function muatMilikSaya(){
   window.pencairanSayaPer={}; (pencairanSaya||[]).forEach(p=>{ (window.pencairanSayaPer[p.campaign_id]=window.pencairanSayaPer[p.campaign_id]||[]).push(p); });
   const kwitansiSaya=hasilKwitansi.data;
   window.kwitansiSayaPer={}; (kwitansiSaya||[]).forEach(k=>{ (window.kwitansiSayaPer[k.campaign_id]=window.kwitansiSayaPer[k.campaign_id]||[]).push(k); });
-  if(!campaignSaya.length){ el.innerHTML="<p style='color:var(--abu)'>Belum ada galang dana milikmu. Buat pengajuan galang dana di bawah.</p>"; return; }
   window.catatanSaya=catatanPer; window.aksesPerbaikanSaya=aksesPer;
-  el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+  let donasiMasukSaya=[];
+  if(campaignSaya.length){
+    const hasilDonasiMasuk=await klienPublik().from("donasi_publik").select("campaign_id,jumlah,dibuat_pada").in("campaign_id",campaignSaya.map(c=>c.id)).order("id",{ascending:false}).limit(10000);
+    if(!hasilDonasiMasuk.error) donasiMasukSaya=hasilDonasiMasuk.data||[];
+  }
+  const dashboardSaya=(()=>{
+    const hariIni=new Date(); hariIni.setHours(0,0,0,0);
+    const statusSaya=c=>{
+      if(c.status==="arsip") return "arsip";
+      if(c.status==="selesai") return "selesai";
+      if(c.tanggal_berakhir&&new Date(c.tanggal_berakhir+"T00:00:00")<hariIni) return "selesai";
+      return "aktif";
+    };
+    let totalRaihan=0,totalDonatur=0,totalSaldo=0,totalDicairkan=0,aktif=0,selesai=0;
+    campaignSaya.forEach(c=>{
+      totalRaihan+=Number(c.terkumpul)||0;
+      totalDonatur+=jumlahDonatur(c);
+      const menunggu=((window.pencairanSayaPer||{})[c.id]||[]).filter(x=>x.status==="menunggu").reduce((a,x)=>a+(Number(x.nominal)||0),0);
+      totalSaldo+=hitungKeuangan(c.terkumpul,c.iklan_terpakai,c.admin_bank_terpotong,c.dicairkan,menunggu).saldo;
+      totalDicairkan+=Number(c.dicairkan)||0;
+      if(statusSaya(c)==="aktif") aktif++; else if(statusSaya(c)==="selesai") selesai++;
+    });
+    const awalBulan=new Date(hariIni.getFullYear(),hariIni.getMonth(),1);
+    let hariIniTotal=0,bulanIniTotal=0;
+    const perBulan=Array.from({length:6},(_,i)=>{
+      const t=new Date(hariIni.getFullYear(),hariIni.getMonth()-(5-i),1);
+      return {kunci:t.getFullYear()+"-"+t.getMonth(),label:t.toLocaleDateString("id-ID",{month:"short"}),total:0};
+    });
+    donasiMasukSaya.forEach(d=>{
+      const t=new Date(d.dibuat_pada); if(isNaN(t)) return;
+      const jumlah=Number(d.jumlah)||0;
+      if(t>=hariIni) hariIniTotal+=jumlah;
+      if(t>=awalBulan) bulanIniTotal+=jumlah;
+      const ember=perBulan.find(b=>b.kunci===t.getFullYear()+"-"+t.getMonth());
+      if(ember) ember.total+=jumlah;
+    });
+    const maksBulan=Math.max(1,...perBulan.map(b=>b.total));
+    const terbesar=campaignSaya.length?[...campaignSaya].sort((a,b)=>(Number(b.terkumpul)||0)-(Number(a.terkumpul)||0))[0]:null;
+    const kartu=(label,nilai)=>`<div style="background:#f4f9fb;border:1px solid #dbe7ee;border-radius:10px;padding:9px 10px;min-width:0"><div style="font-size:11.5px;color:#5a7182;line-height:1.25">${label}</div><b style="font-size:15px;line-height:1.3;overflow-wrap:anywhere">${nilai}</b></div>`;
+    return `<div style="display:grid;gap:8px;margin-bottom:10px">
+      <b style="font-size:15px">Dashboard Galang Dana Saya</b>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px">
+        ${kartu("Total raihan",rp(totalRaihan))}${kartu("Total donatur",totalDonatur)}${kartu("Saldo bisa dicairkan",rp(totalSaldo))}${kartu("Sudah dicairkan",rp(totalDicairkan))}
+        ${kartu("Galang dana aktif",aktif)}${kartu("Galang dana selesai",selesai)}${kartu("Donasi masuk hari ini",rp(hariIniTotal))}${kartu("Donasi masuk bulan ini",rp(bulanIniTotal))}
+      </div>
+      <div style="border:1px solid #dbe7ee;border-radius:10px;padding:9px 10px">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Raihan per bulan (6 bulan terakhir)</div>
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:end">
+          ${perBulan.map(b=>`<div style="display:grid;gap:3px;justify-items:center;min-width:0"><span style="font-size:10.5px;color:#5a7182;white-space:nowrap">${rp(b.total)}</span><div title="${b.label}: ${rp(b.total)}" style="width:100%;max-width:44px;height:${Math.max(4,Math.round(b.total/maksBulan*64))}px;background:var(--biru);border-radius:5px 5px 0 0"></div><span style="font-size:11px;color:#5a7182">${b.label}</span></div>`).join("")}
+        </div>
+      </div>
+      ${terbesar?`<div style="font-size:13px">Raihan terbesar: <b>${escHTML(terbesar.judul)}</b> · <b>${rp(terbesar.terkumpul)}</b></div>`:""}
+    </div>`;
+  })();
+  if(!campaignSaya.length){ el.innerHTML=dashboardSaya+"<p style='color:var(--abu);margin:0'>Belum ada galang dana milikmu. Buat pengajuan galang dana di bawah.</p>"; return; }
+  el.innerHTML=dashboardSaya+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <input id="cariCampaignSaya" placeholder="Cari nama program…" oninput="gambarCampaignSaya()" style="flex:1;min-width:200px;padding:11px;border:1px solid #cfdde6;border-radius:10px">
       <select id="saringStatusSaya" onchange="gambarCampaignSaya()" style="padding:11px;border:1px solid #cfdde6;border-radius:10px">
         <option value="">Semua status</option><option value="aktif">Aktif</option><option value="selesai">Berakhir</option><option value="arsip">Arsip</option>
