@@ -399,6 +399,145 @@ async function muatBeranda(){
   tandai("pengajuan",pengajuan.count||0,"Review Pengajuan");
   tandai("pencairan",pencairan.count||0,"Pencairan");
   gambarKelola();
+  muatDashboardAdmin(ringkasan);
+}
+
+/* ===== Dashboard Pusat Kendali (laporan & evaluasi) =====
+   Semua angka dari data yang sama dengan menu lain: daftarCampaign,
+   donasi_publik (donasi sukses), pencairan_admin, profil_penggalang_admin,
+   dan ringkasan_admin. Trending/menurun membandingkan raihan periode ini
+   dengan periode sebelumnya yang sama panjang (7 hari / 30 hari). */
+let _dashboardAdminTimer=null, _ringkasanAdminTerakhir={};
+function saldoCampaignAdmin(c,menunggu){
+  const bersih=Math.max(0,(Number(c.terkumpul)||0)-(Number(c.iklan_terpakai)||0)-(Number(c.admin_bank_terpotong)||0));
+  const yayasan=c.kunci_yayasan!=null?Math.max(0,Number(c.kunci_yayasan)||0):Math.round(bersih*0.10);
+  const platform=c.kunci_platform!=null?Math.max(0,Number(c.kunci_platform)||0):Math.round(bersih*0.05);
+  return Math.max(0,bersih-yayasan-platform-(Number(c.dicairkan)||0)-(Number(menunggu)||0));
+}
+function penggunaSiapDashboard(u){
+  if(typeof penggunaSiapMenggalang==="function") return penggunaSiapMenggalang(u);
+  const jenis=String(u.jenis||"").trim().toLowerCase(), lembaga=jenis==="lembaga"||jenis==="komunitas";
+  return ["pribadi","lembaga","komunitas","relawan individu","relawan"].includes(jenis)
+    &&(!lembaga||String(u.nama_lembaga||"").trim())&&String(u.nama||"").trim()
+    &&/^\d{16}$/.test(String(u.nik||"").trim())&&String(u.alamat||u.alamat_lengkap||"").trim()
+    &&String(u.whatsapp||"").trim();
+}
+async function muatDashboardAdmin(ringkasan){
+  const el=document.getElementById("dashboardAdmin"); if(!el) return;
+  if(ringkasan) _ringkasanAdminTerakhir=ringkasan;
+  const ring=_ringkasanAdminTerakhir||{};
+  const [rDonasi,rPencairan,rPengguna]=await Promise.all([
+    sb.from("donasi_publik").select("id,campaign_id,nama_tampil,jumlah,dibuat_pada").order("id",{ascending:false}).limit(10000),
+    bacaRpcAdmin("pencairan_admin",{},()=>sb.from("pencairan").select("campaign_id,nominal,status")),
+    bacaRpcAdmin("profil_penggalang_admin",{},()=>sb.rpc("profil_semua_admin")),
+  ]);
+  const donasi=rDonasi.error?[]:(rDonasi.data||[]);
+  const pencairan=rPencairan.error?[]:(rPencairan.data||[]);
+  const pengguna=rPengguna.error?null:(rPengguna.data||[]);
+  const menungguPer={};
+  pencairan.filter(p=>p.status==="menunggu").forEach(p=>{ menungguPer[p.campaign_id]=(menungguPer[p.campaign_id]||0)+(Number(p.nominal)||0); });
+  const hariIni=new Date(); hariIni.setHours(0,0,0,0);
+  const awalBulan=new Date(hariIni.getFullYear(),hariIni.getMonth(),1);
+  let totalDonasi=0,donasiHari=0,donasiBulan=0;
+  const perBulan=Array.from({length:6},(_,i)=>{
+    const t=new Date(hariIni.getFullYear(),hariIni.getMonth()-(5-i),1);
+    return {kunci:t.getFullYear()+"-"+t.getMonth(),label:t.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),total:0};
+  });
+  donasi.forEach(d=>{
+    const t=new Date(d.dibuat_pada), jumlah=Number(d.jumlah)||0;
+    totalDonasi+=jumlah;
+    if(!isNaN(t)){
+      if(t>=hariIni) donasiHari+=jumlah;
+      if(t>=awalBulan) donasiBulan+=jumlah;
+      const ember=perBulan.find(b=>b.kunci===t.getFullYear()+"-"+t.getMonth());
+      if(ember) ember.total+=jumlah;
+    }
+  });
+  if(ring.donasi_hari_ini!=null) donasiHari=Number(ring.donasi_hari_ini)||0;
+  if(ring.donasi_bulan_ini!=null) donasiBulan=Number(ring.donasi_bulan_ini)||0;
+  const aktif=daftarCampaign.filter(c=>c.status==="aktif").length;
+  const selesai=daftarCampaign.filter(c=>c.status==="selesai").length;
+  const belumVerif=daftarCampaign.filter(c=>c.status==="aktif"&&!c.terverifikasi&&!["terverifikasi","optimasi"].includes(c.tingkat_verifikasi)).length;
+  const totalDonatur=daftarCampaign.reduce((a,c)=>a+(Number(c.donatur)||0),0);
+  const totalSaldo=daftarCampaign.reduce((a,c)=>a+saldoCampaignAdmin(c,menungguPer[c.id]||0),0);
+  const totalDicairkan=daftarCampaign.reduce((a,c)=>a+(Number(c.dicairkan)||0),0);
+  const siap=pengguna?pengguna.filter(penggunaSiapDashboard).length:null;
+  const calonRelawan=pengguna?pengguna.filter(u=>u.minat_relawan&&!(u.jenis||"").includes("relawan")).length:null;
+  const judulPer={}; daftarCampaign.forEach(c=>{ judulPer[c.id]=c.judul; });
+  const terbesar=[...daftarCampaign].sort((a,b)=>(Number(b.terkumpul)||0)-(Number(a.terkumpul)||0)).slice(0,5);
+  const terbaru=donasi.slice(0,5);
+  const maksBulan=Math.max(1,...perBulan.map(b=>b.total));
+  const kartu=(label,nilai,tab)=>`<button type="button" ${tab?`onclick="pindahTab('${tab}')"`:""} style="text-align:left;border:1px solid #dbe7ee;background:#f4f9fb;border-radius:10px;padding:9px 10px;min-width:0;${tab?"cursor:pointer":"cursor:default"}"><div style="font-size:11.5px;color:#5a7182;line-height:1.25">${esc(label)}</div><b style="font-size:15px;line-height:1.3;overflow-wrap:anywhere;color:#0a5a84">${esc(nilai)}</b></button>`;
+  const barisDaftar=(isi)=>isi||`<div style="color:#5a7182;font-size:13px">Belum ada data.</div>`;
+  /* Trending & menurun: periode ini vs periode sebelumnya sama panjang. */
+  const trenPeriode=(hari)=>{
+    const sekarang=Date.now(), batas=sekarang-hari*86400000, batasLalu=sekarang-2*hari*86400000;
+    const kini={}, lalu={};
+    donasi.forEach(d=>{
+      const t=new Date(d.dibuat_pada).getTime(); if(isNaN(t)) return;
+      const jumlah=Number(d.jumlah)||0;
+      if(t>=batas) kini[d.campaign_id]=(kini[d.campaign_id]||0)+jumlah;
+      else if(t>=batasLalu) lalu[d.campaign_id]=(lalu[d.campaign_id]||0)+jumlah;
+    });
+    const ids=new Set([...Object.keys(kini),...Object.keys(lalu)]);
+    const baris=[...ids].map(id=>({id,judul:judulPer[id]||("Galang dana #"+id),kini:kini[id]||0,lalu:lalu[id]||0,
+      persen:(lalu[id]||0)>0?Math.round(((kini[id]||0)-(lalu[id]||0))/(lalu[id]||1)*100):null}));
+    const trending=baris.filter(b=>b.kini>0).sort((a,b)=>b.kini-a.kini).slice(0,5);
+    const menurun=baris.filter(b=>b.lalu>0&&b.kini<b.lalu).sort((a,b)=>(a.persen-b.persen)||((a.kini-a.lalu)-(b.kini-b.lalu))).slice(0,5);
+    const item=(b,naik)=>`<div style="display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13px"><span style="min-width:0;overflow-wrap:anywhere">${esc(b.judul)}</span><span style="white-space:nowrap;text-align:right"><b>${rupiah(b.kini)}</b> <span style="color:${naik?"#146c2e":"#b3261e"};font-weight:700">${b.persen==null?"baru":(b.persen>0?"▲ "+b.persen+"%":b.persen<0?"▼ "+Math.abs(b.persen)+"%":"0%")}</span><br><small style="color:#5a7182">sebelumnya ${rupiah(b.lalu)}</small></span></div>`;
+    return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+      <div><b style="font-size:13.5px">🔥 Trending galang dana</b>${barisDaftar(trending.map(b=>item(b,true)).join(""))}</div>
+      <div><b style="font-size:13.5px">📉 Galang dana menurun</b>${barisDaftar(menurun.map(b=>item(b,false)).join(""))}</div>
+    </div>`;
+  };
+  el.innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:10px">
+      ${kartu("Total donasi masuk",rupiah(totalDonasi),"donasi")}${kartu("Total donatur",totalDonatur,"donasi")}
+      ${kartu("Donasi hari ini",rupiah(donasiHari),"donasi")}${kartu("Donasi bulan ini",rupiah(donasiBulan),"donasi")}
+      ${kartu("Total galang dana",daftarCampaign.length,"beranda")}${kartu("Galang dana aktif",aktif,"beranda")}
+      ${kartu("Galang dana selesai",selesai,"beranda")}${kartu("Belum terverifikasi",belumVerif,"beranda")}
+      ${kartu("Review pengajuan menunggu",ring.pengajuan_menunggu||0,"pengajuan")}${kartu("Pencairan menunggu",ring.pencairan_menunggu||0,"pencairan")}
+      ${kartu("Pengguna terdaftar",pengguna?pengguna.length:"—","pengguna")}${kartu("Siap menggalang dana",siap==null?"—":siap,"pengguna")}
+      ${kartu("Calon relawan",calonRelawan==null?"—":calonRelawan,"pengguna")}
+      ${kartu("Saldo keseluruhan bisa dicairkan",rupiah(totalSaldo),"pencairan")}${kartu("Sudah dicairkan",rupiah(totalDicairkan),"pencairan")}
+    </div>
+    <div style="border:1px solid #dbe7ee;border-radius:10px;padding:10px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Donasi masuk per bulan (6 bulan terakhir)</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:end">
+        ${perBulan.map(b=>`<div style="display:grid;gap:3px;justify-items:center;min-width:0"><span style="font-size:10.5px;color:#5a7182;white-space:nowrap">${rupiah(b.total)}</span><div title="${esc(b.label)}: ${rupiah(b.total)}" style="width:100%;max-width:52px;height:${Math.max(4,Math.round(b.total/maksBulan*72))}px;background:#0e7fa8;border-radius:5px 5px 0 0"></div><span style="font-size:11px;color:#5a7182">${esc(b.label)}</span></div>`).join("")}
+      </div>
+    </div>
+    <div style="border:1px solid #dbe7ee;border-radius:10px;padding:10px;margin-bottom:10px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+        <b style="font-size:13.5px;flex:1">Tren galang dana (realtime)</b>
+        <button type="button" class="btn btn-kecil" id="trenBtnMinggu" onclick="tampilTrenAdmin('minggu')">Per minggu</button>
+        <button type="button" class="btn btn-abu btn-kecil" id="trenBtnBulan" onclick="tampilTrenAdmin('bulan')">Per bulan</button>
+      </div>
+      <div id="trenAdminMinggu">${trenPeriode(7)}</div>
+      <div id="trenAdminBulan" class="sembunyi">${trenPeriode(30)}</div>
+      <div style="color:#5a7182;font-size:12px;margin-top:8px">Per minggu = 7 hari terakhir dibanding 7 hari sebelumnya. Per bulan = 30 hari terakhir dibanding 30 hari sebelumnya.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+      <div><b style="font-size:13.5px">Raihan terbesar</b>${barisDaftar(terbesar.filter(c=>(Number(c.terkumpul)||0)>0).map(c=>`<div style="display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13px"><span style="overflow-wrap:anywhere">${esc(c.judul)}</span><b style="white-space:nowrap">${rupiah(c.terkumpul)}</b></div>`).join(""))}</div>
+      <div><b style="font-size:13.5px">Donasi terbaru</b>${barisDaftar(terbaru.map(d=>`<div style="display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid #e6f0f4;font-size:13px"><span style="overflow-wrap:anywhere">${esc(d.nama_tampil||"Hamba Allah")} · ${esc(judulPer[d.campaign_id]||("Galang dana #"+d.campaign_id))}<br><small style="color:#5a7182">${d.dibuat_pada?new Date(d.dibuat_pada).toLocaleString("id-ID"):""}</small></span><b style="white-space:nowrap">${rupiah(d.jumlah)}</b></div>`).join(""))}</div>
+    </div>
+    ${(rDonasi.error||rPencairan.error||rPengguna.error)?`<div class="pesan err" style="margin-top:10px">Sebagian angka dashboard gagal dimuat. Tekan Perbarui atau muat ulang halaman.</div>`:""}`;
+  const waktu=document.getElementById("dashboardAdminWaktu");
+  if(waktu) waktu.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID");
+  if(_dashboardAdminTimer) clearInterval(_dashboardAdminTimer);
+  _dashboardAdminTimer=setInterval(()=>{
+    const tab=document.getElementById("tab-beranda");
+    if(tab&&!tab.classList.contains("sembunyi")&&document.visibilityState==="visible") muatDashboardAdmin();
+  },60000);
+}
+function tampilTrenAdmin(periode){
+  const minggu=document.getElementById("trenAdminMinggu"), bulan=document.getElementById("trenAdminBulan");
+  const btnM=document.getElementById("trenBtnMinggu"), btnB=document.getElementById("trenBtnBulan");
+  if(!minggu||!bulan) return;
+  minggu.classList.toggle("sembunyi",periode!=="minggu");
+  bulan.classList.toggle("sembunyi",periode!=="bulan");
+  if(btnM) btnM.className="btn btn-kecil"+(periode==="minggu"?"":" btn-abu");
+  if(btnB) btnB.className="btn btn-kecil"+(periode==="bulan"?"":" btn-abu");
 }
 let saringanKelola="semua";
 function saringKelola(jenis){ saringanKelola=jenis; gambarKelola(); }

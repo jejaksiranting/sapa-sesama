@@ -119,6 +119,15 @@
         <div id="ringkasanAdmin" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">Memuat…</div>
       </div>
       <div class="kartu">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <h3 style="margin:0;flex:1">Dashboard Pusat Kendali</h3>
+          <span id="dashboardAdminWaktu" style="color:#5a7182;font-size:13px"></span>
+          <button type="button" class="btn btn-abu btn-kecil" onclick="muatDashboardAdmin()">Perbarui</button>
+        </div>
+        <p style="color:#5a7182;margin:6px 0 12px">Ringkasan untuk laporan dan evaluasi. Angka diperbarui otomatis tiap menit selama halaman ini terbuka.</p>
+        <div id="dashboardAdmin">Memuat…</div>
+      </div>
+      <div class="kartu">
         <h3 style="margin-bottom:10px">Kelola Campaign</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <button class="btn btn-kecil" onclick="saringKelola('semua')">Semua</button>
@@ -588,7 +597,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=522"></script>
+<script src="assets/admin.js?v=530"></script>
 <script src="assets/admin-dana.js?v=517"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
