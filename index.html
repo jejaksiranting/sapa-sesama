@@ -1189,6 +1189,11 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       <div id="pgHalamanSandi" style="display:none;gap:10px">
         <a class="kembali" onclick="kembaliPengaturan()">&larr; Kembali</a>
         <h3 style="margin:0">Ganti Kata Sandi</h3>
+        <label style="font-size:13px;font-weight:600">Kata sandi lama <span style="color:#c0392b">(wajib diisi)</span></label>
+        <div style="position:relative">
+          <input id="pgSandiLama" name="kata-sandi-lama" type="password" autocomplete="current-password" placeholder="Kata sandi lama" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
+          <button type="button" id="mataPgSandiLama" aria-label="Lihat kata sandi lama" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandiLama','mataPgSandiLama')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
+        </div>
         <label style="font-size:13px;font-weight:600">Kata sandi baru (minimal 6 karakter)</label>
         <div style="position:relative">
           <input id="pgSandi" name="kata-sandi-baru" type="password" autocomplete="new-password" placeholder="Kata sandi baru" oninput="cekSandiPengaturan()" style="width:100%;box-sizing:border-box;padding:12px 48px 12px 12px;border:1px solid #cfdde6;border-radius:10px">
@@ -1200,7 +1205,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
           <button type="button" id="mataPgSandiUlang" aria-label="Lihat ulangan kata sandi baru" title="Lihat kata sandi" onclick="lihatSandiPengaturan('pgSandiUlang','mataPgSandiUlang')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;line-height:1;padding:8px;cursor:pointer">👁️</button>
         </div>
         <p id="pgSandiPesan" style="display:none;font-size:13px;margin:0"></p>
-        <button class="tombol tombol-biru" style="padding:12px" onclick="gantiSandiSaya()">Ganti Kata Sandi</button>
+        <button id="pgTombolGantiSandi" class="tombol tombol-biru" style="padding:12px" onclick="gantiSandiSaya()">Ganti Kata Sandi</button>
         <p id="pgPesan" style="color:var(--abu);font-size:14px;margin:0"></p>
       </div>
       <div id="pgHalamanPemberitahuan" style="display:none;gap:10px">
@@ -1375,8 +1380,8 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=526"></script>
-<script src="/assets/info.js?v=526"></script>
+<script src="/assets/utama.js?v=528"></script>
+<script src="/assets/info.js?v=528"></script>
 <script src="/assets/tahap2.js?v=517"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>

@@ -1323,7 +1323,7 @@ function lihatSandiPengaturan(idKolom,idMata){
   kolom.type=terlihat?"text":"password";
   mata.textContent=terlihat?"🙈":"👁️";
   mata.title=terlihat?"Sembunyikan kata sandi":"Lihat kata sandi";
-  mata.setAttribute("aria-label",(terlihat?"Sembunyikan ":"Lihat ")+(idKolom==="pgSandi"?"kata sandi baru":"ulangan kata sandi baru"));
+  mata.setAttribute("aria-label",(terlihat?"Sembunyikan ":"Lihat ")+(idKolom==="pgSandiLama"?"kata sandi lama":idKolom==="pgSandi"?"kata sandi baru":"ulangan kata sandi baru"));
   kolom.focus();
 }
 function cekSandiPengaturan(){
@@ -1339,19 +1339,44 @@ function cekSandiPengaturan(){
 }
 async function gantiSandiSaya(){
   const pesan=document.getElementById("pgPesan");
+  const tombol=document.getElementById("pgTombolGantiSandi");
+  const sandiLama=document.getElementById("pgSandiLama").value;
   const sandi=document.getElementById("pgSandi").value;
   const sandiUlang=document.getElementById("pgSandiUlang").value;
+  if(!sandiLama){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: masukkan kata sandi lama dulu."); document.getElementById("pgSandiLama").focus(); return; }
   if(sandi.length<6){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi baru minimal 6 karakter."); return; }
   if(!sandiUlang){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: ulangi kata sandi baru pada kolom di bawahnya."); return; }
   if(sandi!==sandiUlang){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi tidak sesuai. Ulangi kata sandi yang sama persis."); return; }
-  const {error}=await klienPublik().auth.updateUser({password:sandi});
-  if(error) keteranganHasil(pesan,"gagal","Kata sandi gagal diganti. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
-  else keteranganHasil(pesan,"berhasil","Kata sandi berhasil diganti. Sekarang kamu juga bisa masuk dengan email dan kata sandi ini.");
-  if(!error){
-    ["pgSandi","pgSandiUlang"].forEach(id=>{ const kolom=document.getElementById(id); kolom.value=""; kolom.type="password"; });
+  if(sandi===sandiLama){ keteranganHasil(pesan,"perbaiki","Belum bisa diganti: kata sandi baru tidak boleh sama dengan kata sandi lama."); return; }
+  const {data:sesi}=await klienPublik().auth.getSession();
+  if(!sesi.session||!sesi.session.user.email){ keteranganHasil(pesan,"gagal","Kata sandi gagal diganti karena sesi masuk tidak ditemukan. Masuk lagi, lalu coba kembali."); return; }
+  if(tombol) tombol.disabled=true;
+  try{
+    /* Verifikasi memakai klien sementara tanpa menyimpan sesi, agar sesi
+       utama dan halaman Pengaturan yang sedang terbuka tidak terganggu. */
+    const klienVerifikasi=window.supabase.createClient("https://ltnzgftbhkhnxokbqyem.supabase.co","sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const hasilVerifikasi=await klienVerifikasi.auth.signInWithPassword({email:sesi.session.user.email,password:sandiLama});
+    if(hasilVerifikasi.error||!hasilVerifikasi.data.user||hasilVerifikasi.data.user.id!==sesi.session.user.id){
+      const salahKredensial=hasilVerifikasi.error&&(hasilVerifikasi.error.status===400||/invalid login credentials/i.test(hasilVerifikasi.error.message||""));
+      keteranganHasil(pesan,salahKredensial?"perbaiki":"gagal",salahKredensial
+        ?"Belum bisa diganti: kata sandi lama salah. Periksa lagi, atau bila akunmu masuk dengan Google dan belum punya kata sandi, hubungi Admin SAPA Sesama."
+        :"Kata sandi lama belum bisa diverifikasi. Periksa koneksi internetmu, lalu coba lagi.");
+      if(salahKredensial) document.getElementById("pgSandiLama").focus();
+      return;
+    }
+    await klienVerifikasi.auth.signOut();
+    const {error}=await klienPublik().auth.updateUser({password:sandi});
+    if(error){ keteranganHasil(pesan,"gagal","Kata sandi lama sudah benar, tetapi kata sandi baru gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal."); return; }
+    keteranganHasil(pesan,"berhasil","Kata sandi berhasil diganti. Sekarang kamu juga bisa masuk dengan email dan kata sandi baru ini.");
+    ["pgSandiLama","pgSandi","pgSandiUlang"].forEach(id=>{ const kolom=document.getElementById(id); kolom.value=""; kolom.type="password"; });
+    document.getElementById("mataPgSandiLama").textContent="👁️";
     document.getElementById("mataPgSandi").textContent="👁️";
     document.getElementById("mataPgSandiUlang").textContent="👁️";
     cekSandiPengaturan();
+  }catch(e){
+    keteranganHasil(pesan,"gagal","Kata sandi gagal diganti. Periksa koneksi internetmu, lalu coba lagi.");
+  }finally{
+    if(tombol) tombol.disabled=false;
   }
 }
 let campaignSaya=[];
