@@ -60,6 +60,7 @@
   <!-- ===== PANEL ===== -->
   <section id="layarPanel" class="sembunyi">
     <nav id="navKerja">
+      <button data-tab="dashboard" onclick="pindahTab('dashboard');muatDashboardAdmin()">Dashboard</button>
       <button data-tab="pengguna" onclick="pindahTab('pengguna');muatPengguna()">Pengguna Terdaftar</button>
       <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')">Beranda Campaign</button>
       <button data-tab="campaign" onclick="pindahTab('campaign')">Pengajuan &amp; Perubahan Program</button>
@@ -111,21 +112,25 @@
       </div>
     </div>
 
-    <!-- Campaign -->
-    <div id="tab-beranda">
-      <div class="kartu">
-        <h3>Selamat datang, Admin SAPA</h3>
-        <p style="color:#5a7182;margin:6px 0 14px">Yang menunggu tindakan hari ini — klik kartunya untuk langsung ke daftarnya.</p>
-        <div id="ringkasanAdmin" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">Memuat…</div>
-      </div>
+    <!-- Dashboard -->
+    <div id="tab-dashboard" class="sembunyi">
       <div class="kartu">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <h3 style="margin:0;flex:1">Dashboard Pusat Kendali</h3>
           <span id="dashboardAdminWaktu" style="color:#5a7182;font-size:13px"></span>
           <button type="button" class="btn btn-abu btn-kecil" onclick="muatDashboardAdmin()">Perbarui</button>
         </div>
-        <p style="color:#5a7182;margin:6px 0 12px">Ringkasan untuk laporan dan evaluasi. Angka diperbarui otomatis tiap menit selama halaman ini terbuka.</p>
+        <p style="color:#5a7182;margin:6px 0 12px">Ringkasan untuk laporan dan evaluasi. Angka diperbarui otomatis tiap menit selama tab ini terbuka.</p>
         <div id="dashboardAdmin">Memuat…</div>
+      </div>
+    </div>
+
+    <!-- Campaign -->
+    <div id="tab-beranda">
+      <div class="kartu">
+        <h3>Selamat datang, Admin SAPA</h3>
+        <p style="color:#5a7182;margin:6px 0 14px">Yang menunggu tindakan hari ini — klik kartunya untuk langsung ke daftarnya.</p>
+        <div id="ringkasanAdmin" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">Memuat…</div>
       </div>
       <div class="kartu">
         <h3 style="margin-bottom:10px">Kelola Campaign</h3>
@@ -597,7 +602,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=530"></script>
+<script src="assets/admin.js?v=531"></script>
 <script src="assets/admin-dana.js?v=517"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

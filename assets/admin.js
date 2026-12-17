@@ -72,7 +72,7 @@ async function masuk(){
   if (error) return pesan("loginPesan", "Gagal masuk: email atau kata sandi tidak sesuai.", false);
   tampilPanel();
 }
-const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","relawan","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
+const TAB_JOBDESK={campaign:["dashboard","beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["dashboard","beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","relawan","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
 const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru",sapa:"Program SAPA Sesama","data-penuh":"Akses Data Penuh"};
 function jobdeskSaya(){ return window.jobdeskAdmin||[window.peranAdmin]; }
 function punyaJobdesk(j){ const d=jobdeskSaya(); return d.includes("pusat")||d.includes(j); }
@@ -526,7 +526,7 @@ async function muatDashboardAdmin(ringkasan){
   if(waktu) waktu.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID");
   if(_dashboardAdminTimer) clearInterval(_dashboardAdminTimer);
   _dashboardAdminTimer=setInterval(()=>{
-    const tab=document.getElementById("tab-beranda");
+    const tab=document.getElementById("tab-dashboard");
     if(tab&&!tab.classList.contains("sembunyi")&&document.visibilityState==="visible") muatDashboardAdmin();
   },60000);
 }
@@ -746,7 +746,7 @@ function gambarProgramSapa(){
 
 function pindahTab(tab){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("aktif", b.dataset.tab===tab));
-  ["beranda","campaign","pengajuan","pengguna","peran","kanal","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","relawan","atur","pemberitahuan"].forEach(t=>{
+  ["dashboard","beranda","campaign","pengajuan","pengguna","peran","kanal","pencairan","donasi","laporan","program-sapa","banner-utama","video","statistik","relawan","atur","pemberitahuan"].forEach(t=>{
     const el=document.getElementById("tab-"+t);
     if(el) el.classList.toggle("sembunyi", t!==tab);
   });
