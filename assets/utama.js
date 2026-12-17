@@ -1027,10 +1027,7 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     document.getElementById("pgEmail").value=data.session.user.email;
     document.getElementById("pgWa").value=profil.whatsapp||"";
     document.getElementById("pgNik").value=profil.nik||"";
-    document.getElementById("pgJenisAkun").value=profil.jenis||"pribadi";
-    document.getElementById("pgNamaLembaga").value=profil.nama_lembaga||"";
-    document.getElementById("pgNomorSk").value=profil.nomor_sk||"";
-    sesuaikanJenisAkunPengaturan();
+    document.getElementById("pgMinatRelawan").checked=!!profil.minat_relawan;
     document.getElementById("pgAlamat").value=profil.alamat||"";
   }
   const {data:daftar,error}=await bacaRpcPemilik("donasi_saya_lengkap",{},()=>
@@ -1046,11 +1043,24 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
       <b style="white-space:nowrap">${rp(d.jumlah)}</b></div>`).join("")
     :"<p style='color:var(--abu)'>Belum ada donasi dari akun ini. Donasi yang dilakukan saat masuk akun akan tercatat di sini.</p>";
 }
-function sesuaikanJenisAkunPengaturan(){
-  const jenis=document.getElementById("pgJenisAkun").value;
-  const lembaga=jenis==="lembaga"||jenis==="komunitas";
-  document.getElementById("pgBlokLembaga").style.display=lembaga?"grid":"none";
-  document.getElementById("pgLabelNama").textContent=lembaga?"Nama penanggung jawab sesuai KTP":"Nama lengkap";
+/* Simpan profil pemilik lewat fungsi server khusus. Upsert langsung ke
+   tabel ditolak pengamanan tahap 2 karena authenticated hanya boleh
+   membaca kolom publik profil; RPC ini memeriksa email dari sesi dan
+   hanya mengizinkan kolom milik sendiri, tanpa membuka NIK/alamat. */
+async function simpanProfilSaya(isi){
+  const hasil=await klienPublik().rpc("profil_saya_simpan",{p_isi:isi});
+  if(!hasil.error) return hasil;
+  if(hasil.error.code==="PGRST202"||hasil.error.code==="42883"){
+    /* Cadangan hanya sebelum SQL RPC dijalankan: buat baris baru saja.
+       Baris yang sudah ada tidak diubah lewat jalur langsung. */
+    const {data}=await klienPublik().auth.getSession();
+    if(!data.session) return hasil;
+    const sisip={...isi,email:data.session.user.email};
+    delete sisip.minat_relawan;
+    const langsung=await klienPublik().from("profil_penggalang").insert(sisip);
+    if(!langsung.error) return langsung;
+  }
+  return hasil;
 }
 async function simpanPengaturan(){
   if(!confirm("Apakah perubahan data ini sudah benar?")) return;
@@ -1065,13 +1075,13 @@ async function simpanPengaturan(){
   const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(whatsapp,data.session.user.email);
   if(nomorSudahTerdaftar===null){ keteranganHasil(pesan,"gagal","Pengaturan belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
   if(nomorSudahTerdaftar){ keteranganHasil(pesan,"gagal","Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain."); return; }
-  const jenisAkun=document.getElementById("pgJenisAkun").value;
-  const lembaga=jenisAkun==="lembaga"||jenisAkun==="komunitas";
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null,jenis:jenisAkun,
-    nama_lembaga:lembaga?(document.getElementById("pgNamaLembaga").value.trim()||null):null,
-    nomor_sk:lembaga?(document.getElementById("pgNomorSk").value.trim()||null):null,
-    nama_penanggung_jawab:lembaga?nama:null,
-    nama_tampil:lembaga?(document.getElementById("pgNamaLembaga").value.trim()||null):nama});
+  const {data:barisProfil}=await klienPublik().rpc("profil_saya");
+  const profilLama=(barisProfil||[])[0]||{};
+  const lembaga=profilLama.jenis==="lembaga"||profilLama.jenis==="komunitas";
+  const {error}=await simpanProfilSaya({nama:nama,whatsapp:whatsapp,nik:nik||null,alamat:alamat||null,
+    minat_relawan:document.getElementById("pgMinatRelawan").checked,
+    nama_penanggung_jawab:lembaga?nama:(profilLama.nama_penanggung_jawab||null),
+    nama_tampil:lembaga?(profilLama.nama_lembaga||profilLama.nama_tampil||null):nama});
   if(error) keteranganHasil(pesan,"gagal",error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Belum bisa disimpan: nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Pengaturan gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else keteranganHasil(pesan,"berhasil","Pengaturan berhasil disimpan.");
   if(!error) document.getElementById("akunNamaSaya").textContent=nama;
@@ -1620,44 +1630,19 @@ async function bukaAjukan(lewatKembali){
   }
   if(!document.getElementById("pjRincian").children.length) gambarRincianPengajuan();
 }
-function sesuaikanJenisAkun(){
-  const jenis=document.getElementById("akJenisAkun").value;
-  const lembaga=jenis==="lembaga"||jenis==="komunitas";
-  document.getElementById("akBlokLembaga").style.display=lembaga?"grid":"none";
-  document.getElementById("akNama").placeholder=lembaga?"Nama penanggung jawab sesuai KTP":"Nama lengkap sesuai KTP";
-  document.getElementById("akNik").placeholder=lembaga?"NIK penanggung jawab":"NIK sesuai KTP";
-  document.getElementById("akWa").placeholder=lembaga?"WhatsApp penanggung jawab":"Nomor telepon / WhatsApp aktif";
-  const labelRelawan=document.getElementById("akLabelRelawan");
-  if(labelRelawan) labelRelawan.style.display=lembaga?"none":"flex";
-  if(lembaga) document.getElementById("akRelawan").checked=false;
-}
 async function simpanProfil(){
   const nilai=id=>{ const el=document.getElementById(id); return el?el.value.trim():""; };
   const nama=nilai("akNama"),wa=nilai("akWa");
-  const relawan=!!(document.getElementById("akRelawan")&&document.getElementById("akRelawan").checked);
-  const jenisAkun=document.getElementById("akJenisAkun")?document.getElementById("akJenisAkun").value:"pribadi";
-  const lembaga=jenisAkun==="lembaga"||jenisAkun==="komunitas";
-  /* Cadangan pemulihan menyimpan SELURUH isian pendaftaran (termasuk NIK,
-     alamat, dan jenis akun), bukan hanya nama dan WhatsApp, supaya data
-     tidak hilang bila sesi belum tersedia atau simpan pertama gagal.
-     Cadangan hanya dihapus sesudah simpan ke database terbukti berhasil. */
-  const cadangan={email:nilai("akEmailDaftar").toLowerCase(),nama,whatsapp:wa,relawan,jenis:jenisAkun,
-    nik:nilai("akNik"),
-    alamat:lembaga?nilai("akAlamatLembaga"):nilai("akAlamat"),
-    nama_lembaga:lembaga?nilai("akNamaLembaga"):"",
-    nomor_sk:lembaga?nilai("akNomorSk"):"",
-    nama_penanggung_jawab:lembaga?nama:""};
+  const minatRelawan=!!(document.getElementById("akRelawan")&&document.getElementById("akRelawan").checked);
+  /* Pendaftaran hanya nama, WhatsApp, email, kata sandi/Google, dan tanda
+     minat relawan. Jenis pengaju, NIK, dan alamat baru diminta saat
+     menggalang dana atau resmi menjadi relawan. Cadangan hanya dihapus
+     sesudah simpan ke database terbukti berhasil. */
+  const cadangan={email:nilai("akEmailDaftar").toLowerCase(),nama,whatsapp:wa,minat_relawan:minatRelawan};
   try{ localStorage.setItem("profilTertunda",JSON.stringify(cadangan)); }catch(e){}
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return "tertunda";
-  const isiProfil={email:data.session.user.email,nama:nama||null,whatsapp:wa||null,jenis:jenisAkun,
-    nik:cadangan.nik||null,
-    alamat:cadangan.alamat||null,
-    nama_lembaga:cadangan.nama_lembaga||null,
-    nomor_sk:cadangan.nomor_sk||null,
-    nama_penanggung_jawab:cadangan.nama_penanggung_jawab||null};
-  if(relawan){ isiProfil.jenis="relawan individu"; isiProfil.kuota=999; }
-  const {error}=await klienPublik().from("profil_penggalang").upsert(isiProfil);
+  const {error}=await simpanProfilSaya({nama:nama||null,whatsapp:wa||null,minat_relawan:minatRelawan});
   if(error) return "gagal";
   localStorage.removeItem("profilTertunda");
   return "tersimpan";
@@ -1668,7 +1653,7 @@ function peringatanProfilBelumTersimpan(){
   const kotak=document.createElement("div");
   kotak.id="peringatanProfilTertunda";
   kotak.style.cssText="background:#fdf3e7;border:1px solid #f0d9b5;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:14px;margin:14px 0";
-  kotak.innerHTML="<b>Akunmu sudah dibuat, tetapi data profilmu (NIK, alamat, dan jenis akun) belum tersimpan.</b><br><span style='font-size:13.5px'>Isianmu masih tersimpan di perangkat ini dan akan dicoba lagi otomatis. Periksa sambungan internetmu lalu muat ulang halaman ini, atau lengkapi lewat Pengaturan.</span>";
+  kotak.innerHTML="<b>Akunmu sudah dibuat, tetapi data profilmu (nama, WhatsApp, dan tanda minat relawan) belum tersimpan.</b><br><span style='font-size:13.5px'>Isianmu masih tersimpan di perangkat ini dan akan dicoba lagi otomatis. Periksa sambungan internetmu lalu muat ulang halaman ini, atau lengkapi lewat Pengaturan.</span>";
   masuk.prepend(kotak);
 }
 async function muatProfil(){
@@ -1676,32 +1661,34 @@ async function muatProfil(){
   if(!data.session) return;
   const {data:barisProfil}=await klienPublik().rpc("profil_saya");
   const profil=(barisProfil||[])[0]||null;
-  /* Pulihkan isian pendaftaran yang belum tersimpan: lengkapi kolom profil
-     yang masih kosong (NIK, alamat, jenis akun, data lembaga) dari cadangan,
-     tanpa menimpa data yang sudah ada. Cadangan hanya dihapus sesudah
-     simpan terbukti berhasil; bila gagal, cadangan dipertahankan untuk
-     dicoba lagi dan pengguna diberi keterangan jelas. */
+  /* Pulihkan isian pendaftaran yang belum tersimpan tanpa menimpa data
+     yang sudah ada. Cadangan lama yang masih memuat NIK/alamat/jenis dari
+     formulir sebelum perubahan ini tetap dilengkapi agar tidak hilang;
+     centang relawan lama menjadi tanda minat, bukan relawan resmi/kuota. */
   try{
     const t=JSON.parse(localStorage.getItem("profilTertunda")||"null");
     const emailSaya=(data.session.user.email||"").toLowerCase();
     if(t&&t.nama&&t.whatsapp&&(!t.email||t.email===emailSaya)){
-      const isi={email:data.session.user.email};
+      const isi={};
       ["nama","whatsapp","nik","alamat","nama_lembaga","nomor_sk","nama_penanggung_jawab"].forEach(k=>{
         if(t[k]&&(!profil||!profil[k])) isi[k]=t[k];
       });
-      const jenisCadangan=t.relawan?"relawan individu":(t.jenis||"");
-      if(jenisCadangan&&(!profil||!profil.jenis||(profil.jenis==="pribadi"&&jenisCadangan!=="pribadi"))) isi.jenis=jenisCadangan;
-      if(t.relawan&&(!profil||!/relawan/i.test(profil.jenis||""))) isi.kuota=999;
-      if(Object.keys(isi).length>1){
-        const {error}=await klienPublik().from("profil_penggalang").upsert(isi);
+      if((t.minat_relawan||t.relawan)&&(!profil||!profil.minat_relawan)) isi.minat_relawan=true;
+      if(t.jenis&&t.jenis!=="relawan individu"&&(!profil||!profil.jenis||profil.jenis==="pribadi")&&t.jenis!=="pribadi") isi.jenis=t.jenis;
+      if(Object.keys(isi).length){
+        const {error}=await simpanProfilSaya(isi);
         if(error) peringatanProfilBelumTersimpan();
         else { localStorage.removeItem("profilTertunda"); return muatProfil(); }
       } else localStorage.removeItem("profilTertunda");
     }
   }catch(e){}
-  if(profil&&localStorage.getItem("relawanTertunda")==="ya"&&!/relawan/i.test(profil.jenis||"")){
-    const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,jenis:"relawan individu",kuota:999});
-    if(!error) localStorage.removeItem("relawanTertunda");
+  if(localStorage.getItem("relawanTertunda")==="ya"&&(!profil||!profil.minat_relawan)){
+    const metadata=data.session.user.user_metadata||{};
+    const isi={minat_relawan:true};
+    if(!profil||!profil.nama) isi.nama=metadata.full_name||metadata.name||null;
+    const {error}=await simpanProfilSaya(isi);
+    if(!error){ localStorage.removeItem("relawanTertunda"); return muatProfil(); }
+    peringatanProfilBelumTersimpan();
   } else if(localStorage.getItem("relawanTertunda")==="") localStorage.removeItem("relawanTertunda");
   const lengkap=profil&&profil.nama&&profil.whatsapp;
   if(!lengkap){
@@ -1738,7 +1725,7 @@ async function simpanProfilPublik(){
   const profilSaya=(barisProfil||[])[0]||{};
   if((profilSaya.jenis==="lembaga"||profilSaya.jenis==="komunitas")&&profilSaya.nama_lembaga) namaTampil=profilSaya.nama_lembaga;
   else if(profilSaya.nama) namaTampil=profilSaya.nama;
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
+  const {error}=await simpanProfilSaya({wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   if(error) keteranganHasil(document.getElementById("ppPesan"),"gagal","Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else { keteranganHasil(document.getElementById("ppPesan"),"berhasil","Profil Saya berhasil disimpan."); muatDonasiSaya(false); }
 }
@@ -1765,7 +1752,7 @@ async function unggahFotoProfilSaya(){
     const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
     if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal diunggah. Coba lagi dengan foto lain."); return; }
     const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
-    const {error:salahSimpan}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:url});
+    const {error:salahSimpan}=await simpanProfilSaya({foto_profil:url});
     if(salahSimpan){ pesan.textContent="Foto terunggah tetapi gagal disimpan: "+salahSimpan.message; return; }
     document.getElementById("ppFoto").src=url;
     pesan.textContent="Foto profil tersimpan ("+Math.round(blob.size/1024)+" KB).";
@@ -1776,7 +1763,7 @@ async function hapusFotoProfilSaya(){
   const pesan=document.getElementById("ppPesan");
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,foto_profil:null});
+  const {error}=await simpanProfilSaya({foto_profil:null});
   if(error){ keteranganHasil(pesan,"gagal","Foto profil gagal dihapus. Coba lagi."); return; }
   document.getElementById("ppFoto").src=FOTO_PROFIL_BAKU;
   pesan.textContent="Foto profil dihapus. Foto baku yang dipakai.";
@@ -1803,7 +1790,7 @@ async function daftarAkun(){
   const nama=document.getElementById("akNama").value.trim();
   const whatsapp=document.getElementById("akWa").value.trim();
   const relawan=document.getElementById("akRelawan").checked;
-  const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp,relawan:relawan?"ya":""}}});
+  const {data,error}=await klienPublik().auth.signUp({email,password:sandi,options:{data:{nama:nama,whatsapp:whatsapp,minat_relawan:relawan?"ya":""}}});
   if(error){
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
     keteranganHasil(pesan,"gagal",/already registered|already exists/i.test(error.message)?"Pendaftaran belum bisa dilakukan: email ini sudah terdaftar. Masuk dengan email dan kata sandimu, atau pakai Lupa kata sandi.":"Pendaftaran gagal. Periksa email dan kata sandimu, lalu coba lagi.");
@@ -1817,7 +1804,7 @@ async function daftarAkun(){
     window.scrollTo({top:0,behavior:"smooth"});
   } else {
     tombol.disabled=false; tombol.style.opacity="1"; tombol.textContent="Daftar Akun";
-    keteranganHasil(pesan,"berhasil","Pendaftaran berhasil. Periksa email "+email+" untuk konfirmasi, lalu Masuk dengan email dan kata sandi yang baru dibuat."+(hasilSimpanProfil==="tertunda"?" Data profilmu (NIK, alamat, dan jenis akun) tersimpan di perangkat ini dan akan dilengkapi otomatis sesudah kamu masuk.":""));
+    keteranganHasil(pesan,"berhasil","Pendaftaran berhasil. Periksa email "+email+" untuk konfirmasi, lalu Masuk dengan email dan kata sandi yang baru dibuat."+(hasilSimpanProfil==="tertunda"?" Data profilmu (nama, WhatsApp, dan tanda minat relawan) tersimpan di perangkat ini dan akan dilengkapi otomatis sesudah kamu masuk.":""));
     document.getElementById("akEmail").value=email;
     document.getElementById("akSandi").focus();
     window.scrollTo({top:0,behavior:"smooth"});
@@ -1839,7 +1826,7 @@ async function simpanProfilLengkap(){
   const {data}=await klienPublik().auth.getSession();
   const nomorSudahTerdaftar=await nomorWhatsAppSudahTerdaftar(wa,data.session.user.email);
   if(nomorSudahTerdaftar!==false){ alert(nomorSudahTerdaftar?"Nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data belum bisa diperiksa. Periksa sambungan internetmu, lalu coba lagi."); return; }
-  const {error}=await klienPublik().from("profil_penggalang").upsert({email:data.session.user.email,nama,whatsapp:wa});
+  const {error}=await simpanProfilSaya({nama,whatsapp:wa});
   if(error){ alert(error.code==="23505"||/nomor whatsapp sudah terdaftar/i.test(error.message||"")?"Nomor telepon/WhatsApp ini sudah terdaftar pada akun lain. Pakai nomor lain.":"Data gagal disimpan. Coba lagi."); return; }
   segarkanAkun();
 }

@@ -363,6 +363,7 @@ async function editPengguna(email){
     +"<label style='display:grid;gap:3px;font-size:13px;font-weight:600'>Jenis pengaju<select id='epJenis' style='padding:8px 10px;border:1px solid #cfdde6;border-radius:8px'>"
     +["pribadi","lembaga","komunitas","relawan individu"].map(j=>"<option value='"+j+"'"+((u.jenis||"pribadi")===j?" selected":"")+">"+j+"</option>").join("")
     +"</select></label>"
+    +"<label style='display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600'><input id='epMinatRelawan' type='checkbox'"+(u.minat_relawan?" checked":"")+"> Berminat menjadi relawan (calon relawan)</label>"
     +"<p id='epPesan' style='margin:0;font-size:14px'></p>"
     +"<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='tombol' onclick='simpanPengguna()'>Simpan Perubahan</button>"
     +"<button class='tombol tombol-abu' onclick='muatPengguna()'>Batal</button></div></div>";
@@ -380,7 +381,7 @@ async function simpanPengguna(){
   if(nik&&!/^\d{16}$/.test(nik)){ pesanEl.style.color="#8a5a12"; pesanEl.textContent="Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."; return; }
   const jenis=document.getElementById("epJenis").value;
   const lembaga=jenis==="lembaga"||jenis==="komunitas";
-  const isi={nama,nama_lembaga:lembaga?(ambil("epNamaLembaga")||null):null,nomor_sk:lembaga?(ambil("epNomorSk")||null):null,nama_penanggung_jawab:lembaga?nama:null,nama_tampil:lembaga?(ambil("epNamaLembaga")||null):(ambil("epNamaTampil")||null),whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,jenis,kuota:jenis==="pribadi"?1:999};
+  const isi={nama,nama_lembaga:lembaga?(ambil("epNamaLembaga")||null):null,nomor_sk:lembaga?(ambil("epNomorSk")||null):null,nama_penanggung_jawab:lembaga?nama:null,nama_tampil:lembaga?(ambil("epNamaLembaga")||null):(ambil("epNamaTampil")||null),whatsapp:ambil("epWa")||null,nik:nik||null,alamat:ambil("epAlamat")||null,alamat_lengkap:ambil("epAlamat")||null,wilayah:ambil("epWilayah")||null,bio:ambil("epBio")||null,minat_relawan:document.getElementById("epMinatRelawan").checked,jenis,kuota:jenis==="pribadi"?1:999};
   if(emailBaru!==penggunaDiedit) isi.email=emailBaru;
   let hasilUbah=await ubahProfilAdmin(penggunaDiedit,isi);
   let error=hasilUbah.error||(!hasilUbah.data.length?new Error("profil tidak ditemukan"):null);
@@ -402,7 +403,7 @@ async function hapusPengguna(email){
   await muatPengguna();
 }
 let saringanPenggunaAktif="semua";
-const NAMA_SARINGAN_PENGGUNA={semua:"Semua Pengguna",donatur:"Donatur",calon:"Calon Donatur",pribadi:"Penggalang Dana Pribadi",lembaga:"Penggalang Dana Lembaga & Komunitas",relawan:"Relawan Individu","relawan-bergabung":"Relawan Bergabung"};
+const NAMA_SARINGAN_PENGGUNA={semua:"Semua Pengguna",donatur:"Donatur",calon:"Calon Donatur",pribadi:"Penggalang Dana Pribadi",lembaga:"Penggalang Dana Lembaga & Komunitas",relawan:"Relawan Individu","relawan-bergabung":"Calon Relawan"};
 function daftarPenggunaTersaring(f){
   let daftar=semuaPengguna;
   if(f==="donatur") daftar=daftar.filter(u=>u.pernahDonasi);
@@ -410,7 +411,7 @@ function daftarPenggunaTersaring(f){
   if(f==="pribadi") daftar=daftar.filter(u=>u.pernahGalang&&((u.jenis||"pribadi")==="pribadi"));
   if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
   if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
-  if(f==="relawan-bergabung") daftar=daftar.filter(u=>!u.pernahGalang&&(u.jenis||"").includes("relawan"));
+  if(f==="relawan-bergabung") daftar=daftar.filter(u=>u.minat_relawan&&!(u.jenis||"").includes("relawan"));
   return daftar;
 }
 function selCsvPengguna(v,teksAngka){
@@ -427,7 +428,7 @@ function unduhCsvPengguna(daftar,namaBerkas){
   if(!daftar.length){ alert("Tidak ada pengguna pada saringan ini, jadi tidak ada yang diunduh."); return; }
   const kolom=[
     ["Nama",u=>u.nama],["Nama Tampil",u=>u.nama_tampil],["Email",u=>u.email],
-    ["Status",u=>u.status],["Jenis Akun",u=>u.jenis||"pribadi"],
+    ["Status",u=>u.status],["Jenis Pengaju",u=>u.pernahGalang?(u.jenis||"pribadi"):"belum menggalang"],["Minat Relawan",u=>u.minat_relawan?"Ya":"Tidak"],
     ["WhatsApp",u=>u.whatsapp,true],["NIK",u=>u.nik,true],
     ["Alamat Lengkap",u=>u.alamat||u.alamat_lengkap],["Wilayah",u=>u.wilayah],
     ["Nama Lembaga/Komunitas",u=>u.nama_lembaga],["Nomor SK/Akta",u=>u.nomor_sk],
