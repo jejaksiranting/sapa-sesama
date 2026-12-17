@@ -1116,7 +1116,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
     <div class="kotak-putih" id="kotakProfilPublik" style="display:none;gap:5px;margin-top:10px">
       <a class="kembali" onclick="kembaliKeAkun()">&larr; Kembali</a>
       <h3 style="margin:0">Profil Saya</h3>
-      <p style="color:var(--abu);font-size:14px;margin:0">Foto profil, nama tampil publik, wilayah, dan bio <b>terlihat publik</b> di halaman penggalang dana. Nama tampil publik wajib sama dengan nama lengkap, atau nama lembaga/komunitas untuk akun lembaga/komunitas. Nama samaran hanya boleh untuk akun yang daftar tetapi tidak menggalang dana.</p>
+      <p style="color:var(--abu);font-size:14px;margin:0">Foto profil, nama tampil publik, wilayah, dan bio <b>terlihat publik</b> di halaman penggalang dana. Nama tampil publik diambil otomatis dari nama lembaga/komunitas atau nama lengkap di bawah dan terkunci; foto dan bio bebas diubah.</p>
       <label style="font-size:13px;font-weight:600">Foto profil</label>
       <div style="display:flex;gap:10px;align-items:center">
         <img id="ppFoto" loading="lazy" decoding="async" src="https://ltnzgftbhkhnxokbqyem.supabase.co/storage/v1/object/public/media/foto-profil-baku.jpg" alt="Foto profil" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid #e3edf3">
@@ -1126,21 +1126,37 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
         </div>
       </div>
       <p style="color:var(--abu);font-size:13.5px;margin:0">Foto dipotong persegi dari tengah dan dikecilkan otomatis maksimal 1 MB, lalu tampil lingkaran. Bila kosong, foto baku yang dipakai.</p>
-      <label style="font-size:13px;font-weight:600">Nama tampil publik</label>
-      <input id="ppNamaTampil" placeholder="Kosongkan bila sama dengan nama lengkap" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">Wilayah</label>
+      <label style="font-size:13px;font-weight:600">Nama tampil publik (otomatis dan terkunci)</label>
+      <input id="ppNamaTampil" disabled placeholder="Terisi otomatis dari identitas di bawah" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#f4f8fa">
+      <label style="font-size:13px;font-weight:600">Wilayah (opsional)</label>
       <input id="ppWilayah" placeholder="mis. Kabupaten Tasikmalaya, Jawa Barat" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <small style="color:#6b7f8d">Wilayah tidak wajib. Bila diisi dan disimpan, wilayah terkunci otomatis; periksa lagi sebelum menekan Iya pada konfirmasi simpan.</small>
       <label style="font-size:13px;font-weight:600">Bio singkat</label>
       <textarea id="ppBio" rows="3" placeholder="Siapa kamu/lembagamu dan kegiatanmu" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
       <hr style="border:none;border-top:1px solid #e3edf3;margin:8px 0 0">
       <h4 style="margin:0">Identitas Penggalang</h4>
-      <p style="color:var(--abu);font-size:13.5px;margin:0">Nama lengkap, NIK, dan alamat lengkap hanya terlihat olehmu dan Admin SAPA Sesama, tidak tampil publik. Keduanya boleh dikosongkan selama hanya berdonasi, tetapi wajib lengkap sebelum membuat galang dana atau resmi bergabung menjadi relawan. <b>Sesudah lengkap, identitas terkunci otomatis</b> agar tidak disalahgunakan; mengubahnya lewat CS SAPA.</p>
-      <div id="ppKunciInfo" style="display:none;background:#fff8e6;border:1px solid #f0d9a0;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:13.5px">Identitasmu sudah lengkap dan <b>terkunci</b>. Untuk mengubah nama, NIK, atau alamat, hubungi CS SAPA lewat <a href="https://wa.me/6281214444922" target="_blank" rel="noopener">WhatsApp 0812-1444-4922</a> atau email <a href="mailto:cs.sahabatamal@gmail.com">cs.sahabatamal@gmail.com</a>.</div>
-      <label style="font-size:13px;font-weight:600">Nama lengkap sesuai KTP <span style="color:#c0392b">(wajib diisi)</span></label>
-      <input id="ppNama" name="nama-lengkap" autocomplete="name" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">NIK</label>
+      <p style="color:var(--abu);font-size:13.5px;margin:0">Jenis pengaju dan identitas hanya terlihat olehmu dan Admin SAPA Sesama, tidak tampil publik. Boleh dikosongkan selama hanya berdonasi, tetapi wajib lengkap sebelum membuat galang dana atau resmi bergabung menjadi relawan. <b>Sesudah lengkap, jenis pengaju dan identitas terkunci otomatis</b> agar tidak disalahgunakan; mengubahnya lewat CS SAPA.</p>
+      <div id="ppStatusSiap" style="background:#fff8e6;border:1px solid #f0d9a0;color:#7a4a12;border-radius:10px;padding:9px 11px;font-size:13.5px"><b>Belum Lengkap Profil</b></div>
+      <label style="font-size:13px;font-weight:600">Jenis pengaju</label>
+      <select id="ppJenis" onchange="sesuaikanProfilSaya()" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;background:#fff">
+        <option value="">Belum memilih (wajib sebelum menggalang dana)</option>
+        <option value="pribadi">Pribadi/Personal</option>
+        <option value="lembaga">Lembaga</option>
+        <option value="komunitas">Komunitas</option>
+        <option value="relawan individu">Relawan Individu</option>
+      </select>
+      <div id="ppBlokLembaga" style="display:none;gap:5px">
+        <label style="font-size:13px;font-weight:600" id="ppLabelNamaLembaga">Nama lembaga/komunitas <span style="color:#c0392b">(wajib diisi)</span></label>
+        <input id="ppNamaLembaga" oninput="sesuaikanProfilSaya()" placeholder="Nama lembaga/komunitas" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+        <label style="font-size:13px;font-weight:600">Nomor SK/Akta pendirian (bila ada)</label>
+        <input id="ppNomorSk" placeholder="Nomor SK/Akta pendirian" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      </div>
+      <div id="ppKunciInfo" style="display:none;background:#fff8e6;border:1px solid #f0d9a0;color:#7a4a12;border-radius:10px;padding:11px 13px;font-size:13.5px">Jenis pengaju dan identitasmu sudah lengkap dan <b>terkunci</b>. Untuk mengubah jenis pengaju, nama, NIK, alamat, atau wilayah yang sudah terkunci, hubungi CS SAPA lewat <a href="https://wa.me/6281214444922" target="_blank" rel="noopener">WhatsApp 0812-1444-4922</a> atau email <a href="mailto:cs.sahabatamal@gmail.com">cs.sahabatamal@gmail.com</a>.</div>
+      <label style="font-size:13px;font-weight:600" id="ppLabelNama">Nama lengkap sesuai KTP <span style="color:#c0392b">(wajib diisi)</span></label>
+      <input id="ppNama" name="nama-lengkap" autocomplete="name" oninput="sesuaikanProfilSaya()" placeholder="Nama lengkap sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
+      <label style="font-size:13px;font-weight:600" id="ppLabelNik">NIK</label>
       <input id="ppNik" inputmode="numeric" maxlength="16" placeholder="16 digit sesuai KTP" style="padding:12px;border:1px solid #cfdde6;border-radius:10px">
-      <label style="font-size:13px;font-weight:600">Alamat lengkap sesuai KTP</label>
+      <label style="font-size:13px;font-weight:600" id="ppLabelAlamat">Alamat lengkap sesuai KTP</label>
       <textarea id="ppAlamat" rows="2" placeholder="Jalan, RT/RW, desa/kelurahan, kecamatan, kabupaten/kota, provinsi, kode pos" style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
       <label style="display:flex;gap:10px;align-items:flex-start;background:#eef7f1;border:1px solid #cfe8d8;border-radius:10px;padding:9px 11px;cursor:pointer;text-align:left"><input id="ppMinatRelawan" type="checkbox" style="width:18px;height:18px;margin-top:2px"><span><b>Saya berminat menjadi relawan SAPA Sesama</b><br><span style="color:var(--abu);font-size:13.5px">Tanda minat ini terlihat Admin SAPA di Pusat Kendali sebagai calon relawan, bukan relawan resmi.</span></span></label>
       <button class="tombol tombol-biru" style="padding:10px" onclick="simpanProfilPublik()">Simpan Profil Saya</button>

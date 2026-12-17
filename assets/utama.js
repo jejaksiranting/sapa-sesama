@@ -1025,15 +1025,8 @@ async function muatDonasiSaya(perbaruiFormulirProfil=true){
     if(fotoAkun) fotoAkun.innerHTML="<img src='"+escHTML(urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU)+"' alt='Foto profil' style='width:100%;height:100%;object-fit:cover'>";
     profilSayaTerakhir=profil;
     if(perbaruiFormulirProfil){
-      document.getElementById("ppWilayah").value=profil.wilayah||"";
-      document.getElementById("ppBio").value=profil.bio||"";
-      document.getElementById("ppNamaTampil").value=profil.nama_tampil||profil.nama_lembaga||profil.nama||"";
       document.getElementById("ppFoto").src=urlAman(profil.foto_profil)||FOTO_PROFIL_BAKU;
-      document.getElementById("ppNama").value=profil.nama||"";
-      document.getElementById("ppNik").value=profil.nik||"";
-      document.getElementById("ppAlamat").value=profil.alamat||profil.alamat_lengkap||"";
-      document.getElementById("ppMinatRelawan").checked=!!profil.minat_relawan;
-      terapkanKunciIdentitas(profil);
+      isiProfilSaya(profil);
     }
     muatPengaturanSaya(profil,data.session.user.email);
   }
@@ -1070,19 +1063,106 @@ async function simpanProfilSaya(isi){
   return hasil;
 }
 let profilSayaTerakhir=null,pengaturanSayaTerakhir=null;
+function jenisProfilNormal(jenis){
+  const j=String(jenis||"").trim().toLowerCase();
+  if(j==="relawan") return "relawan individu";
+  return ["pribadi","lembaga","komunitas","relawan individu"].includes(j)?j:"";
+}
+function namaTampilProfil(profil){
+  if(!profil) return "";
+  const jenis=jenisProfilNormal(profil.jenis);
+  if((jenis==="lembaga"||jenis==="komunitas")&&(profil.nama_lembaga||"").trim())
+    return profil.nama_lembaga.trim();
+  return (profil.nama||"").trim();
+}
+function kekuranganProfil(profil){
+  const kurang=[];
+  if(!profil) return ["jenis pengaju","nama lengkap","NIK 16 digit","alamat lengkap","nomor WhatsApp di Pengaturan → Akun Terhubung"];
+  const jenis=jenisProfilNormal(profil.jenis);
+  if(!jenis) kurang.push("jenis pengaju");
+  if((jenis==="lembaga"||jenis==="komunitas")&&!(profil.nama_lembaga||"").trim())
+    kurang.push(jenis==="lembaga"?"nama lembaga":"nama komunitas");
+  if(!(profil.nama||"").trim())
+    kurang.push((jenis==="lembaga"||jenis==="komunitas")?"nama lengkap penanggung jawab":"nama lengkap");
+  if(!/^\d{16}$/.test((profil.nik||"").trim()))
+    kurang.push((jenis==="lembaga"||jenis==="komunitas")?"NIK penanggung jawab 16 digit":"NIK 16 digit");
+  if(!(profil.alamat||profil.alamat_lengkap||"").trim())
+    kurang.push((jenis==="lembaga"||jenis==="komunitas")?"alamat lengkap lembaga/komunitas":"alamat lengkap");
+  if(!profil.whatsapp) kurang.push("nomor WhatsApp di Pengaturan → Akun Terhubung");
+  return kurang;
+}
 function identitasProfilLengkap(profil){
-  return !!(profil&&(profil.nama||"").trim()
-    &&/^\d{16}$/.test((profil.nik||"").trim())
-    &&(profil.alamat||profil.alamat_lengkap||"").trim());
+  return !!profil&&kekuranganProfil(Object.assign({},profil,{whatsapp:profil.whatsapp||"ada"})).length===0;
+}
+function siapMenggalangDana(profil){ return !!profil&&kekuranganProfil(profil).length===0; }
+function profilDariIsian(){
+  const ambil=id=>{const el=document.getElementById(id);return el?el.value.trim():"";};
+  return {jenis:jenisProfilNormal(ambil("ppJenis")),nama:ambil("ppNama"),
+    nama_lembaga:ambil("ppNamaLembaga"),nik:ambil("ppNik"),alamat:ambil("ppAlamat"),
+    wilayah:ambil("ppWilayah"),
+    whatsapp:profilSayaTerakhir?profilSayaTerakhir.whatsapp:null};
+}
+function sesuaikanProfilSaya(){
+  const jenisEl=document.getElementById("ppJenis"); if(!jenisEl) return;
+  const jenis=jenisProfilNormal(jenisEl.value);
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  const blok=document.getElementById("ppBlokLembaga");
+  if(blok) blok.style.display=lembaga?"grid":"none";
+  const labelLembaga=document.getElementById("ppLabelNamaLembaga");
+  if(labelLembaga) labelLembaga.innerHTML=(jenis==="komunitas"?"Nama komunitas":"Nama lembaga")+' <span style="color:#c0392b">(wajib diisi)</span>';
+  const setLabel=(id,teks)=>{const el=document.getElementById(id);if(el)el.innerHTML=teks;};
+  setLabel("ppLabelNama",(lembaga?"Nama lengkap penanggung jawab sesuai KTP":"Nama lengkap sesuai KTP")+' <span style="color:#c0392b">(wajib diisi)</span>');
+  setLabel("ppLabelNik",lembaga?"NIK penanggung jawab":"NIK");
+  setLabel("ppLabelAlamat",lembaga?"Alamat lengkap lembaga/komunitas":"Alamat lengkap sesuai KTP");
+  const tampil=document.getElementById("ppNamaTampil");
+  if(tampil){ tampil.value=namaTampilProfil(profilDariIsian()); tampil.disabled=true; }
+  const status=document.getElementById("ppStatusSiap");
+  if(status){
+    const kurang=kekuranganProfil(profilDariIsian());
+    if(!kurang.length){
+      status.style.background="#e7f6ec";status.style.borderColor="#a9dcbc";status.style.color="#146c2e";
+      status.innerHTML="<b>Siap Menggalang Dana</b> — jenis pengaju dan identitasmu lengkap.";
+    }else{
+      status.style.background="#fff8e6";status.style.borderColor="#f0d9a0";status.style.color="#7a4a12";
+      status.innerHTML="<b>Belum Lengkap Profil</b> — lengkapi "+escHTML(kurang.join(", "))+" agar siap menggalang dana.";
+    }
+  }
+}
+function isiProfilSaya(profil){
+  if(!profil) return;
+  const set=(id,nilai)=>{const el=document.getElementById(id);if(el)el.value=nilai||"";};
+  set("ppJenis",jenisProfilNormal(profil.jenis));
+  set("ppNamaLembaga",profil.nama_lembaga);
+  set("ppNomorSk",profil.nomor_sk);
+  set("ppWilayah",profil.wilayah);
+  set("ppBio",profil.bio);
+  set("ppNama",profil.nama);
+  set("ppNik",profil.nik);
+  set("ppAlamat",profil.alamat||profil.alamat_lengkap);
+  const minat=document.getElementById("ppMinatRelawan");
+  if(minat) minat.checked=!!profil.minat_relawan;
+  sesuaikanProfilSaya();
+  terapkanKunciIdentitas(profil);
 }
 function terapkanKunciIdentitas(profil){
   const terkunci=!!(profil&&(profil.identitas_terkunci||profil.profil_terkunci));
-  ["ppNama","ppNik","ppAlamat"].forEach(id=>{
+  const kunci=(id,ya)=>{
     const el=document.getElementById(id);
-    if(el){ el.disabled=terkunci; el.style.background=terkunci?"#f4f8fa":""; }
-  });
+    if(el){ el.disabled=!!ya; el.style.background=ya?"#f4f8fa":""; }
+  };
+  /* Kolom yang masih kosong boleh dilengkapi sekali walau identitas lama
+     sudah terkunci, misalnya jenis pengaju pada akun lama. */
+  kunci("ppJenis",terkunci&&!!jenisProfilNormal(profil.jenis));
+  kunci("ppNamaLembaga",terkunci&&!!(profil.nama_lembaga||"").trim());
+  kunci("ppNomorSk",terkunci&&!!(profil.nomor_sk||"").trim());
+  kunci("ppNama",terkunci&&!!(profil.nama||"").trim());
+  kunci("ppNik",terkunci&&!!(profil.nik||"").trim());
+  kunci("ppAlamat",terkunci&&!!(profil.alamat||profil.alamat_lengkap||"").trim());
+  kunci("ppNamaTampil",true);
+  kunci("ppWilayah",!!profil.wilayah_terkunci);
   const info=document.getElementById("ppKunciInfo");
-  if(info) info.style.display=terkunci?"block":"none";
+  if(info) info.style.display=(terkunci||profil.wilayah_terkunci)?"block":"none";
+  sesuaikanProfilSaya();
   return terkunci;
 }
 async function muatPengaturanSaya(profil,email){
@@ -1189,28 +1269,23 @@ async function ajukanHapusAkun(){
 function terapkanIdentitasKeFormulir(profil){
   if(!identitasProfilLengkap(profil)) return;
   if(typeof modeFormulirPengajuan!=="undefined"&&modeFormulirPengajuan==="ubah") return;
-  const jenisEl=document.getElementById("pjJenis");
-  const lembaga=jenisEl&&(jenisEl.value==="lembaga"||jenisEl.value==="komunitas");
-  const isi=(id,nilai,kunci)=>{
+  const jenis=jenisProfilNormal(profil.jenis);
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  const isi=(id,nilai)=>{
     const el=document.getElementById(id); if(!el) return;
-    if(nilai) el.value=nilai;
-    el.disabled=!!kunci;
-    el.style.background=kunci?"#f4f8fa":"";
+    el.value=nilai||"";
+    el.disabled=true;
+    el.style.background="#f4f8fa";
   };
-  if(lembaga){
-    isi("pjPenanggung",profil.nama,true);
-    /* Alamat lembaga/komunitas boleh berbeda dari alamat KTP penanggung. */
-    isi("pjAlamatPenggalang",null,false);
-    isi("pjNama",null,false);
-  }else{
-    isi("pjNama",profil.nama,true);
-    isi("pjAlamatPenggalang",profil.alamat||profil.alamat_lengkap,true);
-  }
-  isi("pjNikPenggalang",profil.nik,true);
-  isi("pjWa",profil.whatsapp,true);
-  const emailEl=document.getElementById("pjEmail");
-  if(emailEl&&pengaturanSayaTerakhir&&pengaturanSayaTerakhir.email)
-    isi("pjEmail",pengaturanSayaTerakhir.email,true);
+  isi("pjJenis",jenis==="relawan individu"?"relawan":jenis);
+  isi("pjNama",lembaga?profil.nama_lembaga:profil.nama);
+  isi("pjNomorSk",profil.nomor_sk);
+  isi("pjPenanggung",lembaga?profil.nama:"");
+  isi("pjAlamatPenggalang",profil.alamat||profil.alamat_lengkap);
+  isi("pjNikPenggalang",profil.nik);
+  isi("pjWa",profil.whatsapp);
+  if(pengaturanSayaTerakhir&&pengaturanSayaTerakhir.email)
+    isi("pjEmail",pengaturanSayaTerakhir.email);
 }
 async function pastikanIdentitasGalang(){
   const {data}=await klienPublik().auth.getSession();
@@ -1228,26 +1303,18 @@ async function pastikanIdentitasGalang(){
     terapkanIdentitasKeFormulir(profil);
     const langkah=document.getElementById("pjLangkahIdentitas");
     const catatan=document.getElementById("pjIdentitasTerverifikasi");
-    if(langkah) langkah.style.display="grid";
+    if(langkah) langkah.style.display="none";
     if(catatan){
       catatan.style.display="block";
-      catatan.textContent="Identitas penggalang terisi otomatis dari Profil Saya dan terkunci. Jenis Pengaju tetap dipilih di langkah 1; mengubah identitas lewat CS SAPA.";
+      catatan.textContent="Jenis Pengaju dan identitas penggalang sudah lengkap dan terkunci di Profil Saya, jadi langkah itu disembunyikan. Data penerima manfaat tetap diisi pada tiap galang dana di bawah.";
     }
     return true;
   }
-  document.getElementById("ppNama").value=profil.nama||"";
-  document.getElementById("ppNik").value=profil.nik||"";
-  document.getElementById("ppAlamat").value=profil.alamat||profil.alamat_lengkap||"";
-  document.getElementById("ppMinatRelawan").checked=!!profil.minat_relawan;
-  terapkanKunciIdentitas(profil);
-  const kurang=[];
-  if(!(profil.nama||"").trim()) kurang.push("nama lengkap");
-  if(!/^\d{16}$/.test((profil.nik||"").trim())) kurang.push("NIK 16 digit");
-  if(!(profil.alamat||profil.alamat_lengkap||"").trim()) kurang.push("alamat lengkap");
-  if(!profil.whatsapp) kurang.push("nomor WhatsApp di Pengaturan → Akun Terhubung");
+  isiProfilSaya(profil);
+  const kurang=kekuranganProfil(profil);
   tampilBagianAkun("kotakProfilPublik");
   keteranganHasil(document.getElementById("ppPesan"),"perbaiki",
-    "Sebelum membuat galang dana, lengkapi dulu "+kurang.join(", ")+" di Profil Saya. Sesudah lengkap dan disimpan, identitas terkunci otomatis dan formulir galang dana terbuka.");
+    "Statusmu Belum Lengkap Profil. Sebelum membuat galang dana, lengkapi dulu "+kurang.join(", ")+" di Profil Saya. Sesudah lengkap dan disimpan, status menjadi Siap Menggalang Dana, jenis pengaju dan identitas terkunci otomatis, lalu formulir galang dana terbuka.");
   return false;
 }
 function lihatSandiPengaturan(idKolom,idMata){
@@ -1871,13 +1938,7 @@ async function muatProfil(){
     if(profil.nik) document.getElementById("pjNikPenggalang").value=profil.nik;
     if(profil.alamat) document.getElementById("pjAlamatPenggalang").value=profil.alamat;
     profilSayaTerakhir=profil;
-    document.getElementById("ppWilayah").value=profil.wilayah||"";
-    document.getElementById("ppBio").value=profil.bio||"";
-    document.getElementById("ppNama").value=profil.nama||"";
-    document.getElementById("ppNik").value=profil.nik||"";
-    document.getElementById("ppAlamat").value=profil.alamat||profil.alamat_lengkap||"";
-    document.getElementById("ppMinatRelawan").checked=!!profil.minat_relawan;
-    terapkanKunciIdentitas(profil);
+    isiProfilSaya(profil);
     if(identitasProfilLengkap(profil)) terapkanIdentitasKeFormulir(profil);
   }
 }
@@ -1887,37 +1948,48 @@ async function simpanProfilPublik(){
   const {data}=await klienPublik().auth.getSession();
   if(!data.session) return;
   const wilayah=document.getElementById("ppWilayah").value.trim(), bio=document.getElementById("ppBio").value.trim();
-  let namaTampil=document.getElementById("ppNamaTampil").value.trim();
+  const jenis=jenisProfilNormal(document.getElementById("ppJenis").value);
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  const namaLembaga=document.getElementById("ppNamaLembaga").value.trim();
+  const nomorSk=document.getElementById("ppNomorSk").value.trim();
   const nama=document.getElementById("ppNama").value.trim();
   const nik=document.getElementById("ppNik").value.trim();
   const alamat=document.getElementById("ppAlamat").value.trim();
-  if(!nama){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: nama lengkap sesuai KTP wajib diisi."); return; }
-  if((nik&&!alamat)||(!nik&&alamat)){
-    keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: NIK dan alamat lengkap harus dilengkapi dua-duanya, atau dikosongkan dua-duanya selama hanya berdonasi.");
+  if(!nama){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: "+(lembaga?"nama lengkap penanggung jawab":"nama lengkap sesuai KTP")+" wajib diisi."); return; }
+  if(nik&&!/^\d{16}$/.test(nik)){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."); return; }
+  const mulaiIdentitas=!!(jenis||namaLembaga||nik||alamat);
+  const calon={jenis:jenis,nama:nama,nama_lembaga:namaLembaga,nik:nik,alamat:alamat,
+    whatsapp:profilSayaTerakhir?profilSayaTerakhir.whatsapp:null};
+  const kurang=kekuranganProfil(calon).filter(x=>!x.startsWith("nomor WhatsApp"));
+  if(mulaiIdentitas&&kurang.length){
+    keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: lengkapi "+kurang.join(", ")+", atau kosongkan jenis pengaju, NIK, dan alamat selama hanya berdonasi.");
     return;
   }
-  if(nik&&!/^\d{16}$/.test(nik)){ keteranganHasil(pesan,"perbaiki","Belum bisa disimpan: NIK harus 16 digit angka sesuai KTP."); return; }
   const {data:barisProfil}=await klienPublik().rpc("profil_saya");
   const profilSaya=(barisProfil||[])[0]||{};
-  const akanTerkunci=!!(nik&&alamat)&&!profilSaya.identitas_terkunci&&!profilSaya.profil_terkunci;
-  if(!confirm(akanTerkunci
-    ?"Apakah perubahan data ini sudah benar? Sesudah disimpan, nama, NIK, dan alamatmu terkunci otomatis. Mengubahnya nanti lewat CS SAPA."
-    :"Apakah perubahan data ini sudah benar?")) return;
-  if((profilSaya.jenis==="lembaga"||profilSaya.jenis==="komunitas")&&profilSaya.nama_lembaga) namaTampil=profilSaya.nama_lembaga;
-  else namaTampil=nama;
-  const lembaga=profilSaya.jenis==="lembaga"||profilSaya.jenis==="komunitas";
+  calon.whatsapp=profilSaya.whatsapp;
+  const akanTerkunci=mulaiIdentitas&&kurang.length===0&&!profilSaya.identitas_terkunci&&!profilSaya.profil_terkunci;
+  const wilayahAkanTerkunci=!!wilayah&&!profilSaya.wilayah_terkunci;
+  const peringatan=[];
+  if(akanTerkunci) peringatan.push("jenis pengaju, nama tampil publik, dan identitasmu terkunci otomatis");
+  if(wilayahAkanTerkunci) peringatan.push("wilayah yang kamu isi terkunci otomatis");
+  if(!confirm("Apakah perubahan data ini sudah benar?"
+    +(peringatan.length?" Periksa lagi sebelum menekan Iya: sesudah disimpan, "+peringatan.join(" dan ")+". Mengubahnya nanti lewat CS SAPA.":""))) return;
+  const namaTampil=namaTampilProfil(calon);
   const {error}=await simpanProfilSaya({
-    nama:nama,nik:nik||null,alamat:alamat||null,alamat_lengkap:alamat||null,
+    jenis:jenis||null,nama:nama,nik:nik||null,alamat:alamat||null,alamat_lengkap:alamat||null,
+    nama_lembaga:lembaga?namaLembaga:null,nomor_sk:lembaga?(nomorSk||null):null,
     minat_relawan:document.getElementById("ppMinatRelawan").checked,
-    nama_penanggung_jawab:lembaga?nama:(profilSaya.nama_penanggung_jawab||null),
+    nama_penanggung_jawab:lembaga?nama:null,
     wilayah:wilayah||null,bio:bio||null,nama_tampil:namaTampil||null});
   if(error) keteranganHasil(pesan,"gagal",/terkunci/i.test(error.message||"")
     ?"Profil Saya belum bisa disimpan: "+error.message
     :"Profil Saya gagal disimpan. Coba lagi, atau hubungi Admin SAPA Sesama bila masih gagal.");
   else{
-    keteranganHasil(pesan,"berhasil",akanTerkunci
-      ?"Profil Saya berhasil disimpan. Identitasmu sekarang terkunci; mengubah nama, NIK, atau alamat lewat CS SAPA."
-      :"Profil Saya berhasil disimpan.");
+    const siap=siapMenggalangDana(calon);
+    keteranganHasil(pesan,"berhasil","Profil Saya berhasil disimpan. Statusmu: "+(siap?"Siap Menggalang Dana.":"Belum Lengkap Profil.")
+      +(akanTerkunci?" Jenis pengaju dan identitasmu sekarang terkunci; mengubahnya lewat CS SAPA.":"")
+      +(wilayahAkanTerkunci?" Wilayahmu sekarang terkunci.":""));
     await muatDonasiSaya(true);
     const namaAkun=document.getElementById("akunNamaSaya");
     if(namaAkun) namaAkun.textContent=namaTampil||nama;
@@ -2718,18 +2790,24 @@ async function kirimPengajuanDalam(){
     const {data:barisProfilGalang}=await sb.rpc("profil_saya");
     const profilGalang=(barisProfilGalang||[])[0]||null;
     if(!identitasProfilLengkap(profilGalang)||!profilGalang.whatsapp){
-      keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi dulu nama, NIK, alamat lengkap, dan WhatsApp di Profil Saya. Kamu diarahkan ke Profil Saya.");
+      keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: statusmu Belum Lengkap Profil. Lengkapi jenis pengaju dan identitas di Profil Saya sampai Siap Menggalang Dana. Kamu diarahkan ke Profil Saya.");
       setTimeout(()=>pastikanIdentitasGalang(),600);
       return;
     }
     profilSayaTerakhir=profilGalang;
+    const jenisProfil=jenisProfilNormal(profilGalang.jenis);
+    isi.jenis_pengaju=jenisProfil==="relawan individu"?"relawan":jenisProfil;
     isi.whatsapp=profilGalang.whatsapp;
     isi.nik_penggalang=profilGalang.nik;
-    if(isi.jenis_pengaju==="lembaga"||isi.jenis_pengaju==="komunitas"){
+    isi.alamat_penggalang=profilGalang.alamat||profilGalang.alamat_lengkap;
+    if(jenisProfil==="lembaga"||jenisProfil==="komunitas"){
+      isi.nama_pengaju=profilGalang.nama_lembaga;
       isi.nama_penanggung_jawab=profilGalang.nama;
+      isi.nomor_sk_akta=profilGalang.nomor_sk||null;
     }else{
       isi.nama_pengaju=profilGalang.nama;
-      isi.alamat_penggalang=profilGalang.alamat||profilGalang.alamat_lengkap;
+      isi.nama_penanggung_jawab=null;
+      isi.nomor_sk_akta=null;
     }
   }
   if(!isi.nama_pengaju||!isi.whatsapp||!isi.judul||!isi.target||!isi.cerita.replace(/<[^>]*>/g,"").trim()){ keteranganHasil(pesan,"perbaiki","Belum bisa diterbitkan: lengkapi nama, WhatsApp, judul, rincian kebutuhan, dan cerita."); return; }

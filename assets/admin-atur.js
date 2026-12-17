@@ -349,7 +349,7 @@ async function ubahJenisPengguna(email,jenis){
 async function kunciProfil(email,terkunci){
   if(!wajibJobdesk(["campaign"],terkunci?"mengunci identitas pengguna":"membuka akses perbaikan identitas")) return;
   if(!confirm((terkunci?"Kunci identitas ":"Buka akses perbaikan identitas ")+email+"?"+(terkunci?"":" Pengguna dapat mengubah nama, NIK, dan alamat di Profil Saya; sesudah disimpan lengkap, identitas terkunci lagi otomatis."))) return;
-  const {data,error}=await ubahProfilAdmin(email,{identitas_terkunci:!!terkunci,profil_terkunci:false});
+  const {data,error}=await ubahProfilAdmin(email,{identitas_terkunci:!!terkunci,profil_terkunci:false,wilayah_terkunci:!!terkunci});
   if(error||!data||!data.length) alert("Gagal mengubah kunci identitas. Muat ulang daftar pengguna lalu coba lagi.");
   await muatPengguna();
 }
@@ -434,14 +434,27 @@ async function hapusPengguna(email){
   await muatPengguna();
 }
 let saringanPenggunaAktif="semua";
-const NAMA_SARINGAN_PENGGUNA={semua:"Semua Pengguna",donatur:"Donatur",calon:"Calon Donatur",pribadi:"Penggalang Dana Pribadi",lembaga:"Penggalang Dana Lembaga & Komunitas",relawan:"Relawan Individu","relawan-bergabung":"Calon Relawan"};
+const NAMA_SARINGAN_PENGGUNA={semua:"Semua Pengguna",donatur:"Donatur",calon:"Calon Donatur",pribadi:"Penggalang Dana Pribadi",lembaga:"Penggalang Dana Lembaga & Komunitas",relawan:"Relawan Individu","relawan-bergabung":"Calon Relawan",siap:"Siap Menggalang Dana","belum-lengkap":"Belum Lengkap Profil"};
+function penggunaSiapMenggalang(u){
+  const jenis=String(u.jenis||"").trim().toLowerCase();
+  const lembaga=jenis==="lembaga"||jenis==="komunitas";
+  return ["pribadi","lembaga","komunitas","relawan individu","relawan"].includes(jenis)
+    &&(!lembaga||String(u.nama_lembaga||"").trim())
+    &&String(u.nama||"").trim()
+    &&/^\d{16}$/.test(String(u.nik||"").trim())
+    &&String(u.alamat||u.alamat_lengkap||"").trim()
+    &&String(u.whatsapp||"").trim();
+}
+function statusProfilPengguna(u){ return penggunaSiapMenggalang(u)?"Siap Menggalang Dana":"Belum Lengkap Profil"; }
 function daftarPenggunaTersaring(f){
   let daftar=semuaPengguna;
   if(f==="donatur") daftar=daftar.filter(u=>u.pernahDonasi);
   if(f==="calon") daftar=daftar.filter(u=>!u.pernahDonasi&&!u.pernahGalang);
-  if(f==="pribadi") daftar=daftar.filter(u=>u.pernahGalang&&((u.jenis||"pribadi")==="pribadi"));
-  if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
-  if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
+  if(f==="pribadi") daftar=daftar.filter(u=>(u.jenis||"")==="pribadi");
+  if(f==="lembaga") daftar=daftar.filter(u=>u.jenis==="lembaga"||u.jenis==="komunitas");
+  if(f==="relawan") daftar=daftar.filter(u=>(u.jenis||"").includes("relawan"));
+  if(f==="siap") daftar=daftar.filter(u=>penggunaSiapMenggalang(u));
+  if(f==="belum-lengkap") daftar=daftar.filter(u=>!penggunaSiapMenggalang(u));
   if(f==="relawan-bergabung") daftar=daftar.filter(u=>u.minat_relawan&&!(u.jenis||"").includes("relawan"));
   return daftar;
 }
@@ -459,7 +472,7 @@ function unduhCsvPengguna(daftar,namaBerkas){
   if(!daftar.length){ alert("Tidak ada pengguna pada saringan ini, jadi tidak ada yang diunduh."); return; }
   const kolom=[
     ["Nama",u=>u.nama],["Nama Tampil",u=>u.nama_tampil],["Email",u=>u.email],
-    ["Status",u=>u.status],["Jenis Pengaju",u=>u.pernahGalang?(u.jenis||"pribadi"):"belum menggalang"],["Minat Relawan",u=>u.minat_relawan?"Ya":"Tidak"],
+    ["Status",u=>u.status],["Status Profil",u=>statusProfilPengguna(u)],["Jenis Pengaju",u=>u.jenis||"belum memilih"],["Minat Relawan",u=>u.minat_relawan?"Ya":"Tidak"],
     ["WhatsApp",u=>u.whatsapp,true],["NIK",u=>u.nik,true],
     ["Alamat Lengkap",u=>u.alamat||u.alamat_lengkap],["Wilayah",u=>u.wilayah],
     ["Nama Lembaga/Komunitas",u=>u.nama_lembaga],["Nomor SK/Akta",u=>u.nomor_sk],
@@ -505,7 +518,7 @@ function saringPengguna(f){
     : "Menampilkan "+daftar.length+" pengguna. WhatsApp, NIK, alamat lengkap, dan unduhan khusus Founder–Pengawas atau admin yang dicentang Akses Data Penuh.";
   const el=document.getElementById("daftarPengguna");
   const gayaTombol="padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer";
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+esc(u.nama||"-")+"</b> · "+esc(u.email)+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.status)+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>"
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+esc(u.nama||"-")+"</b> · "+esc(u.email)+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.status)+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.jenis||"belum memilih jenis")+"</span> <span style='background:"+(penggunaSiapMenggalang(u)?"#e7f6ec;color:#146c2e":"#fff8e6;color:#8a6d1a")+";padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+statusProfilPengguna(u)+"</span><br><span style='color:#5a7184'>"
     +(aksesPenuh
       ? "WhatsApp: "+esc(u.whatsapp||"-")+" · NIK: "+esc(u.nik||"belum diisi")+"<br>Alamat: "+esc(u.alamat||u.alamat_lengkap||"belum diisi")
       : "WhatsApp, NIK, dan alamat lengkap khusus akses data penuh.")
