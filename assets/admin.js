@@ -73,10 +73,14 @@ async function masuk(){
   tampilPanel();
 }
 const TAB_JOBDESK={campaign:["beranda","campaign","pengajuan","pengguna","program-sapa"],keuangan:["beranda","pencairan","donasi"],tampilan:["banner-utama","video","statistik","relawan","atur","pemberitahuan"],kabar:["laporan"],sapa:["program-sapa","campaign","laporan"]};
-const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru",sapa:"Program SAPA Sesama"};
+const NAMA_JOBDESK={pusat:"Pusat (kontrol penuh)",campaign:"Campaign",keuangan:"Keuangan",tampilan:"Tampilan",kabar:"Kabar Terbaru",sapa:"Program SAPA Sesama","data-penuh":"Akses Data Penuh"};
 function jobdeskSaya(){ return window.jobdeskAdmin||[window.peranAdmin]; }
 function punyaJobdesk(j){ const d=jobdeskSaya(); return d.includes("pusat")||d.includes(j); }
 function punyaPusat(){ return jobdeskSaya().includes("pusat"); }
+/* Akses data pengguna sepenuhnya: Founder-Pengawas (tingkat <=2) selalu
+   boleh; admin di bawahnya hanya bila Founder-Pengawas mencentang
+   "Akses Data Penuh" pada akunnya di Akun Admin & Peran. */
+function punyaAksesDataPenuh(){ return (window.tingkatAdmin??4)<=2 || punyaJobdesk("data-penuh"); }
 /* Izin dicek di fungsi tulis, bukan hanya tab disembunyikan: pemanggilan
    langsung dari konsol/tombol lama tetap tertolak bila jobdesk tidak cocok.
    Pusat (kontrol penuh) selalu boleh. Ini pertahanan klien; aturan final
@@ -146,12 +150,12 @@ async function muatPeran(){
   const nama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
   const jab=["Founder","Ketua Umum","Wakil Ketua","Sekretaris","Bendahara","Pengawas","Admin Campaign","Admin Keuangan","Admin Tampilan","Staf"];
   const peranNama={pusat:"Admin Pusat",campaign:"Admin Campaign",keuangan:"Admin Keuangan",tampilan:"Admin Tampilan"};
-  el.innerHTML=(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
+  el.innerHTML="<p style='color:#5a7182;font-size:13px;margin:0 0 10px'>Centang <b>Akses Data Penuh</b> hanya untuk admin yang diizinkan Founder–Pengawas melihat dan mengunduh data pengguna sepenuhnya (WhatsApp, NIK, dan alamat lengkap). Founder–Pengawas selalu mempunyai akses ini.</p>"+(data||[]).map(a=>`<div style="padding:12px 0;border-bottom:1px solid #e3edf3">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div><b>${a.nama?esc(a.nama)+" · ":""}${esc(a.email)}</b><div style="color:#5a7182;font-size:13px">${esc(a.jabatan||"-")} · ${esc(String(a.jobdesk||a.peran||"").split(",").map(j=>NAMA_JOBDESK[j.trim()]||j.trim()).join(", "))}${a.id_pekerja?" · ID "+esc(a.id_pekerja):""}${a.nip?" · NIP "+esc(a.nip):""}</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <select onchange="ubahJabatan(${argJs(a.email)},this.value)" style="width:auto;padding:7px 10px">${jab.map(j=>`<option ${j===a.jabatan?"selected":""}>${esc(j)}</option>`).join("")}</select>
-        ${["pusat","campaign","keuangan","tampilan","kabar","sapa"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").map(x=>x.trim()).includes(j)?"checked":""} onchange="ubahJobdesk(${argJs(a.email)},'${j}',this.checked)"> ${esc(NAMA_JOBDESK[j])}</label>`).join("")}
+        ${["pusat","campaign","keuangan","tampilan","kabar","sapa","data-penuh"].map(j=>`<label style="display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" ${String(a.jobdesk||a.peran||"").split(",").map(x=>x.trim()).includes(j)?"checked":""} onchange="ubahJobdesk(${argJs(a.email)},'${j}',this.checked)"> ${esc(NAMA_JOBDESK[j])}</label>`).join("")}
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="editIdentitasAdmin(${argJs(a.email)})">Edit Identitas</button>
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="ubahIdPekerja(${argJs(a.email)},${argJs(a.id_pekerja||"")})">ID Pekerja</button>
         <button class="btn btn-kecil" style="background:#e8f2f7;color:#0a5a84" onclick="aturUlangSandiStaf(${argJs(a.email)},${argJs(a.id_pekerja||"")},${argJs(a.nama||"")})">Atur Ulang Kata Sandi</button>
@@ -193,7 +197,7 @@ async function ubahJabatan(email,jabatan){
   pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Jabatan "+email+" menjadi "+jabatan+"."),!error); muatPeran();
 }
 async function ubahJobdesk(email,jobdesk,aktif){
-  if(!["pusat","campaign","keuangan","tampilan","kabar","sapa"].includes(jobdesk)){ pesan("peranPesan","Jobdesk tidak dikenal.",false); muatPeran(); return; }
+  if(!["pusat","campaign","keuangan","tampilan","kabar","sapa","data-penuh"].includes(jobdesk)){ pesan("peranPesan","Jobdesk tidak dikenal.",false); muatPeran(); return; }
   /* Cegah eskalasi: jobdesk Pusat hanya boleh diberikan admin yang sudah Pusat. */
   if(jobdesk==="pusat"&&aktif&&!punyaPusat()){ pesan("peranPesan","Tidak bisa memberi jobdesk Pusat (kontrol penuh). Hanya admin Pusat yang dapat mengangkat admin Pusat baru.",false); muatPeran(); return; }
   if(!await bolehUbah(email)) return;
@@ -202,14 +206,14 @@ async function ubahJobdesk(email,jobdesk,aktif){
   let daftar=String((lama&&lama.jobdesk)||(lama&&lama.peran)||"").split(",").map(s=>s.trim()).filter(Boolean);
   if(aktif&&!daftar.includes(jobdesk)) daftar.push(jobdesk);
   if(!aktif) daftar=daftar.filter(j=>j!==jobdesk);
-  if(!daftar.length){ pesan("peranPesan","Admin harus punya minimal satu jobdesk.",false); muatPeran(); return; }
+  if(!daftar.filter(j=>j!=="data-penuh").length){ pesan("peranPesan","Admin harus punya minimal satu jobdesk selain Akses Data Penuh.",false); muatPeran(); return; }
   if(jobdesk==="pusat"&&!aktif){
     const {data:semuaPusat,error:errPusat}=await daftarPeranRingkas();
     if(errPusat){ pesan("peranPesan","Gagal memeriksa jumlah admin Pusat. Coba lagi.",false); muatPeran(); return; }
     const jumlahPusat=(semuaPusat||[]).filter(a=>String(a.jobdesk||a.peran||"").split(",").map(x=>x.trim()).includes("pusat")).length;
     if(jumlahPusat<=1){ pesan("peranPesan","Tidak bisa mencabut Pusat terakhir. Angkat admin Pusat lain dulu.",false); muatPeran(); return; }
   }
-  const peran=daftar.includes("pusat")?"pusat":daftar[0];
+  const peran=daftar.includes("pusat")?"pusat":daftar.find(j=>j!=="data-penuh");
   const {error}=await sb.from("admin_peran").update({jobdesk:daftar.join(","),peran}).eq("email",email);
   pesan("peranPesan",error?("Gagal. Coba lagi, atau hubungi Founder bila masih gagal."):("Jobdesk "+email+": "+daftar.map(j=>NAMA_JOBDESK[j]||j).join(", ")+"."),!error); muatPeran();
 }

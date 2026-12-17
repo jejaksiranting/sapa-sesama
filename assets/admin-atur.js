@@ -401,8 +401,9 @@ async function hapusPengguna(email){
   if(error){ alert("Pengguna gagal dihapus. Coba lagi."); return; }
   await muatPengguna();
 }
-function saringPengguna(f){
-  const el=document.getElementById("daftarPengguna");
+let saringanPenggunaAktif="semua";
+const NAMA_SARINGAN_PENGGUNA={semua:"Semua Pengguna",donatur:"Donatur",calon:"Calon Donatur",pribadi:"Penggalang Dana Pribadi",lembaga:"Penggalang Dana Lembaga & Komunitas",relawan:"Relawan Individu","relawan-bergabung":"Relawan Bergabung"};
+function daftarPenggunaTersaring(f){
   let daftar=semuaPengguna;
   if(f==="donatur") daftar=daftar.filter(u=>u.pernahDonasi);
   if(f==="calon") daftar=daftar.filter(u=>!u.pernahDonasi&&!u.pernahGalang);
@@ -410,7 +411,75 @@ function saringPengguna(f){
   if(f==="lembaga") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis==="lembaga"||u.jenis==="komunitas"));
   if(f==="relawan") daftar=daftar.filter(u=>u.pernahGalang&&(u.jenis||"").includes("relawan"));
   if(f==="relawan-bergabung") daftar=daftar.filter(u=>!u.pernahGalang&&(u.jenis||"").includes("relawan"));
-  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+esc(u.nama||"-")+"</b> · "+esc(u.email)+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.status)+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>WhatsApp: "+esc(u.whatsapp||"-")+" · NIK: "+esc(u.nik||"belum diisi")+"<br>Alamat: "+esc(u.alamat||u.alamat_lengkap||"belum diisi")+"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle'><button style='padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer' onclick=\"editPengguna("+argJs(u.email)+")\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna("+argJs(u.email)+")\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil("+argJs(u.email)+","+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
+  return daftar;
+}
+function selCsvPengguna(v,teksAngka){
+  let isi=String(v??"");
+  /* Nomor WhatsApp/NIK ditulis sebagai teks agar angka 0 di depan dan
+     16 digit NIK tidak berubah saat dibuka di Excel. */
+  if(teksAngka && /^[0-9+ -]+$/.test(isi) && isi.trim()) return '"=""'+isi.replace(/"/g,'""')+'"""';
+  /* Cegah isi pengguna ditafsirkan Excel sebagai rumus. */
+  if(/^[=+\-@\t\r]/.test(isi)) isi="'"+isi;
+  return '"'+isi.replace(/"/g,'""')+'"';
+}
+function unduhCsvPengguna(daftar,namaBerkas){
+  if(!punyaAksesDataPenuh()){ alert("Tidak bisa mengunduh data pengguna. Unduhan berisi WhatsApp, NIK, dan alamat lengkap, khusus Founder–Pengawas atau admin yang dicentang Akses Data Penuh oleh Founder–Pengawas."); return; }
+  if(!daftar.length){ alert("Tidak ada pengguna pada saringan ini, jadi tidak ada yang diunduh."); return; }
+  const kolom=[
+    ["Nama",u=>u.nama],["Nama Tampil",u=>u.nama_tampil],["Email",u=>u.email],
+    ["Status",u=>u.status],["Jenis Akun",u=>u.jenis||"pribadi"],
+    ["WhatsApp",u=>u.whatsapp,true],["NIK",u=>u.nik,true],
+    ["Alamat Lengkap",u=>u.alamat||u.alamat_lengkap],["Wilayah",u=>u.wilayah],
+    ["Nama Lembaga/Komunitas",u=>u.nama_lembaga],["Nomor SK/Akta",u=>u.nomor_sk],
+    ["Nama Penanggung Jawab",u=>u.nama_penanggung_jawab],["Bio",u=>u.bio],
+    ["Kuota Galang Dana",u=>u.kuota],["Profil Terkunci",u=>u.profil_terkunci?"Ya":"Tidak"],
+    ["Pernah Berdonasi",u=>u.pernahDonasi?"Ya":"Tidak"],
+    ["Pernah Menggalang Dana",u=>u.pernahGalang?"Ya":"Tidak"],
+    ["Tanggal Terdaftar",u=>{ const t=u.dibuat||u.created_at; return t?new Date(t).toLocaleString("id-ID"):""; }]
+  ];
+  const isi="\ufeff"+[kolom.map(k=>selCsvPengguna(k[0])).join(";")]
+    .concat(daftar.map(u=>kolom.map(k=>selCsvPengguna(k[1](u),k[2])).join(";"))).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([isi],{type:"text/csv;charset=utf-8"}));
+  a.download=namaBerkas; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function unduhPenggunaTersaring(){
+  const daftar=daftarPenggunaTersaring(saringanPenggunaAktif);
+  const tanggal=new Date().toISOString().slice(0,10);
+  unduhCsvPengguna(daftar,"pengguna-"+saringanPenggunaAktif+"-sapa-sesama-"+tanggal+".csv");
+}
+function unduhPenggunaSatu(email){
+  const u=semuaPengguna.find(x=>x.email===email);
+  if(!u){ alert("Pengguna tidak ditemukan. Muat ulang daftar pengguna lalu coba lagi."); return; }
+  const tanggal=new Date().toISOString().slice(0,10);
+  const nama=String(u.nama||u.email||"pengguna").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"pengguna";
+  unduhCsvPengguna([u],"pengguna-"+nama+"-sapa-sesama-"+tanggal+".csv");
+}
+function saringPengguna(f){
+  saringanPenggunaAktif=NAMA_SARINGAN_PENGGUNA[f]?f:"semua";
+  const daftar=daftarPenggunaTersaring(saringanPenggunaAktif);
+  const aksesPenuh=punyaAksesDataPenuh();
+  const btn=document.getElementById("btnUnduhPengguna");
+  const info=document.getElementById("infoUnduhPengguna");
+  if(btn){
+    btn.textContent="Unduh CSV "+NAMA_SARINGAN_PENGGUNA[saringanPenggunaAktif]+" ("+daftar.length+")";
+    btn.disabled=!aksesPenuh||!daftar.length;
+    btn.style.opacity=btn.disabled?"0.55":"";
+    btn.title=aksesPenuh?"Unduh pengguna pada saringan ini sebagai CSV untuk Excel":"Khusus Founder–Pengawas atau admin yang dicentang Akses Data Penuh";
+  }
+  if(info) info.textContent=aksesPenuh
+    ? "Menampilkan "+daftar.length+" pengguna. Unduhan mengikuti saringan yang sedang dipilih; tombol Unduh di tiap baris hanya mengunduh satu pengguna."
+    : "Menampilkan "+daftar.length+" pengguna. WhatsApp, NIK, alamat lengkap, dan unduhan khusus Founder–Pengawas atau admin yang dicentang Akses Data Penuh.";
+  const el=document.getElementById("daftarPengguna");
+  const gayaTombol="padding:2px 10px;font-size:12px;border:1px solid #cfdde6;border-radius:99px;background:#fff;color:#0a5a84;cursor:pointer";
+  el.innerHTML=daftar.length?daftar.map(u=>"<div style='padding:12px 0;border-bottom:1px solid #e3edf3'><b>"+esc(u.nama||"-")+"</b> · "+esc(u.email)+" <span style='background:#e8f2f7;color:#0a5a84;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.status)+"</span> <span style='background:#eef7f1;color:#1faa6b;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>"+esc(u.jenis||"pribadi")+"</span><br><span style='color:#5a7184'>"
+    +(aksesPenuh
+      ? "WhatsApp: "+esc(u.whatsapp||"-")+" · NIK: "+esc(u.nik||"belum diisi")+"<br>Alamat: "+esc(u.alamat||u.alamat_lengkap||"belum diisi")
+      : "WhatsApp, NIK, dan alamat lengkap khusus akses data penuh.")
+    +"</span> <span style='display:inline-flex;gap:6px;vertical-align:middle;flex-wrap:wrap'>"
+    +(aksesPenuh?"<button style='"+gayaTombol+"' onclick=\"unduhPenggunaSatu("+argJs(u.email)+")\">Unduh</button>":"")
+    +"<button style='"+gayaTombol+"' onclick=\"editPengguna("+argJs(u.email)+")\">Ubah Data</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0c9c9;border-radius:99px;background:#fff;color:#9c1f1f;cursor:pointer' onclick=\"hapusPengguna("+argJs(u.email)+")\">Hapus Pengguna</button><button style='padding:2px 10px;font-size:12px;border:1px solid #f0d9a0;border-radius:99px;background:#fff8e6;color:#8a6d1a;cursor:pointer' onclick=\"kunciProfil("+argJs(u.email)+","+(!u.profil_terkunci)+")\">"+(u.profil_terkunci?"Buka Akses Perbaikan Profil":"Kunci Profil")+"</button>"+(u.profil_terkunci?" <span style='background:#fff8e6;color:#8a6d1a;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700'>Profil Terkunci</span>":"")+"</span></div>").join(""):"Tidak ada pengguna pada saringan ini.";
 }
 gambarEditorRincian();
 
