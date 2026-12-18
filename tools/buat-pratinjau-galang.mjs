@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/* Membuat halaman pratinjau statis per galang dana: <slug>/index.html
+   GitHub Pages melayani /<slug> dari berkas itu, jadi crawler
+   Facebook/WhatsApp membaca banner, judul, dan keterangan galang
+   dana yang benar (bukan meta beranda dari index.html SPA).
+   Pengunjung manusia tetap masuk detail: halaman kecil ini memuat
+   index.html yang sama tanpa mengubah alamat, lalu router situs
+   membuka detail dari slug di alamat.
+   Dijalankan berkala oleh GitHub Actions agar galang dana baru,
+   perubahan judul/banner, dan campaign selesai otomatis terikut. */
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const AKAR = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SITUS = "https://sapasesama.github.io";
+const SUPABASE_URL = "https://ltnzgftbhkhnxokbqyem.supabase.co";
+/* Kunci publishable yang sama dengan yang dipakai situs publik;
+   hanya membaca view campaign_publik (tanpa data pribadi). */
+const SUPABASE_ANON_KEY = "sb_publishable_kJN92pUB20UKvT4pCFbInQ_YTm4YRKC";
+const PENANDA = "<!-- pratinjau-galang-otomatis -->";
+/* Slug yang sudah dipakai rute/halaman situs, tidak boleh ditimpa. */
+const RUTE_DIKENAL = new Set([
+  "index", "404", "admin", "kanal-admin", "akun", "daftar", "donasi",
+  "semua-galang-dana", "semua-campaign", "daftar-galang-dana", "laporan",
+  "relawan", "tentang-kami", "kontak", "syarat", "privasi", "faq",
+  "program-mendesak", "program-unggulan", "program-jangka-panjang",
+  "gerbang-pelosok", "rumah-singgah-sapa", "layanan-ambulans-sapa",
+  "santunan-sapa",
+]);
+
+const esc = (s) => String(s ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+function ringkas(c) {
+  const sumber = String(c.ajakan_singkat || c.cerita || "")
+    .replace(/\[\[foto:[^\]]+\]\]/g, " ")
+    .replace(/!?\[[^\]]*\]\([^)]+\)/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[#>*_`]/g, " ")
+    .replace(/\s+/g, " ").trim();
+  if (!sumber) return "Bantu galang dana ini lewat SAPA Sesama. Mari Peduli, Mari Berbagi! Dari Kita untuk Sesama.";
+  return sumber.length > 160 ? sumber.slice(0, 157).trimEnd() + "…" : sumber;
+}
+
+function gambarAman(foto) {
+  try {
+    const u = new URL(String(foto || ""), SITUS + "/");
+    return u.protocol === "https:" ? u.href : SITUS + "/assets/logo.png";
+  } catch {
+    return SITUS + "/assets/logo.png";
+  }
+}
+
+function halamanPratinjau(c) {
+  const judul = String(c.judul || "Galang Dana SAPA Sesama").trim();
+  const judulMeta = judul + " | SAPA Sesama";
+  const deskripsi = ringkas(c);
+  const gambar = gambarAman(c.foto);
+  const url = SITUS + "/" + c.slug;
+  return `<!DOCTYPE html>
+${PENANDA}
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(judulMeta)}</title>
+<meta name="description" content="${esc(deskripsi)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAPA Sesama">
+<meta property="og:title" content="${esc(judulMeta)}">
+<meta property="og:description" content="${esc(deskripsi)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(gambar)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(judulMeta)}">
+<meta name="twitter:description" content="${esc(deskripsi)}">
+<meta name="twitter:image" content="${esc(gambar)}">
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<style>body{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;background:#f4f8fb;color:#22303c;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center}img{width:72px;height:72px;object-fit:contain}a{color:#0a5a84;font-weight:600}</style>
+</head>
+<body>
+<main>
+<img src="/assets/logo.png" alt="SAPA Sesama">
+<p>Memuat galang dana…</p>
+<p><a href="${esc(url)}">${esc(judul)}</a></p>
+</main>
+<script>
+/* Bersihkan alamat menjadi /${esc(c.slug)} lalu muat aplikasi utama
+   yang sama, supaya router membuka detail galang dana ini. */
+try{ history.replaceState(null,"","/${esc(c.slug)}"+location.search); }catch(e){}
+fetch("/index.html",{cache:"no-cache"}).then(function(r){
+  if(!r.ok) throw new Error("gagal");
+  return r.text();
+}).then(function(html){
+  document.open(); document.write(html); document.close();
+}).catch(function(){
+  document.querySelector("main p").textContent="Galang dana belum dapat dimuat. Periksa koneksi internetmu, lalu muat ulang halaman ini.";
+});
+</script>
+</body>
+</html>
+`;
+}
+
+async function ambilCampaign() {
+  const kolom = "slug,judul,foto,ajakan_singkat,cerita,status";
+  const resp = await fetch(
+    SUPABASE_URL + "/rest/v1/campaign_publik?select=" + kolom +
+      "&status=in.(aktif,selesai)&order=id&limit=1000",
+    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY } }
+  );
+  if (!resp.ok) throw new Error("campaign_publik HTTP " + resp.status);
+  const data = await resp.json();
+  if (!Array.isArray(data) || data.length === 0) throw new Error("campaign_publik kosong");
+  return data;
+}
+
+const campaigns = await ambilCampaign();
+const dibuat = new Set();
+let ditulis = 0;
+for (const c of campaigns) {
+  const slug = String(c.slug || "").trim().toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || RUTE_DIKENAL.has(slug)) continue;
+  c.slug = slug;
+  dibuat.add(slug);
+  const isi = halamanPratinjau(c);
+  let lama = null;
+  try { lama = await readFile(join(AKAR, slug, "index.html"), "utf8"); } catch {}
+  if (lama !== isi) {
+    await mkdir(join(AKAR, slug), { recursive: true });
+    await writeFile(join(AKAR, slug, "index.html"), isi);
+    ditulis++;
+  }
+}
+
+/* Hapus pratinjau lama yang campaign-nya sudah tidak tampil. */
+let dihapus = 0;
+for (const entri of await readdir(AKAR, { withFileTypes: true })) {
+  if (!entri.isDirectory() || dibuat.has(entri.name)) continue;
+  const isi = await readFile(join(AKAR, entri.name, "index.html"), "utf8").catch(() => "");
+  if (isi.includes(PENANDA)) { await rm(join(AKAR, entri.name), { recursive: true }); dihapus++; }
+}
+console.log(`Pratinjau galang dana: ${dibuat.size} campaign, ${ditulis} ditulis, ${dihapus} dihapus.`);

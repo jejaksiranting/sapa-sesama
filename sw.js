@@ -4,7 +4,7 @@
    CDN, dan semua lintas-origin TIDAK pernah di-cache — versi lama
    menyimpan semua GET termasuk data pribadi & token. Cache lama
    dibersihkan saat aktivasi (nama cache diganti). */
-const CACHE = "sapa-sesama-v529";
+const CACHE = "sapa-sesama-v532";
 const INTI = [
   "./",
   "./index.html",
@@ -78,9 +78,10 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(e.request, { cache: "no-cache" })
       .then((res) => {
-        /* Navigasi hanya disimpan untuk alamat bersih (tanpa query);
-           halaman campaign bersih (/noval) dilayani index.html yang sama. */
-        const simpan = res.ok && ((navigasi && !url.search) || url.pathname.endsWith("/manifest.webmanifest"));
+        /* Navigasi hanya disimpan untuk beranda: halaman pratinjau
+           campaign (/<slug>) berisi meta berbagi + pemuat aplikasi,
+           tidak boleh menimpa salinan index.html untuk offline. */
+        const simpan = res.ok && ((navigasi && !url.search && (url.pathname === "/" || url.pathname === "/index.html")) || url.pathname.endsWith("/manifest.webmanifest"));
         if (simpan) {
           const salinan = res.clone();
           caches.open(CACHE).then((c) => c.put(navigasi ? "./index.html" : e.request, salinan));
