@@ -532,6 +532,7 @@ function renderCerita(teks){
   if(/&lt;(div|p|img|br|a|b|strong|span|h3|blockquote|li)[\s&gt;]/.test(t)){
     t=t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
   }
+  t=t.replace(/<span\b[^>]*data-jeda-paragraf[^>]*>\s*<\/span>/gi,"\n\n");
   t=t.replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g,"\n\n[[foto:$1]]\n\n");
   t=t.replace(/<img[^>]*\ssrc=["']([^"']+)["'][^>]*>/gi,"\n\n[[foto:$1]]\n\n");
   t=t.replace(/<a[^>]*\shref=["'](https?:[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,function(m,url,isi){
@@ -577,23 +578,23 @@ function renderCerita(teks){
       if(!url) return "";
       const src=escTeks(url);
       if(url.includes("/sampul-ilustrasi/"))
-        return '<figure style="margin:14px auto"><img src="'+src+'" alt="Ilustrasi program" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;display:block"><figcaption style="color:var(--abu);font-size:13px;margin-top:6px">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</figcaption></figure>';
-      return '<img src="'+src+'" alt="Dokumentasi galang dana" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;margin:14px auto;display:block">';
+        return '<figure style="margin:8px auto"><img src="'+src+'" alt="Ilustrasi program" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;display:block"><figcaption style="color:var(--abu);font-size:13px;margin-top:6px">Ilustrasi program SAPA Sesama, bukan foto dokumentasi penerima.</figcaption></figure>';
+      return '<img src="'+src+'" alt="Dokumentasi galang dana" loading="lazy" decoding="async" style="max-width:100%;border-radius:12px;margin:8px auto;display:block">';
     })
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,function(m,label,urlMentah){
       const url=urlAman(urlMentah.replace(/&amp;/g,"&"));
       if(!url) return label;
       return '<a href="'+escTeks(url)+'" target="_blank" rel="noopener" style="color:var(--biru-gelap);font-weight:700;text-decoration:underline">'+label+'</a>';
     })
-    .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:14px 0 4px">$1</span>')
-    .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
+    .replace(/^## (.+)$/gm,'<span style="display:block;font-size:17px;font-weight:800;color:var(--biru-gelap);margin:8px 0">$1</span>')
+    .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:8px 0;font-style:italic">$1</span>')
     .replace(/^- (.+)$/gm,'<span style="display:block;padding-left:18px;text-indent:-12px">• $1</span>')
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
   /* Penanda ukuran dirender hanya dengan gaya tetap daftar baku;
      penanda tutup berlebih dibuang, yang belum tertutup ditutup. */
   const gaya={kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
     besar:"font-size:20px;line-height:1.55",
-    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"};
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:8px 0"};
   let keluar="",terakhir=0; const tumpukan=[];
   const pola=/\[\[ukuran:(kecil|normal|besar|judul)\]\]|\[\[\/ukuran\]\]/g;
   let cocok;
@@ -605,6 +606,11 @@ function renderCerita(teks){
   }
   keluar+=hasil.slice(terakhir);
   while(tumpukan.length){ tumpukan.pop(); keluar+="</span>"; }
+  const jeda='<span data-jeda-paragraf style="display:block;height:8px"></span>';
+  keluar=keluar.replace(/\n\n/g,jeda)
+    .replace(new RegExp(jeda.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=<img|<figure|<span style=\"display:block)","g"),"")
+    .replace(/(<\/figure>|<img[^>]*>)\s*<span data-jeda-paragraf[^>]*><\/span>/g,"$1")
+    .replace(/(<span style="display:block[^"]*">(?:(?!<span\b)[\s\S])*?<\/span>)<span data-jeda-paragraf[^>]*><\/span>/g,"$1");
   return keluar;
 }
 

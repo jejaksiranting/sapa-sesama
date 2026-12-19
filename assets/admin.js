@@ -44,10 +44,11 @@ function urlAman(v){
 function gayaUkuranCerita(ukuran){
   return {kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
     besar:"font-size:20px;line-height:1.55",
-    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:#0a5a84;margin:14px 0 6px"}[ukuran]||"";
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:#0a5a84;margin:8px 0"}[ukuran]||"";
 }
 function bersihkanHtmlCerita(html){
   const doc=new DOMParser().parseFromString(String(html||"")
+    .replace(/(<br\s*\/?>\s*){2,}/gi,'<span data-jeda-paragraf style="display:block;height:8px"></span>')
     .replace(/\[\[ukuran:(kecil|normal|besar|judul)\]\]/g,(m,u)=>'<span data-ukuran="'+u+'">')
     .replace(/\[\[\/ukuran\]\]/g,"</span>"),"text/html");
   doc.querySelectorAll("script,iframe,object,embed,form,link,meta,style,base").forEach(el=>el.remove());
@@ -68,6 +69,7 @@ function bersihkanHtmlCerita(html){
       else if(nama==="data-ukuran"&&!ukuran) el.removeAttribute(a.name);
     });
     if(ukuran){ el.setAttribute("data-ukuran",ukuran); el.setAttribute("style",gayaUkuranCerita(ukuran)); }
+    if(el.tagName==="SPAN"&&el.hasAttribute("data-jeda-paragraf")) el.setAttribute("style","display:block;height:8px");
   });
   return doc.body.innerHTML;
 }
@@ -978,6 +980,7 @@ function ceritaKeTeks(){
     const ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
     if(ukuran) el.replaceWith(document.createTextNode("[[ukuran:"+ukuran+"]]"),...el.childNodes,document.createTextNode("[[/ukuran]]"));
   });
+  klon.querySelectorAll("[data-jeda-paragraf]").forEach(el=>el.replaceWith(document.createTextNode(N+N)));
   klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));
   klon.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode("["+a.textContent+"]("+a.href+")")));
   klon.querySelectorAll("b,strong").forEach(b=>b.replaceWith(document.createTextNode("**"+b.textContent+"**")));
@@ -1007,6 +1010,7 @@ function teksKeCerita(teks){
     .replace(/^- (.+)$/gm,'<li>$1</li>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>')
     .replace(/\[\[ukuran:(kecil|normal|besar|judul)\]\]/g,(m,u)=>'<span data-ukuran="'+u+'" style="'+gayaUkuranCerita(u)+'">')
     .replace(/\[\[\/ukuran\]\]/g,'</span>')
+     .replace(/\n\n/g,'<span data-jeda-paragraf style="display:block;height:8px"></span>')
      .replace(/\n/g,'<br>');
 }
 

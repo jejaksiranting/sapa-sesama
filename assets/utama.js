@@ -120,13 +120,14 @@ function hitungKeuangan(terkumpul,iklan,bank,dicairkan,menunggu,kunciYayasan,kun
 function gayaUkuranCerita(ukuran){
   return {kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
     besar:"font-size:20px;line-height:1.55",
-    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"}[ukuran]||"";
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:8px 0"}[ukuran]||"";
 }
 function bersihkanHTMLCerita(html){
   const wadah=document.createElement("div");
   /* Penanda ukuran dari cerita tersimpan format teks/admin dibuka kembali
      sebagai span editor; hanya empat ukuran baku yang dikenal. */
   wadah.innerHTML=String(html||"")
+    .replace(/(<br\s*\/?>\s*){2,}/gi,'<span data-jeda-paragraf style="display:block;height:8px"></span>')
     .replace(/\[\[ukuran:(kecil|normal|besar|judul)\]\]/g,(m,u)=>'<span data-ukuran="'+u+'">')
     .replace(/\[\[\/ukuran\]\]/g,"</span>");
   const boleh=new Set(["P","BR","B","STRONG","I","EM","H3","UL","OL","LI","BLOCKQUOTE","A","IMG","DIV","SPAN"]);
@@ -135,7 +136,7 @@ function bersihkanHTMLCerita(html){
     /* Ukuran huruf hanya dari daftar baku: data-ukuran dikenal, atau
        tempelan font-size persis 14/16/20/24px (ukuran lama 13/15/18/22px tetap dikenali). Gaya bebas dibuang dan
        gaya tampil ditulis ulang dari daftar baku, bukan dari masukan. */
-    let ukuran="";
+    let ukuran=""; const jedaParagraf=el.tagName==="SPAN"&&el.hasAttribute("data-jeda-paragraf");
     if(el.tagName==="SPAN"){
       const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
       const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
@@ -149,6 +150,7 @@ function bersihkanHTMLCerita(html){
       el.removeAttribute(a.name);
     });
     if(ukuran){ el.setAttribute("data-ukuran",ukuran); el.setAttribute("style",gayaUkuranCerita(ukuran)); }
+    if(jedaParagraf){ el.setAttribute("data-jeda-paragraf",""); el.setAttribute("style","display:block;height:8px"); }
     if(el.tagName==="A"){ el.setAttribute("rel","noopener noreferrer"); el.setAttribute("target","_blank"); }
     if(el.tagName==="IMG"&&!urlAman(el.getAttribute("src"))) el.remove();
   });
