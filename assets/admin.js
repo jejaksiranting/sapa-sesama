@@ -827,9 +827,12 @@ function pilihPcCampaign(){
        || daftarCampaign.find(x=>((x.nama_penerima||"")+" "+x.judul+" #"+(x.slug||x.id)).toLowerCase().includes(kata));
   if(c){ document.getElementById("pcCampaign").value=c.id; sesuaikanPosPencairan(c); }
 }
+function programCampaignAdmin(c,daftar){
+  return String(c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama"||((daftar||[]).some(r=>r[0]==="Kebutuhan Utama Program")&&!(daftar||[]).some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
+}
 function posUntukCampaign(c){
   const daftar=Array.isArray(c.rincian)?c.rincian:[];
-  const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const kesehatan=!programCampaignAdmin(c,daftar)&&(String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
   const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
   const baku=kesehatan
     ? ["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]
@@ -839,7 +842,7 @@ function posUntukCampaign(c){
 function sesuaikanPosPencairan(c){
   const wadah=document.getElementById("pcDaftarPos"); if(!wadah||!c) return;
   const pos=posUntukCampaign(c);
-  const nominal={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  const nominal={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
   wadah.innerHTML=pos.map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
@@ -1134,13 +1137,42 @@ function sesuaikanPosPersenAdmin(){
 }
 let rincianAdmin=[];
 let asalReview=false;
+/* Standar rincian satu untuk semua campaign: tidak ada pos khusus
+   per campaign. Sub pos khusus lama dipindah ke poin 1 Kebutuhan
+   Utama Program (bila masih kosong) atau poin 2 Kebutuhan Lainnya;
+   kesehatan perorangan mengikuti pos kesehatan baku. Total tetap. */
+function standarkanRincianAdmin(terisi,program){
+  const daftar=(terisi||[]).filter(x=>Array.isArray(x)).map(x=>x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?[POS_YAYASAN,x[1],x[2]]:x);
+  const kesehatan=!program&&daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const nilai=r=>Array.isArray(r[2])&&r[2].length?r[2].reduce((s,x)=>s+normalSubAdmin(x)[1],0):(Number(r[1])||0);
+  const utama=daftar.find(r=>r[0]==="Kebutuhan Utama Program");
+  const utamaTerisi=utama?nilai(utama)>0:false;
+  const targetKhusus=nama=>{
+    const low=String(nama||"").toLowerCase();
+    if(program) return utamaTerisi?"Kebutuhan Lainnya":"Kebutuhan Utama Program";
+    if(low.includes("rumah sakit")||low.includes("operasi")||low.includes("tindakan medis")||low.includes("kemoterapi")) return "Biaya Rumah Sakit";
+    if(low.includes("transport")||low.includes("akomodasi")||low.includes("penginapan")) return "Operasional Pengobatan";
+    if(low.includes("penunjang")||low.includes("obat")||low.includes("alat bantu")||low.includes("susu khusus")) return "Kebutuhan Penunjang Pengobatan";
+    return "Kebutuhan Lainnya";
+  };
+  const peta={};
+  daftar.forEach(r=>{
+    const nama=String(r[0]||""), subs=Array.isArray(r[2])?r[2].map(normalSubAdmin):[], nominal=nilai(r);
+    let target=nama;
+    if(program&&["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(nama)) target=targetKhusus(nama);
+    else if(kesehatan&&nama==="Kebutuhan Utama Program") target="Kebutuhan Lainnya";
+    else if(!POS_BAKU.includes(nama)) target=targetKhusus(nama);
+    if(!peta[target]) peta[target]=[target,0,[]];
+    peta[target][1]+=nominal;
+    (subs.length?subs:(nominal>0&&target!==nama?[[nama,nominal,nominal,1]]:[])).forEach(x=>peta[target][2].push(x));
+  });
+  return POS_BAKU.filter(nama=>peta[nama]).map(nama=>peta[nama]);
+}
 function rincianBaku(terisi){
   const program=document.getElementById("cJenisCampaign")&&document.getElementById("cJenisCampaign").value==="program";
   const pos=program?POS_BAKU.filter(n=>!["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(n)):POS_BAKU;
-  const peta={}; (terisi||[]).forEach(x=>{ const nama=x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?POS_YAYASAN:x[0]; peta[nama]=[nama,x[1],Array.isArray(x[2])?x[2].map(normalSubAdmin):[]]; });
-  const hasil=pos.map(nama=>peta[nama]||[nama,0,[]]);
-  (terisi||[]).forEach(x=>{ const nama=x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?POS_YAYASAN:x[0]; if(!POS_BAKU.includes(nama)) hasil.push(peta[nama]); });
-  return hasil;
+  const peta={}; standarkanRincianAdmin(terisi,program).forEach(x=>{ peta[x[0]]=x; });
+  return pos.map(nama=>peta[nama]||[nama,0,[]]);
 }
 const INFO_POS={
 "Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis. Jika penerima punya BPJS, pos ini dikosongkan saja.",
@@ -1185,7 +1217,7 @@ function gambarEditorRincian(){
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
         <b>${i+1}. ${esc(pos[0])} <button type="button" title="Cara pengisian" aria-label="Cara pengisian ${esc(pos[0])}" onclick="infoPos(${argJs(pos[0])})" style="width:20px;height:20px;border-radius:50%;border:none;background:#0a5a84;color:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer;vertical-align:middle">!</button></b>
         <span style="white-space:nowrap"><b>${rupiah(nilaiPosAdmin(pos))}</b>
-        ${POS_BAKU.includes(pos[0])?"":`<button type="button" class="btn btn-kecil" onclick="this.nextElementSibling.style.display='inline-flex';this.style.display='none'">Ubah</button><span style="display:none;gap:6px"><button type="button" class="btn btn-merah btn-kecil" onclick="hapusPosRincian(${i})">Hapus</button><button type="button" class="btn btn-kecil" onclick="gambarEditorRincian()">Batal</button></span>`}</span>
+</span>
       </div>
       ${(pos[0]===POS_YAYASAN||pos[0]===POS_PLATFORM)
         ? `<div style="color:#5a7182;font-size:13px;margin-top:8px">Terhitung otomatis ${pos[0]===POS_YAYASAN?"maks 10%":"5%"} dari harapan capaian, mengikuti total rincian secara realtime.</div>`
@@ -1223,11 +1255,13 @@ function hapusSubRincianAdmin(i,j){
   rincianAdmin[i][2].splice(j,1); gambarEditorRincian();
 }
 function tambahPosRincian(){
-  const nama=document.getElementById("posBaru").value;
+  const el=document.getElementById("posBaru"); if(!el) return;
+  const nama=el.value;
+  if(!POS_BAKU.includes(nama)){ alert("Pos rincian harus mengikuti standar: masukkan ke Kebutuhan Utama Program atau Kebutuhan Lainnya."); return; }
   if(rincianAdmin.some(p=>p[0]===nama)){ alert("Pos itu sudah ada."); return; }
   rincianAdmin.push([nama,0,[]]); gambarEditorRincian();
 }
-function hapusPosRincian(i){ rincianAdmin.splice(i,1); gambarEditorRincian(); }
+function hapusPosRincian(i){ /* Pos baku tidak dihapus; kosongkan sub rinciannya bila tidak dipakai. */ gambarEditorRincian(); }
 function rincianDariEditor(){
   sesuaikanPosPersenAdmin();
   return rincianAdmin.map(pos=>{
@@ -1916,7 +1950,7 @@ function gambarPengajuan(){
       const pelengkap=(Array.isArray(b.pelengkap_data)?b.pelengkap_data:[]).map((x,i)=>`<a ${atributBerkas(x&&x.url)} download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x&&x.keterangan?" ("+esc(x.keterangan)+")":""}</a>`);
       const semua=[...tautan,...pelengkap];
       return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
-    <b>Rincian:</b><br>${(Array.isArray(p.rincian)?p.rincian:[]).map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
+    <b>Rincian:</b><br>${standarkanRincianAdmin(p.rincian,String(p.jenis_campaign||"")==="program").map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
     <b>Cerita &amp; Latar Belakang Program:</b>
     <p style="white-space:pre-line;margin:6px 0">${esc(p.cerita||"")}</p>
     </div></details>
@@ -2091,7 +2125,7 @@ function unduhSlipPencairan(id){
   let sisaAwal=bersih-yayasan-platform;
   tahap.slice(0,nomor-1).forEach(x=>{ sisaAwal-=(x.nominal||0)+(x.admin_bank_transfer||0); });
   const sisaAkhir=sisaAwal-(p.nominal||0)-(p.admin_bank_transfer||0);
-  const rencana={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ rencana[r[0]]=Number(r[1])||0; });
+  const rencana={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ rencana[r[0]]=Number(r[1])||0; });
   const cair={}, subCair={};
   (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[p.pos,p.nominal]]).forEach(r=>{
     cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0);
@@ -2352,7 +2386,7 @@ function gambarPencairan(){
 }
 function gambarPosEditCair(p,c){
   if(!c) return "";
-  const nominal={}; (Array.isArray(c.rincian)?c.rincian:[]).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  const nominal={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
   const terisi={}; (Array.isArray(p.rincian_pos)?p.rincian_pos:[]).forEach(r=>{ terisi[r[0]]=r[2]||[]; });
   if(!Object.keys(terisi).length&&p.pos&&nominal[p.pos]) terisi[p.pos]=[["",p.nominal||0]];
   return posUntukCampaign(c).map(nama=>{

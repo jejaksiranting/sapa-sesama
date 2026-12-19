@@ -641,11 +641,48 @@ function sesuaikanStat(){
 }
 window.addEventListener("resize", sesuaikanStat);
 const RINCIAN_BAWAAN={"Wahyu": [["Kaki palsu & penyesuaian", 21250000], ["Pengobatan & kontrol lanjutan", 10200000], ["Transportasi & akomodasi berobat", 5100000], ["Pendampingan relawan", 3400000], ["Kebutuhan penunjang pemulihan", 2550000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Noval": [["Operasi lanjutan & tindakan medis di Bandung", 25500000], ["Obat-obatan & kebutuhan perawatan", 34000000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Transportasi, akomodasi & kebutuhan penunjang pemulihan", 11475000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 10350000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 5175000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Givar": [["Operasi mata", 17000000], ["Bola mata palsu baru", 12750000], ["Transportasi & akomodasi ke Bandung", 6800000], ["Pendampingan selama pengobatan", 5950000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Aulia": [["Pengobatan & kemoterapi berkala", 18700000], ["Resep obat di luar BPJS", 8500000], ["Transportasi Tasikmalaya–Bandung", 7650000], ["Kebutuhan selama pengobatan & tempat tinggal sementara", 7650000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Rehan": [["Pengobatan & pemeriksaan lanjutan", 12750000], ["Susu khusus rekomendasi dokter", 5100000], ["Pendampingan selama perawatan", 4250000], ["Kebutuhan penunjang lainnya", 3400000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 3000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 1500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Putri": [["Biaya rumah sakit & tindakan medis", 114750000], ["Pengobatan & perawatan lanjutan", 25500000], ["Kebutuhan penunjang pengobatan", 38250000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 23000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 11500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]]};
-function kelompokkanRincian(daftar){
-  daftar=daftar.map(r=>r[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?["Operasional Yayasan SAPA (maks 10%)",r[1],r[2]]:r);
-  if(daftar.some(r=>Array.isArray(r[2])&&r[2].length)) return daftar.map(r=>[r[0],r[1],Array.isArray(r[2])?r[2].map(normalSubRincian):[]]);
-  const grup={}; const urutan=[];
-  const tambah=(pos,sub,nominal)=>{ if(!grup[pos]){grup[pos]=[pos,0,[]];urutan.push(pos);} grup[pos][1]+=nominal; if(sub) grup[pos][2].push([sub,nominal,nominal,1]); };
+const POS_RINCIAN_BAKU=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
+/* Standar rincian satu untuk semua campaign: tidak ada pos khusus
+   per campaign. Sub rincian pos lama yang namanya khusus program
+   dipindah ke poin 1 Kebutuhan Utama Program (bila poin 1 masih
+   kosong) atau poin 2 Kebutuhan Lainnya (bila poin 1 sudah terisi);
+   campaign kesehatan perorangan mengikuti pos kesehatan baku.
+   Nominal dan total tidak berubah. */
+function targetPosKhusus(nama,daftar,program){
+  const low=String(nama||"").toLowerCase();
+  if(program){
+    const utama=daftar.find(r=>r[0]==="Kebutuhan Utama Program");
+    const nilaiUtama=utama?(Array.isArray(utama[2])&&utama[2].length?utama[2].reduce((a,x)=>a+(Number(x[1])||0),0):(Number(utama[1])||0)):0;
+    return nilaiUtama>0?"Kebutuhan Lainnya":"Kebutuhan Utama Program";
+  }
+  if(low.includes("rumah sakit")||low.includes("operasi")||low.includes("tindakan medis")||low.includes("kemoterapi")) return "Biaya Rumah Sakit";
+  if(low.includes("transport")||low.includes("akomodasi")||low.includes("penginapan")||low.includes("makan pendamping")) return "Operasional Pengobatan";
+  if(low.includes("penunjang")||low.includes("obat")||low.includes("alat bantu")||low.includes("susu khusus")) return "Kebutuhan Penunjang Pengobatan";
+  return "Kebutuhan Lainnya";
+}
+function kelompokkanRincian(daftar,program){
+  daftar=(daftar||[]).filter(r=>Array.isArray(r)).map(r=>r[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?["Operasional Yayasan SAPA (maks 10%)",r[1],r[2]]:r);
+  const adaSub=daftar.some(r=>Array.isArray(r[2])&&r[2].length);
+  const kesehatan=!program&&daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const grup={};
+  const tambah=(pos,subs,nominal)=>{
+    if(!grup[pos]) grup[pos]=[pos,0,[]];
+    grup[pos][1]+=nominal;
+    (subs||[]).forEach(x=>grup[pos][2].push(normalSubRincian(x)));
+  };
+  if(adaSub||daftar.some(r=>POS_RINCIAN_BAKU.includes(r[0]))){
+    daftar.forEach(r=>{
+      const nama=String(r[0]||""), subs=Array.isArray(r[2])?r[2]:[];
+      const nominal=subs.length?subs.reduce((a,x)=>a+normalSubRincian(x)[1],0):(Number(r[1])||0);
+      let target=nama;
+      if(program&&["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(nama)) target=targetPosKhusus(nama,daftar,true);
+      else if(kesehatan&&nama==="Kebutuhan Utama Program") target="Kebutuhan Lainnya";
+      else if(!POS_RINCIAN_BAKU.includes(nama)) target=targetPosKhusus(nama,daftar,program);
+      const subPindah=subs.length?subs:(nominal>0&&target!==nama?[[nama,nominal,nominal,1]]:[]);
+      tambah(target,subPindah,nominal);
+    });
+    return POS_RINCIAN_BAKU.filter(nama=>grup[nama]).map(nama=>grup[nama]);
+  }
   daftar.forEach(r=>{
     const n=String(r[0]), low=n.toLowerCase(), v=Number(r[1])||0;
     if(low.includes("operasional yayasan")) tambah("Operasional Yayasan SAPA (maks 10%)",null,v);
@@ -653,15 +690,16 @@ function kelompokkanRincian(daftar){
     else if(low.includes("iklan")) tambah("Estimasi Biaya Optimasi/Iklan",null,v);
     else if(low.includes("admin bank")) { /* realisasi, bukan rencana */ }
     else if(low.includes("subsidi silang")) tambah("Subsidi Silang Program",null,v);
-    else if(low.includes("pendampingan")||low.includes("relawan")) tambah("Operasional Lembaga/Relawan Pendamping",n,v);
-    else if(low.includes("kebutuhan utama")) tambah("Kebutuhan Utama Program",null,v);
-    else if(low.includes("operasional program")) tambah("Operasional Lembaga/Relawan Pendamping",n,v);
-    else if(low.includes("rumah sakit")||low.includes("operasi")||low.includes("tindakan medis")||low.includes("kemoterapi")||low.includes("pengobatan &")) tambah("Biaya Rumah Sakit",n,v);
-    else if(low.includes("transportasi")||low.includes("akomodasi")||low.includes("tempat tinggal")) tambah("Operasional Pengobatan",n,v);
-    else tambah("Kebutuhan Penunjang Pengobatan",n,v);
+    else if(low.includes("kebutuhan lainnya")) tambah("Kebutuhan Lainnya",null,v);
+    else if(low.includes("kebutuhan utama")) tambah(program?"Kebutuhan Utama Program":"Kebutuhan Lainnya",null,v);
+    else if(low.includes("pendampingan")||low.includes("relawan")||low.includes("operasional program")) tambah("Operasional Lembaga/Relawan Pendamping",[[n,v,v,1]],v);
+    else if(program) tambah("Kebutuhan Utama Program",[[n,v,v,1]],v);
+    else tambah(targetPosKhusus(n,daftar,false),[[n,v,v,1]],v);
   });
-  const prioritas=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
-  return urutan.sort((a,b)=>prioritas.indexOf(a)-prioritas.indexOf(b)).map(k=>grup[k]);
+  return POS_RINCIAN_BAKU.filter(nama=>grup[nama]).map(nama=>grup[nama]);
+}
+function programCampaign(c,daftar){
+  return String(c.jenisCampaign||c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama"||((daftar||[]).some(r=>r[0]==="Kebutuhan Utama Program")&&!(daftar||[]).some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
 }
 function normalSubRincian(sub){
   const jumlahLama=Number(sub&&sub[1])||0;
@@ -683,19 +721,18 @@ function perbaruiJumlahBaris(baris,hargaKelas,banyakKelas,jumlahKelas){
 }
 function rincianCampaign(c){
   let daftar=[];
-  if(c.rincian && c.rincian.length) daftar=kelompokkanRincian(c.rincian);
-  else for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)){ daftar=kelompokkanRincian(RINCIAN_BAWAAN[k]); break; }
+  const program=programCampaign(c,c.rincian);
+  if(c.rincian && c.rincian.length) daftar=kelompokkanRincian(c.rincian,program);
+  else for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)){ daftar=kelompokkanRincian(RINCIAN_BAWAAN[k],false); break; }
   if(!daftar.length) return [];
-  const kesehatan=indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const kesehatan=!program&&(indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
   const pribadi=String(c.jenisPengaju||"").toLowerCase()==="pribadi";
   const baku=kesehatan
     ? ["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"]
     : ["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
   const peta={}; daftar.forEach(r=>{ peta[r[0]]=r; });
-  const hasil=baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
-                  .map(nama=>peta[nama]||[nama,0,[]]);
-  daftar.forEach(r=>{ if(!baku.includes(r[0])) hasil.push(r); });
-  return hasil;
+  return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
+             .map(nama=>peta[nama]||[nama,0,[]]);
 }
 
 function keteranganHasil(el,jenis,teks){
@@ -1602,10 +1639,16 @@ function gambarCampaignSaya(){
           }
           const kunci=(c.tingkat_verifikasi==="optimasi"||(c.iklan_terpakai||0)>0)&&!["data","keduanya"].includes(aksesPer[c.id])?"disabled":"";
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada rincian penggunaan dana.</span>";
-          daftar.forEach(r=>{ if(r[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)") r[0]="Operasional Yayasan SAPA (maks 10%)"; });
-          ["Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)"].forEach(nama=>{
-            if(!daftar.some(r=>r[0]===nama)) daftar.push([nama,0,[]]);
-          });
+          /* Pos khusus lama dipindah ke poin 1/2 standar, urutan baku. */
+          const programSaya=programCampaign(c,daftar);
+          const kesehatanSaya=!programSaya&&(indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
+          const pribadiSaya=String(c.jenis_pengaju||c.jenisPengaju||"").toLowerCase()==="pribadi";
+          const bakuSaya=(kesehatanSaya?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"])
+            .filter(nama=>!(pribadiSaya&&nama==="Operasional Lembaga/Relawan Pendamping"))
+            .concat(["Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"]);
+          const petaSaya={}; kelompokkanRincian(daftar,programSaya).forEach(r=>{ petaSaya[r[0]]=r; });
+          daftar=bakuSaya.map(nama=>petaSaya[nama]||[nama,0,[]]);
+          c.rincian=daftar;
           const nilaiAwal=r=>{ const subs=Array.isArray(r[2])&&r[2].length?r[2]:null; return subs?subs.reduce((a,x)=>a+(Number(x[1])||0),0):(Number(r[1])||0); };
           let dasarAwal=0, iklanAwal=0;
           daftar.forEach(r=>{
@@ -1666,8 +1709,10 @@ function gambarCampaignSaya(){
         <span style="font-size:13px;color:#5a7182">Sisa dana bersih yang bisa dicairkan: <b>${rp(saldo)}</b>${keuanganSaya.menunggu?" (sudah dikurangi pengajuan yang menunggu pemeriksaan)":""}. Pengajuan diperiksa dan disetujui admin; dana tidak dapat ditarik bebas.</span>
         <label style="font-size:13px;font-weight:600">Nominal per pos yang diajukan (mengikuti jenis galang dana)</label>
         <div id="cairDaftarPos${i}" style="display:grid;gap:8px">
-          ${(()=>{ const daftar=Array.isArray(c.rincian)?c.rincian:[];
-            const kesehatan=String(c.kategori||"").toLowerCase().includes("kesehatan")||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+          ${(()=>{ const daftarMentah=Array.isArray(c.rincian)?c.rincian:[];
+            const program=programCampaign(c,daftarMentah);
+            const daftar=kelompokkanRincian(daftarMentah,program);
+            const kesehatan=!program&&(indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
             const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
             const baku=kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
             const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
@@ -2820,7 +2865,7 @@ async function ubahProgramSaya(i){
     pelengkap.innerHTML=lama.length?`<div style="font-size:13px;color:#5a7182">${lama.length} file pelengkap lama tersimpan (hanya terlihat admin) dan tetap dipertahankan. Tambah file baru di bawah ini bila perlu.</div>`:"";
   }
   try{ gambarRincianPengajuan();
-    (c.rincian||[]).forEach(pos=>{
+    kelompokkanRincian(c.rincian||[],programCampaign(c,c.rincian)).forEach(pos=>{
       document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
         const judul=wadah.querySelector("b");
         if(!judul||judul.textContent.replace(/^\d+\.\s*/,"")!==pos[0]) return;
