@@ -484,7 +484,7 @@ async function muatTahapPencairan(campaignId){
   const yayasan=(terkunci&&c.kunciYayasan!=null)?c.kunciYayasan:Math.round(bersih*0.10);
   const platform=(terkunci&&c.kunciPlatform!=null)?c.kunciPlatform:Math.round(bersih*0.05);
   let sisa=bersih-yayasan-platform;
-  const rencana=rincianCampaign(c).filter(r=>!["Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"].includes(r[0]));
+  const rencana=rincianCampaign(c).filter(r=>!["Operasional Yayasan SAPA (maks 10%)","Operasional Yayasan SAPA Tasikmalaya (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"].includes(r[0]));
   const tebakPos=p=>{ if(p.pos) return p.pos; const k=(p.keperluan||"").toLowerCase();
     if(k.includes("transportasi")||k.includes("akomodasi")) return "Operasional Pengobatan";
     if(k.includes("kaki palsu")||k.includes("penunjang")) return "Kebutuhan Penunjang Pengobatan";
