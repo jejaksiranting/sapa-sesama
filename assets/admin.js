@@ -1450,7 +1450,7 @@ async function muatKanalAdmin(){
     <span style="font-size:13px;color:#5a7182">Dari ${esc(k.dari_email||"-")} · ${k.dibuat?new Date(k.dibuat).toLocaleString("id-ID"):""}</span>
     <p style="font-size:13.5px;margin:8px 0;white-space:pre-line">${esc(k.isi)}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-    ${k.status==="menunggu"&&pimpinan?`<button class="btn btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'ditolak')">Tolak</button>`:""}
+    ${k.status==="menunggu"&&/donasi manual/i.test(k.jenis||"")?`<button class="btn btn-kecil" onclick="pindahTab('donasi');muatDonasi()">Buka Donasi Masuk untuk Approve/Tolak</button>`:k.status==="menunggu"&&pimpinan?`<button class="btn btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'disetujui')">Setujui</button><button class="btn btn-abu btn-kecil" onclick="putuskanKanalAdmin(${Number(k.id)||0},'ditolak')">Tolak</button>`:""}
     ${!k.dibaca?`<button class="btn btn-abu btn-kecil" onclick="tandaiKanalAdmin(${Number(k.id)||0},{dibaca:true})">Tandai Sudah Dibaca</button>`:""}
     </div>
   </div>`).join(""):"Belum ada notifikasi.";

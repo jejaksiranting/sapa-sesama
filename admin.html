@@ -67,7 +67,7 @@
       <button data-tab="laporan" onclick="pindahTab('laporan')">Formulir Kabar Terbaru</button>
             <button data-tab="pengajuan" onclick="pindahTab('pengajuan')">Review Pengajuan</button>
       
-      <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk</button>
+      <button data-tab="donasi" onclick="pindahTab('donasi')">Donasi Masuk <span id="lencanaDonasiMenunggu" style="display:none;background:#c0392b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800"></span></button>
       <button data-tab="pencairan" onclick="pindahTab('pencairan')">Pencairan</button>
     </nav>
     <nav id="navSapa" class="sembunyi">
@@ -306,7 +306,7 @@
 
     <div id="tab-donasi" class="sembunyi">
       <div class="kartu"><h3 style="margin-bottom:6px">Donasi Masuk</h3>
-      <p style="color:#5a7182;font-size:13.5px;margin:0 0 12px">Semua donasi tampil di daftar yang sama: <b>Otomatis</b> dari Midtrans dan <b>Manual</b> dari transfer langsung/tunai yang dicatat admin sesudah dana benar-benar diterima. Saring per campaign untuk memeriksa ringkasannya.</p>
+      <p style="color:#5a7182;font-size:13.5px;margin:0 0 12px">Semua donasi tampil di daftar yang sama: <b>Otomatis</b> dari Midtrans dan <b>Manual</b> dari transfer langsung. Konfirmasi donasi manual dari donatur menunggu persetujuan di bawah ini; terkumpul campaign hanya naik sesudah disetujui. Saring per campaign untuk memeriksa ringkasannya.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <button class="btn" onclick="bukaFormDonasiManual()">+ Catat Donasi Manual</button>
         <input id="cariDonasi" placeholder="Cari nama donatur, judul, atau link campaign…" oninput="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px">
@@ -346,6 +346,7 @@
         <button class="btn" style="margin-top:12px" id="btnCatatDonasiManual" onclick="catatDonasiManual()">Simpan Donasi Manual</button>
         <button type="button" class="btn btn-abu" style="margin-top:12px" onclick="tutupFormDonasiManual()">Batal</button>
       </div>
+      <div id="panelDonasiMenunggu"></div>
       <div id="ringkasDonasi" style="margin-bottom:8px;color:#3c4f5e;font-size:13.5px"></div>
       <div id="listDonasi" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
     </div>
@@ -636,8 +637,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=536"></script>
-<script src="assets/admin-dana.js?v=539"></script>
+<script src="assets/admin.js?v=540"></script>
+<script src="assets/admin-dana.js?v=540"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
 </html>

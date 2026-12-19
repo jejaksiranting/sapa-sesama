@@ -54,7 +54,49 @@ function potonganMidtrans(d){
   if (m.includes("cstore")||m.includes("indomaret")||m.includes("alfamart")) return 5000;
   return 0;
 }
+function gambarDonasiMenunggu(){
+  const menunggu=DONASI_SEMUA.filter(d=>d.status==="menunggu_persetujuan"&&sumberDonasi(d)==="manual");
+  const lencana=document.getElementById("lencanaDonasiMenunggu");
+  if(lencana){ lencana.textContent=menunggu.length; lencana.style.display=menunggu.length?"":"none"; }
+  const panel=document.getElementById("panelDonasiMenunggu");
+  if(!panel) return;
+  panel.innerHTML=menunggu.length?`<div style="border:1.5px solid #f0c36d;background:#fff8ec;border-radius:12px;padding:14px;margin-bottom:12px">
+    <b style="color:#8a5a00">🔔 ${menunggu.length} donasi manual menunggu persetujuan</b>
+    <p style="font-size:13px;color:#5a4a20;margin:6px 0 10px">Periksa bukti transfer dan mutasi rekening dulu. Terkumpul campaign hanya naik sesudah disetujui; penolakan wajib disertai alasan.</p>
+    ${menunggu.map(d=>`<div style="background:#fff;border:1px solid #f0d9b5;border-radius:10px;padding:10px;margin-bottom:8px">
+      <b>${esc(d.nama_tampil)}</b> · ${rupiah(d.jumlah)} · ${esc(d.metode||"Transfer Bank")}<br>
+      <span style="font-size:13px;color:#3c4f5e">${esc(d.campaigns?.judul||"—")}${d.campaigns?.slug?` · <a href="https://sapasesama.github.io/${esc(d.campaigns.slug)}" target="_blank" rel="noopener">sapasesama.github.io/${esc(d.campaigns.slug)}</a>`:""}</span><br>
+      <span style="font-size:12.5px;color:#5a7182">Transfer ${new Date(d.dibuat_pada).toLocaleDateString("id-ID")}${d.email?" · "+esc(d.email):""}${d.whatsapp_donatur?" · WA "+esc(d.whatsapp_donatur):""}${d.pesan?" · “"+esc(d.pesan)+"”":""}</span><br>
+      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      ${d.bukti_manual?`<a class="btn btn-abu btn-kecil" ${atributBerkas(d.bukti_manual)} target="_blank" rel="noopener">Lihat Bukti</a>`:""}
+      <button class="btn btn-kecil" onclick="putuskanDonasiManual(${Number(d.id)||0},true)">Setujui (Approve)</button>
+      <button class="btn btn-merah btn-kecil" onclick="putuskanDonasiManual(${Number(d.id)||0},false)">Tolak</button></span>
+    </div>`).join("")}</div>`:"";
+  selesaikanBerkasPribadi(panel);
+}
+async function putuskanDonasiManual(id,setujui){
+  if(!wajibJobdesk(["keuangan"],"memutuskan donasi manual")) return;
+  const d=DONASI_SEMUA.find(x=>x.id===id);
+  if(!d||d.status!=="menunggu_persetujuan"){ alert("Donasi ini sudah diputuskan. Daftar dimuat ulang."); await muatDonasi(); return; }
+  let alasan=null;
+  if(setujui){
+    if(!confirm("Setujui donasi manual "+rupiah(d.jumlah)+" dari "+d.nama_tampil+" untuk "+(d.campaigns?.judul||"campaign ini")+"?\n\nPastikan dana sudah masuk rekening. Sesudah disetujui donasi tampil publik dan terkumpul campaign bertambah.")) return;
+  }else{
+    alasan=prompt("Alasan penolakan donasi manual "+rupiah(d.jumlah)+" dari "+d.nama_tampil+" (wajib diisi):","");
+    if(alasan===null) return;
+    if(!alasan.trim()){ alert("Penolakan wajib disertai alasan. Donasi belum ditolak."); return; }
+    alasan=alasan.trim();
+  }
+  if(!mulaiAksi("putuskanDonasi-"+id)){ alert("Donasi ini sedang diputuskan. Tunggu sampai selesai."); return; }
+  try{
+    const {error}=await sb.rpc("donasi_manual_putuskan",{p_id:id,p_setujui:setujui,p_alasan:alasan});
+    if(error){ alert(rpcAdminBelumTerpasang(error,"donasi_manual_putuskan")?"Persetujuan donasi manual belum aktif di server. Keputusan belum tersimpan.":"Keputusan gagal disimpan. Muat ulang lalu coba lagi."); return; }
+    alert(setujui?"Donasi manual disetujui, tampil publik, dan terkumpul campaign sudah bertambah.":"Donasi manual ditolak dengan alasan: "+alasan);
+    await muatDonasi(); await muatCampaign();
+  } finally{ selesaiAksi("putuskanDonasi-"+id); }
+}
 function gambarDonasi(){
+  gambarDonasiMenunggu();
   const data = donasiTersaring();
   const sukses = data.filter(d=>d.status==="sukses");
   const total = sukses.reduce((a,d)=>a+Number(d.jumlah||0),0);
@@ -68,13 +110,13 @@ function gambarDonasi(){
     sukses.length + " donasi sukses (Manual " + manual.length + " · " + rupiah(manual.reduce((a,d)=>a+Number(d.jumlah||0),0)) +
     " · Otomatis " + otomatis.length + " · " + rupiah(otomatis.reduce((a,d)=>a+Number(d.jumlah||0),0)) + ")" +
     " · kotor " + rupiah(total) + " · potongan " + rupiah(potongan) + " · bersih " + rupiah(total-potongan) +
-    (data.length>sukses.length ? " · " + (data.length-sukses.length) + " belum sukses" : "");
+    (data.filter(d=>d.status==="menunggu_persetujuan").length ? " · " + data.filter(d=>d.status==="menunggu_persetujuan").length + " menunggu persetujuan" : "") + (data.length>sukses.length ? " · " + (data.length-sukses.length) + " belum sukses" : "");
   const lencana = d => sumberDonasi(d)==="manual"
     ? '<span style="background:#e67e22;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">Manual</span>'
     : '<span style="background:#1a7f8e;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">Otomatis</span>';
   document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Program / Campaign</th><th>Sumber</th><th>Jumlah</th><th>Potongan</th><th>Bersih</th><th>Status</th><th>Metode</th><th>Bukti</th><th></th></tr>${
     data.map(d=>{ const p=potonganMidtrans(d); const slug=d.campaigns?.slug||"";
-      return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${slug?`<br><a href="https://sapasesama.github.io/${esc(slug)}" target="_blank" rel="noopener" style="font-size:12px">sapasesama.github.io/${esc(slug)}</a>`:""}</td><td>${lencana(d)}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc(d.status)}</td><td>${esc(d.metode||"—")}</td><td>${d.bukti_manual?`<a ${atributBerkas(d.bukti_manual)} target="_blank" rel="noopener">Lihat bukti</a>`:"—"}</td><td>${sumberDonasi(d)==="manual"&&(window.tingkatAdmin??4)<=2?`<button class="btn btn-kecil" onclick="editDonasiManual(${Number(d.id)||0})">Ubah</button>`:""}${d.status==="pending"&&sumberDonasi(d)==="otomatis"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${Number(d.id)||0})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${Number(d.id)||0})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat untuk saringan ini.";
+      return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${slug?`<br><a href="https://sapasesama.github.io/${esc(slug)}" target="_blank" rel="noopener" style="font-size:12px">sapasesama.github.io/${esc(slug)}</a>`:""}</td><td>${lencana(d)}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc({menunggu_persetujuan:"menunggu persetujuan",ditolak:"ditolak"}[d.status]||d.status)}${d.status==="ditolak"&&d.alasan_tolak?`<br><span style="font-size:12px;color:#c0392b">${esc(d.alasan_tolak)}</span>`:""}</td><td>${esc(d.metode||"—")}</td><td>${d.bukti_manual?`<a ${atributBerkas(d.bukti_manual)} target="_blank" rel="noopener">Lihat bukti</a>`:"—"}</td><td>${sumberDonasi(d)==="manual"&&d.status==="sukses"&&(window.tingkatAdmin??4)<=2?`<button class="btn btn-kecil" onclick="editDonasiManual(${Number(d.id)||0})">Ubah</button>`:""}${d.status==="pending"&&sumberDonasi(d)==="otomatis"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${Number(d.id)||0})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${Number(d.id)||0})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat untuk saringan ini.";
   selesaikanBerkasPribadi(document.getElementById("listDonasi"));
 }
 function bukaFormDonasiManual(){
@@ -232,7 +274,7 @@ function cetakDonasi(){
     ${data.length && (data[0].campaigns?.alamat_penerima || data[0].campaigns?.wilayah_tampil) ? `<p><b>Alamat:</b> ${esc(data[0].campaigns.alamat_penerima || data[0].campaigns.wilayah_tampil)}</p>` : ""}
     <p>Dicetak ${new Date().toLocaleString("id-ID")} · ${sukses.length} donasi sukses</p>
     <table><tr><th>No</th><th>Waktu</th><th>Nama Tampil</th><th>Program / Campaign</th><th>Sumber</th><th class="angka">Jumlah</th><th class="angka">Potongan</th><th class="angka">Bersih</th><th>Status</th><th>Metode</th></tr>
-    ${data.map((d,i)=>{ const p=potonganMidtrans(d); return `<tr><td>${i+1}</td><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${d.campaigns?.slug?`<br>sapasesama.github.io/${esc(d.campaigns.slug)}`:""}</td><td>${sumberDonasi(d)==="manual"?"Manual":"Otomatis"}</td><td class="angka">${rupiah(d.jumlah)}</td><td class="angka">${p?rupiah(p):"—"}</td><td class="angka">${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc(d.status)}</td><td>${esc(d.metode||"—")}</td></tr>`; }).join("")}
+    ${data.map((d,i)=>{ const p=potonganMidtrans(d); return `<tr><td>${i+1}</td><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${d.campaigns?.slug?`<br>sapasesama.github.io/${esc(d.campaigns.slug)}`:""}</td><td>${sumberDonasi(d)==="manual"?"Manual":"Otomatis"}</td><td class="angka">${rupiah(d.jumlah)}</td><td class="angka">${p?rupiah(p):"—"}</td><td class="angka">${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc({menunggu_persetujuan:"menunggu persetujuan",ditolak:"ditolak"}[d.status]||d.status)}${d.status==="ditolak"&&d.alasan_tolak?`<br><span style="font-size:12px;color:#c0392b">${esc(d.alasan_tolak)}</span>`:""}</td><td>${esc(d.metode||"—")}</td></tr>`; }).join("")}
     <tfoot><tr><td colspan="5">Total donasi sukses</td><td class="angka">${rupiah(total)}</td><td class="angka">${rupiah(potongan)}</td><td class="angka">${rupiah(total-potongan)}</td><td colspan="2"></td></tr></tfoot>
     </table></body></html>`);
   w.document.close();

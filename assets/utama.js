@@ -3557,6 +3557,45 @@ function konfirmasiDonasiManualWA(){
   keteranganHasil(status,"berhasil","Terima kasih, "+nama+". Anda diarahkan ke WhatsApp Admin SAPA untuk konfirmasi donasi manual galang dana \""+campaignAktif.judul+"\". Lampirkan bukti transfernya di chat WhatsApp.");
   window.open("https://wa.me/"+NOMOR_WA_YAYASAN+"?text="+encodeURIComponent(baris),"_blank","noopener");
 }
+async function ajukanDonasiManualPublik(){
+  const status=document.getElementById("dmPublikStatus");
+  const tombol=document.getElementById("btnAjukanDonasiManual");
+  if(!campaignAktif){ keteranganHasil(status,"perbaiki","Pilih galang dana terlebih dahulu, lalu kirim konfirmasi donasi manualnya."); return; }
+  if(campaignAktif.statusCampaign==="selesai"){ keteranganHasil(status,"perbaiki","Galang dana ini sudah berakhir dan tidak menerima donasi lagi."); return; }
+  const nominal=Math.floor(Number(document.getElementById("dNominal").value||0));
+  const nama=namaTampilDonasi();
+  const email=(document.getElementById("dmPublikEmail").value||"").trim();
+  const wa=(document.getElementById("dmPublikWA").value||"").trim();
+  const tanggal=document.getElementById("dmPublikTanggal").value;
+  const berkas=document.getElementById("dmPublikBukti").files[0];
+  const kurang=[];
+  if(!(nominal>=1000)) kurang.push("nominal donasi minimal Rp1.000");
+  if(!tanggal) kurang.push("tanggal transfer");
+  if(tanggal&&tanggal>new Date().toISOString().slice(0,10)) kurang.push("tanggal transfer tidak boleh melebihi hari ini");
+  if(!berkas) kurang.push("bukti transfer");
+  if(kurang.length){ keteranganHasil(status,"perbaiki","Belum lengkap: "+kurang.join(", ")+". Lengkapi dulu, lalu kirim lagi."); return; }
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ keteranganHasil(status,"perbaiki","Email belum benar. Perbaiki atau kosongkan emailnya."); return; }
+  if(berkas.size>5*1024*1024){ keteranganHasil(status,"perbaiki","Bukti transfer lebih dari 5 MB. Kecilkan dulu berkasnya, lalu kirim lagi."); return; }
+  if(!/^(image\/|application\/pdf$)/.test(berkas.type||"")&&!/\.(jpe?g|png|webp|gif|pdf)$/i.test(berkas.name)){ keteranganHasil(status,"perbaiki","Bukti transfer harus foto atau PDF."); return; }
+  tombol.disabled=true; tombol.textContent="Mengirim konfirmasi…";
+  try{
+    const namaBerkas="donasi-manual-publik/bukti-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)+"-"+berkas.name.replace(/[^a-zA-Z0-9.]+/g,"-");
+    const {error:salahUnggah}=await klienPublik().storage.from("berkas-pribadi").upload(namaBerkas,berkas,{upsert:false});
+    if(salahUnggah) throw new Error("unggah");
+    const {error}=await klienPublik().rpc("donasi_manual_ajukan",{
+      p_campaign_id:campaignAktif.id,p_nama_tampil:nama,p_email:email||null,
+      p_whatsapp:wa||null,p_jumlah:nominal,p_tanggal:tanggal,
+      p_metode:"Transfer Bank",p_bukti:"pribadi:"+namaBerkas,
+      p_pesan:((document.getElementById("dPesan")||{}).value||"").trim()||null});
+    if(error) throw new Error(/PGRST202|42883|donasi_manual_ajukan/.test((error.code||"")+" "+(error.message||""))?"belum-aktif":"rpc");
+    keteranganHasil(status,"berhasil","Terima kasih, "+nama+". Konfirmasi donasi manual "+rp(nominal)+" untuk galang dana \""+campaignAktif.judul+"\" sudah diterima dan menunggu pemeriksaan Admin SAPA. Donasi tampil dan menambah terkumpul sesudah disetujui.");
+    document.getElementById("dmPublikBukti").value="";
+  }catch(e){
+    keteranganHasil(status,"gagal",e.message==="belum-aktif"
+      ?"Konfirmasi donasi manual belum aktif di server. Donasi belum terkirim; silakan konfirmasi lewat WhatsApp Admin SAPA beserta bukti transfernya."
+      :"Konfirmasi belum berhasil terkirim. Periksa sambungan internetmu lalu coba lagi, atau konfirmasi lewat WhatsApp Admin SAPA.");
+  }finally{ tombol.disabled=false; tombol.textContent="Kirim Konfirmasi Donasi Manual"; }
+}
 function kirimDonasi(){
   const nominal=Math.floor(Number(document.getElementById("dNominal").value||0));
   const nama=namaTampilDonasi();
