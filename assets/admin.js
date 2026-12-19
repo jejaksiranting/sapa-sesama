@@ -1331,7 +1331,7 @@ function unduhInstrumen(){
     pos[2].map((sub,j)=>`<tr><td style="padding-left:28px">${String.fromCharCode(97+j)}. ${labelSubAdmin(sub)}</td><td class="kanan">${rupiah(normalSubAdmin(sub)[1])}</td></tr>`).join("")).join("")}
   <tr><td><b>Total rincian</b></td><td class="kanan"><b>${rupiah(totalRincian)}</b></td></tr></table>
   <h2>Cerita &amp; Latar Belakang Program</h2>
-  <div style="font-size:13.5px;line-height:1.7">${bersihkanHtmlCerita(document.getElementById("cCerita").innerHTML)}</div>
+  <div style="font-size:13.5px;line-height:1.7;text-align:justify;text-justify:inter-word">${bersihkanHtmlCerita(document.getElementById("cCerita").innerHTML)}</div>
   <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 }

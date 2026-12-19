@@ -31,7 +31,9 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
   @media(max-width:640px){.grid2{grid-template-columns:1fr}}
   img.thumb{width:74px;height:52px;object-fit:cover;border-radius:7px}
-  /* Jarak antarparagraf cerita 8px di editor Pusat Kendali */
+  /* Cerita standar rata kiri-kanan; jarak antarparagraf 8px di editor Pusat Kendali */
+  #cCerita{text-align:justify;text-justify:inter-word}
+  #cCerita h3{text-align:left}
   #cCerita>p,#cCerita>div{margin:0 0 8px}
   #cCerita>p:last-child,#cCerita>div:last-child{margin-bottom:0}
   #cCerita p:empty,#cCerita div:empty,#cCerita p:has(>br:only-child),#cCerita div:has(>br:only-child){display:none}
@@ -239,7 +241,7 @@
           <label class="btn btn-kecil" style="cursor:pointer;margin:0">Sisipkan Foto<input id="cFotoSisipFile" type="file" accept="image/*" class="sembunyi" onchange="sisipFotoCerita()"></label>
           <span id="cFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
         </div>
-        <div id="cCerita" contenteditable="true" style="min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:16px;line-height:1.6;overflow-y:auto"></div>
+        <div id="cCerita" contenteditable="true" style="text-align:justify;text-justify:inter-word;min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:16px;line-height:1.6;overflow-y:auto"></div>
         <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf, pilihan fitur muncul melayang dekat bloknya; atau klik B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto disisipkan di posisi kursor terakhir, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
         <h4 style="margin:18px 0 4px;color:#0a5a84">Khusus Admin</h4>
         <div class="grid2">
@@ -649,7 +651,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=548"></script>
+<script src="assets/admin.js?v=549"></script>
 <script src="assets/admin-dana.js?v=540"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

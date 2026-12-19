@@ -302,7 +302,9 @@ section{padding:9px 0}
 .verif-biru{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1faa6b;flex:none}.verif-biru svg{width:12px;height:12px}
 .kotak-info{grid-area:info;background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:12px 16px 14px}.kotak-donasi{grid-area:donasi;background:#fff;border-radius:var(--radius);box-shadow:var(--bayangan);padding:20px;position:sticky;top:86px}
 .area-cerita{grid-area:cerita}
-/* Jarak antarparagraf cerita 8px (editor penggalang & tampilan publik) */
+/* Cerita standar rata kiri-kanan; jarak antarparagraf 8px (editor penggalang & tampilan publik) */
+#pjCerita,#dCerita{text-align:justify;text-justify:inter-word}
+#pjCerita h3{text-align:left}
 #pjCerita>p,#pjCerita>div{margin:0 0 8px}
 #pjCerita>p:last-child,#pjCerita>div:last-child{margin-bottom:0}
 #pjCerita p:empty,#pjCerita div:empty,#pjCerita p:has(>br:only-child),#pjCerita div:has(>br:only-child){display:none}
@@ -687,7 +689,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
             <button id="tabKabar" onclick="pindahTabDetail('kabar')">Kabar Terbaru <span id="jumlahKabar"></span></button>
           </div>
           <div id="isiCerita">
-            <p id="dCerita" style="white-space:pre-line;color:#3c4f5e"></p>
+            <p id="dCerita" style="white-space:pre-line;color:#3c4f5e;text-align:justify;text-justify:inter-word"></p>
             <div id="dDisclaimer" style="margin-top:16px"></div>
             <div id="dGaleri" style="margin-top:16px"></div>
           </div>
@@ -1127,7 +1129,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
         <label class="tombol" style="padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap);cursor:pointer">Sisipkan Foto<input id="pjFotoSisipFile" type="file" accept="image/*" style="display:none" onchange="sisipFotoPengajuan()"></label>
         <span id="pjFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
       </div>
-      <div id="pjCerita" contenteditable="true" style="min-height:260px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:16px;line-height:1.6;overflow-y:auto"></div>
+      <div id="pjCerita" contenteditable="true" style="text-align:justify;text-justify:inter-word;min-height:260px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:16px;line-height:1.6;overflow-y:auto"></div>
       <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf, pilihan fitur muncul melayang dekat bloknya; atau tekan B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto disisipkan di posisi kursor terakhir, maks 15 foto, otomatis maks 1 MB.</small>
       <label style="font-size:13px;font-weight:600">Ajakan singkat</label>
       <textarea id="pjAjakan" rows="3" maxlength="200" placeholder="mis. Wahyu butuh kaki palsu untuk bisa berjalan lagi. Bantu wujudkan, sekecil apa pun berarti." style="padding:12px;border:1px solid #cfdde6;border-radius:10px;font-family:inherit"></textarea>
