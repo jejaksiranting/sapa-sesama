@@ -39,6 +39,17 @@
   #cCerita p:empty,#cCerita div:empty,#cCerita p:has(>br:only-child),#cCerita div:has(>br:only-child){display:none}
   #cCerita h3,#cCerita blockquote{margin:8px 0}
   #cCerita img{margin-top:8px!important;margin-bottom:8px!important}
+  /* Jarak baris aman standar cerita: gaya tempelan dari Word/dokumen lain
+     (line-height rapat, tinggi tetap) tidak boleh membuat tulisan
+     berdempetan/bertumpuk di editor Pusat Kendali. */
+  #cCerita{line-height:1.6}
+  #cCerita *{line-height:inherit!important}
+  #cCerita p,#cCerita div,#cCerita li,#cCerita blockquote,#cCerita table,#cCerita tr,#cCerita td,#cCerita th,#cCerita section,#cCerita article,#cCerita figure,#cCerita h1,#cCerita h2,#cCerita h3,#cCerita h4{height:auto!important;max-height:none!important;position:static!important}
+  #cCerita span[data-ukuran="kecil"]{line-height:1.55!important}
+  #cCerita span[data-ukuran="normal"]{line-height:1.65!important}
+  #cCerita span[data-ukuran="besar"]{line-height:1.55!important}
+  #cCerita span[data-ukuran="judul"]{line-height:1.35!important}
+  #cCerita h3{line-height:1.35!important}
 </style>
 </head>
 <body>
@@ -651,7 +662,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=549"></script>
+<script src="assets/admin.js?v=550"></script>
 <script src="assets/admin-dana.js?v=540"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

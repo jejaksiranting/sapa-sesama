@@ -2493,6 +2493,22 @@ document.addEventListener("selectionchange",()=>{
     rentangTerakhirCeritaPengajuan=pilihan.getRangeAt(0).cloneRange();
 });
 
+
+/* Tempelan dari Word/Google Docs/dokumen lain dibersihkan otomatis saat
+   menempel: gaya jarak baris/tinggi/font dari sumber dibuang supaya
+   tulisan tidak berdempetan/bertumpuk; isi dan format baku dipertahankan.
+   Tempelan teks polos masuk apa adanya. */
+document.addEventListener("paste",e=>{
+  const ed=document.getElementById("pjCerita");
+  if(!ed||!ed.contains(e.target)) return;
+  const data=e.clipboardData; if(!data) return;
+  const html=data.getData("text/html"), teks=data.getData("text/plain");
+  if(!html&&!teks) return;
+  e.preventDefault();
+  if(html) document.execCommand("insertHTML",false,bersihkanHTMLCerita(html));
+  else document.execCommand("insertText",false,teks);
+});
+
 /* Toolbar melayang: saat teks cerita diblok, pilihan fitur yang sama
    dengan toolbar di atas editor muncul dekat bloknya, jadi tidak perlu
    menggerakkan kursor ke atas. Klik tombol tidak menghilangkan blok

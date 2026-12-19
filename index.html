@@ -310,6 +310,17 @@ section{padding:9px 0}
 #pjCerita p:empty,#pjCerita div:empty,#pjCerita p:has(>br:only-child),#pjCerita div:has(>br:only-child){display:none}
 #pjCerita h3,#pjCerita blockquote{margin:8px 0}
 #pjCerita img{margin-top:8px!important;margin-bottom:8px!important}
+/* Jarak baris aman standar cerita: gaya tempelan dari Word/dokumen lain
+   (line-height rapat, tinggi tetap) tidak boleh membuat tulisan
+   berdempetan/bertumpuk, di editor penggalang maupun tampilan publik. */
+#pjCerita,#dCerita{line-height:1.6}
+#pjCerita *,#dCerita *{line-height:inherit!important}
+#pjCerita p,#pjCerita div,#pjCerita li,#pjCerita blockquote,#pjCerita table,#pjCerita tr,#pjCerita td,#pjCerita th,#pjCerita section,#pjCerita article,#pjCerita figure,#pjCerita h1,#pjCerita h2,#pjCerita h3,#pjCerita h4,#dCerita p,#dCerita div,#dCerita li,#dCerita blockquote,#dCerita table,#dCerita tr,#dCerita td,#dCerita th,#dCerita section,#dCerita article,#dCerita figure,#dCerita h1,#dCerita h2,#dCerita h3,#dCerita h4{height:auto!important;max-height:none!important;position:static!important}
+#pjCerita span[data-ukuran="kecil"],#dCerita span[data-ukuran="kecil"]{line-height:1.55!important}
+#pjCerita span[data-ukuran="normal"],#dCerita span[data-ukuran="normal"]{line-height:1.65!important}
+#pjCerita span[data-ukuran="besar"],#dCerita span[data-ukuran="besar"]{line-height:1.55!important}
+#pjCerita span[data-ukuran="judul"],#dCerita span[data-ukuran="judul"]{line-height:1.35!important}
+#pjCerita h3,#dCerita h3{line-height:1.35!important}
 .doa-jalur{display:flex;gap:12px;overflow-x:auto;max-width:100%;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;scrollbar-width:none}
 .doa-jalur::-webkit-scrollbar{display:none}
 .kartu-doa{min-width:100%;max-width:100%;box-sizing:border-box;scroll-snap-align:start;background:#f4fafc;border:1px solid #d9edf2;border-radius:14px;padding:14px}
@@ -689,7 +700,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
             <button id="tabKabar" onclick="pindahTabDetail('kabar')">Kabar Terbaru <span id="jumlahKabar"></span></button>
           </div>
           <div id="isiCerita">
-            <p id="dCerita" style="white-space:pre-line;color:#3c4f5e;text-align:justify;text-justify:inter-word"></p>
+            <p id="dCerita" style="white-space:pre-line;color:#3c4f5e;text-align:justify;text-justify:inter-word;line-height:1.6"></p>
             <div id="dDisclaimer" style="margin-top:16px"></div>
             <div id="dGaleri" style="margin-top:16px"></div>
           </div>
@@ -1422,7 +1433,7 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=548"></script>
+<script src="/assets/utama.js?v=550"></script>
 <script src="/assets/info.js?v=540"></script>
 <script src="/assets/tahap2.js?v=544"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
