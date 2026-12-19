@@ -305,12 +305,41 @@
     </div>
 
     <div id="tab-donasi" class="sembunyi">
-      <div class="kartu"><h3 style="margin-bottom:10px">Donasi Masuk (otomatis dari Midtrans)</h3>
+      <div class="kartu"><h3 style="margin-bottom:6px">Donasi Masuk</h3>
+      <p style="color:#5a7182;font-size:13.5px;margin:0 0 12px">Semua donasi tampil di daftar yang sama: <b>Otomatis</b> dari Midtrans dan <b>Manual</b> dari transfer langsung/tunai yang dicatat admin sesudah dana benar-benar diterima. Saring per campaign untuk memeriksa ringkasannya.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn" onclick="bukaFormDonasiManual()">+ Catat Donasi Manual</button>
         <input id="cariDonasi" placeholder="Cari nama donatur, judul, atau link campaign…" oninput="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px">
         <select id="saringDonasiCampaign" onchange="gambarDonasi()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cfe0ea;border-radius:9px"><option value="">Semua campaign</option></select>
+        <select id="saringDonasiSumber" onchange="gambarDonasi()" style="padding:9px;border:1px solid #cfe0ea;border-radius:9px"><option value="">Semua sumber</option><option value="manual">Manual</option><option value="otomatis">Otomatis (Midtrans)</option></select>
         <button class="btn" onclick="unduhDonasiCSV()">Unduh CSV</button>
         <button class="btn" onclick="cetakDonasi()">Cetak / PDF</button>
+      </div>
+      <div id="formDonasiManual" style="display:none;border:1px solid #bfe0d8;background:#f2faf7;border-radius:12px;padding:14px;margin-bottom:12px">
+        <h4 style="margin:0 0 4px">Catat Donasi Manual</h4>
+        <p style="color:#5a7182;font-size:13px;margin:0 0 10px">Hanya catat donasi yang dananya sudah diterima (transfer langsung, tunai, atau cara lain di luar Midtrans). Donasi langsung tercatat sukses dan menambah terkumpul campaign-nya.</p>
+        <label>Campaign / program — ketik nama penerima, judul, atau link <span style="color:#c0392b">(wajib diisi)</span></label>
+        <input id="dmCampaignCari" list="daftarDmCampaign" placeholder="mis. Wahyu" oninput="pilihDmCampaign()" style="width:100%;padding:11px;border:1px solid #cfdde6;border-radius:10px">
+        <datalist id="daftarDmCampaign"></datalist>
+        <input id="dmCampaign" type="hidden">
+        <div id="dmCampaignTerpilih" style="font-size:13px;color:#5a7182;margin-top:6px">Belum memilih campaign.</div>
+        <div class="grid2">
+          <div><label>Nama donatur tampil <span style="color:#c0392b">(wajib diisi)</span></label><input id="dmNama" placeholder="mis. Hamba Allah"></div>
+          <div><label>Email donatur (bila ada)</label><input id="dmEmail" type="email" placeholder="nama@email.com"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Nominal donasi (Rp) <span style="color:#c0392b">(wajib diisi)</span></label><input id="dmNominal" type="number" min="1" placeholder="mis. 100000"></div>
+          <div><label>Tanggal donasi diterima <span style="color:#c0392b">(wajib diisi)</span></label><input id="dmTanggal" type="date"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Metode <span style="color:#c0392b">(wajib diisi)</span></label>
+            <select id="dmMetode"><option>Transfer Bank</option><option>Tunai</option><option>E-Wallet</option><option>QRIS Manual</option><option>Lainnya</option></select></div>
+          <div><label>Bukti transfer/penerimaan (foto/PDF, maks 5 MB)</label><input id="dmBukti" type="file" accept="image/*,.pdf"></div>
+        </div>
+        <label>Doa / pesan donatur (bila ada)</label><input id="dmPesan" placeholder="Doa atau pesan yang menyertai donasi">
+        <div id="dmPesanHasil" style="margin-top:10px"></div>
+        <button class="btn" style="margin-top:12px" id="btnCatatDonasiManual" onclick="catatDonasiManual()">Simpan Donasi Manual</button>
+        <button type="button" class="btn btn-abu" style="margin-top:12px" onclick="tutupFormDonasiManual()">Batal</button>
       </div>
       <div id="ringkasDonasi" style="margin-bottom:8px;color:#3c4f5e;font-size:13.5px"></div>
       <div id="listDonasi" style="max-height:900px;overflow-y:auto;padding-right:4px">Memuat…</div></div>
@@ -603,7 +632,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/admin.js?v=536"></script>
-<script src="assets/admin-dana.js?v=517"></script>
+<script src="assets/admin-dana.js?v=537"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
 </html>
