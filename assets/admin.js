@@ -822,7 +822,7 @@ function sesuaikanPosPencairan(c){
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
       <b data-total-pos="${esc(nama)}" style="white-space:nowrap">Rp0</b>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Nominal kebutuhan (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
     <div data-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:6px"></div>
     ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubCair(this)">+ Tambah Sub Rincian</button>`:""}
   </div>`).join("");
@@ -837,7 +837,7 @@ function tambahSubCair(tombol,awal){
   const baris=document.createElement("div");
   baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
   baris.innerHTML=`<input class="namaSubCairAdmin" placeholder="Nama kebutuhan, mis. Pembayaran tindakan operasi" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
-    <input class="hargaSubCairAdmin" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="hitungTotalPos()" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="hargaSubCairAdmin" type="number" min="0" value="0" placeholder="Nominal kebutuhan (Rp)" oninput="hitungTotalPos()" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
     <input class="banyakSubCairAdmin" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="hitungTotalPos()" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
     <input class="jumlahSubCairAdmin" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700">
     <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalPos()">Hapus</button>`;
@@ -1007,16 +1007,16 @@ function rincianBaku(terisi){
   return hasil;
 }
 const INFO_POS={
-"Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis. Jika penerima punya BPJS, pos ini dikosongkan saja.",
-"Operasional Pengobatan":"Biaya pendukung selama pengobatan di luar biaya rumah sakit: transport ke RS, makan dan penginapan pendamping, serta kebutuhan harian selama perawatan. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
-"Kebutuhan Penunjang Pengobatan":"Kebutuhan penunjang di luar rumah sakit, misalnya obat, susu khusus, popok, atau alat bantu. WAJIB berdasarkan resep/rekomendasi dokter. Pencairan dengan sistem reimburse wajib melampirkan kwitansi resmi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
-"Kebutuhan Utama Program":"Kebutuhan inti program penerima manfaat: barang, bantuan, atau kegiatan utama yang menjadi tujuan campaign. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
-"Kebutuhan Lainnya":"Kebutuhan tambahan di luar pos utama. WAJIB diberi penjelasan pada nama sub rinciannya agar donatur paham peruntukannya. Kosongkan bila tidak ada. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
-"Subsidi Silang Program":"Bagian dana yang dialokasikan untuk membantu program lain yang lebih mendesak. Pos ini dan pengajuannya terpisah; isi hanya bila memang direncanakan. Klik + Tambah Rincian, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
-"Operasional Lembaga/Relawan Pendamping":"Hanya untuk pengaju lembaga, relawan, atau komunitas (bukan pribadi). Berisi biaya pendampingan dan penyaluran, diisi manual sebagai sub rincian. Relawan/komunitas kecil maksimal 5% kecuali nominal wajar disetujui admin; lembaga tanpa batas persen tetapi tidak melebihi total kebutuhan penerima manfaat. Tidak ada penolakan otomatis, dinilai admin saat verifikasi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis. Jika penerima punya BPJS, pos ini dikosongkan saja.",
+"Operasional Pengobatan":"Biaya pendukung selama pengobatan di luar biaya rumah sakit: transport ke RS, makan dan penginapan pendamping, serta kebutuhan harian selama perawatan. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Penunjang Pengobatan":"Kebutuhan penunjang di luar rumah sakit, misalnya obat, susu khusus, popok, atau alat bantu. WAJIB berdasarkan resep/rekomendasi dokter. Pencairan dengan sistem reimburse wajib melampirkan kwitansi resmi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Utama Program":"Kebutuhan inti program penerima manfaat: barang, bantuan, atau kegiatan utama yang menjadi tujuan campaign. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Lainnya":"Kebutuhan tambahan di luar pos utama. WAJIB diberi penjelasan pada nama sub rinciannya agar donatur paham peruntukannya. Kosongkan bila tidak ada. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
+"Subsidi Silang Program":"Bagian dana yang dialokasikan untuk membantu program lain yang lebih mendesak. Pos ini dan pengajuannya terpisah; isi hanya bila memang direncanakan. Klik + Tambah Rincian, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
+"Operasional Lembaga/Relawan Pendamping":"Hanya untuk pengaju lembaga, relawan, atau komunitas (bukan pribadi). Berisi biaya pendampingan dan penyaluran, diisi manual sebagai sub rincian. Relawan/komunitas kecil maksimal 5% kecuali nominal wajar disetujui admin; lembaga tanpa batas persen tetapi tidak melebihi total kebutuhan penerima manfaat. Tidak ada penolakan otomatis, dinilai admin saat verifikasi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.",
 "Operasional Yayasan SAPA (maks 10%)":"Biaya operasional yayasan, maksimal 10% dari dana bersih setelah biaya iklan dan admin bank. Berlaku sama untuk semua campaign termasuk zakat dan wakaf, kecuali ada kesepakatan dengan penerima manfaat. Nominalnya terhitung otomatis mengikuti total rincian/harapan capaian.",
 "Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)":"Biaya pengembangan dan pemeliharaan platform SAPA Sesama, 5% dari dana bersih setelah biaya iklan dan admin bank. Nominalnya terhitung otomatis mengikuti total rincian/harapan capaian.",
-"Estimasi Biaya Optimasi/Iklan":"Perkiraan biaya iklan/optimasi penggalangan. Pos ini selalu tampil; isi Rp0 bila campaign tidak diiklankan. Klik + Tambah Rincian, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis."
+"Estimasi Biaya Optimasi/Iklan":"Perkiraan biaya iklan/optimasi penggalangan. Pos ini selalu tampil; isi Rp0 bila campaign tidak diiklankan. Klik + Tambah Rincian, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis."
 };
 function infoPos(nama){
   let latar=document.getElementById("modalInfoPos");
@@ -1037,7 +1037,7 @@ function infoPos(nama){
     document.body.appendChild(latar);
   }
   document.getElementById("modalInfoPosJudul").textContent=nama;
-  document.getElementById("modalInfoPosIsi").textContent=INFO_POS[nama]||"Klik + Tambah Rincian untuk menambahkan kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.";
+  document.getElementById("modalInfoPosIsi").textContent=INFO_POS[nama]||"Klik + Tambah Rincian untuk menambahkan kebutuhan, lalu isi nama kebutuhan, nominal kebutuhan, dan banyaknya; jumlah terhitung otomatis.";
   latar.style.display="flex";
 }
 function gambarEditorRincian(){
@@ -1053,11 +1053,11 @@ function gambarEditorRincian(){
       </div>
       ${(pos[0]===POS_YAYASAN||pos[0]===POS_PLATFORM)
         ? `<div style="color:#5a7182;font-size:13px;margin-top:8px">Terhitung otomatis ${pos[0]===POS_YAYASAN?"maks 10%":"5%"} dari harapan capaian, mengikuti total rincian secara realtime.</div>`
-        : `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:10px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:38px"></span></div>
+        : `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:10px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Nominal kebutuhan (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:38px"></span></div>
       <div style="display:grid;gap:8px;margin-top:6px">
       ${pos[2].map((subAwal,j)=>{const sub=normalSubAdmin(subAwal);rincianAdmin[i][2][j]=sub;return `<div style="display:flex;gap:8px;flex-wrap:wrap">
         <input value="${esc(sub[0])}" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0" oninput="rincianAdmin[${i}][2][${j}][0]=this.value">
-        <input type="number" min="0" value="${sub[2]}" placeholder="Harga (Rp)" style="flex:1 1 110px;min-width:0" oninput="ubahSubRincianAdmin(${i},${j},this,'harga')">
+        <input type="number" min="0" value="${sub[2]}" placeholder="Nominal kebutuhan (Rp)" style="flex:1 1 110px;min-width:0" oninput="ubahSubRincianAdmin(${i},${j},this,'harga')">
         <input type="number" min="0" step="any" value="${sub[3]}" placeholder="Banyaknya" style="flex:0 1 75px;min-width:0" oninput="ubahSubRincianAdmin(${i},${j},this,'banyak')">
         <input class="jumlahSubAdmin" type="number" min="0" value="${sub[1]}" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;background:#f4f8fa;font-weight:700">
         <button type="button" class="btn btn-merah btn-kecil" onclick="hapusSubRincianAdmin(${i},${j})">×</button>
@@ -2223,8 +2223,8 @@ function gambarPosEditCair(p,c){
     const sub=terisi[nama]&&terisi[nama].length?terisi[nama]:(nominal[nama]?[["",0]]:[]);
     return `<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
-      <div data-edit-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:6px">${sub.map(sAwal=>{const s=normalSubAdmin(sAwal);return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="namaSubEditCair" placeholder="Nama kebutuhan" value="${esc(s[0]||"")}" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="hargaSubEditCair" type="number" min="0" value="${s[2]}" placeholder="Harga (Rp)" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="banyakSubEditCair" type="number" min="0" step="any" value="${s[3]}" placeholder="Banyaknya" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="jumlahSubEditCair" type="number" min="0" value="${s[1]}" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700"><button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${Number(p.id)||0})">Hapus</button></div>`}).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Nominal kebutuhan (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
+      <div data-edit-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:6px">${sub.map(sAwal=>{const s=normalSubAdmin(sAwal);return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="namaSubEditCair" placeholder="Nama kebutuhan" value="${esc(s[0]||"")}" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="hargaSubEditCair" type="number" min="0" value="${s[2]}" placeholder="Nominal kebutuhan (Rp)" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="banyakSubEditCair" type="number" min="0" step="any" value="${s[3]}" placeholder="Banyaknya" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="jumlahSubEditCair" type="number" min="0" value="${s[1]}" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700"><button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${Number(p.id)||0})">Hapus</button></div>`}).join("")}</div>
       ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubEditCair(this,${Number(p.id)||0})">+ Tambah Sub Rincian</button>`:""}
     </div>`;
   }).join("");
@@ -2234,7 +2234,7 @@ function tambahSubEditCair(tombol,id){
   const baris=document.createElement("div");
   baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
   baris.innerHTML=`<input class="namaSubEditCair" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
-    <input class="hargaSubEditCair" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="hitungTotalEditCair(${id})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="hargaSubEditCair" type="number" min="0" value="0" placeholder="Nominal kebutuhan (Rp)" oninput="hitungTotalEditCair(${id})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
     <input class="banyakSubEditCair" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="hitungTotalEditCair(${id})" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
     <input class="jumlahSubEditCair" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700">
     <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${id})">Hapus</button>`;
