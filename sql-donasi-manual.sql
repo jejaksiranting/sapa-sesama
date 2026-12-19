@@ -89,3 +89,83 @@ grant execute on function public.donasi_manual_catat(
 -- select column_name from information_schema.columns
 --  where table_schema = 'public' and table_name = 'donations'
 --    and column_name in ('sumber','bukti_manual','dicatat_oleh');
+
+-- Mengubah donasi manual: hanya Founder sampai Pengawas (tingkat <= 2).
+create or replace function public.donasi_manual_ubah(
+  p_id bigint,
+  p_campaign_id bigint,
+  p_nama_tampil text,
+  p_email text,
+  p_jumlah numeric,
+  p_tanggal date,
+  p_metode text,
+  p_bukti text,
+  p_pesan text
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_lama public.donations%rowtype;
+begin
+  if public.sapa_tingkat_saya() > 2 then
+    raise exception 'Donasi manual hanya boleh diubah Founder sampai Pengawas.';
+  end if;
+  select * into v_lama from public.donations
+   where id = p_id and sumber = 'manual' for update;
+  if not found then
+    raise exception 'Donasi manual tidak ditemukan.';
+  end if;
+  if p_campaign_id is null or not exists (
+       select 1 from public.campaigns where id = p_campaign_id) then
+    raise exception 'Campaign tidak ditemukan.';
+  end if;
+  if coalesce(trim(p_nama_tampil), '') = '' then
+    raise exception 'Nama donatur tampil wajib diisi.';
+  end if;
+  if coalesce(p_jumlah, 0) <= 0 then
+    raise exception 'Nominal donasi harus lebih dari Rp0.';
+  end if;
+  if p_tanggal is null or p_tanggal > current_date then
+    raise exception 'Tanggal donasi diterima tidak boleh kosong atau melebihi hari ini.';
+  end if;
+  if coalesce(trim(p_metode), '') not in
+     ('Transfer Bank','Tunai','E-Wallet','QRIS Manual','Lainnya') then
+    raise exception 'Metode donasi manual tidak dikenal.';
+  end if;
+  if p_bukti is not null and p_bukti not like 'pribadi:berkas-admin/donasi-manual-%' then
+    raise exception 'Bukti donasi manual tidak sah.';
+  end if;
+
+  -- Lepaskan dari campaign lama, pasang ke campaign baru (boleh sama).
+  update public.campaigns
+     set terkumpul = greatest(0, coalesce(terkumpul, 0) - v_lama.jumlah),
+         donatur = greatest(0, coalesce(donatur, 0) - 1)
+   where id = v_lama.campaign_id;
+  update public.campaigns
+     set terkumpul = coalesce(terkumpul, 0) + p_jumlah,
+         donatur = coalesce(donatur, 0) + 1
+   where id = p_campaign_id;
+
+  update public.donations
+     set campaign_id = p_campaign_id,
+         nama_tampil = trim(p_nama_tampil),
+         email = nullif(lower(trim(coalesce(p_email, ''))), ''),
+         jumlah = p_jumlah,
+         metode = trim(p_metode),
+         pesan = nullif(trim(coalesce(p_pesan, '')), ''),
+         bukti_manual = coalesce(p_bukti, bukti_manual),
+         dibuat_pada = (p_tanggal::timestamp + time '12:00')
+                         at time zone 'Asia/Jakarta'
+   where id = p_id;
+  return p_id;
+end $$;
+
+revoke all on function public.donasi_manual_ubah(
+  bigint, bigint, text, text, numeric, date, text, text, text)
+  from public, anon;
+grant execute on function public.donasi_manual_ubah(
+  bigint, bigint, text, text, numeric, date, text, text, text)
+  to authenticated;

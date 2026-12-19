@@ -59,11 +59,14 @@ function gambarDonasi(){
     : '<span style="background:#1a7f8e;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">Otomatis</span>';
   document.getElementById("listDonasi").innerHTML = data.length ? `<table><tr><th>Waktu</th><th>Nama Tampil</th><th>Program / Campaign</th><th>Sumber</th><th>Jumlah</th><th>Potongan</th><th>Bersih</th><th>Status</th><th>Metode</th><th>Bukti</th><th></th></tr>${
     data.map(d=>{ const p=potonganMidtrans(d); const slug=d.campaigns?.slug||"";
-      return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${slug?`<br><a href="https://sapasesama.github.io/${esc(slug)}" target="_blank" rel="noopener" style="font-size:12px">sapasesama.github.io/${esc(slug)}</a>`:""}</td><td>${lencana(d)}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc(d.status)}</td><td>${esc(d.metode||"—")}</td><td>${d.bukti_manual?`<a ${atributBerkas(d.bukti_manual)} target="_blank" rel="noopener">Lihat bukti</a>`:"—"}</td><td>${d.status==="pending"&&sumberDonasi(d)==="otomatis"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${Number(d.id)||0})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${Number(d.id)||0})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat untuk saringan ini.";
+      return `<tr><td>${new Date(d.dibuat_pada).toLocaleString("id-ID")}</td><td>${esc(d.nama_tampil)}</td><td>${esc(d.campaigns?.judul||"—")}${slug?`<br><a href="https://sapasesama.github.io/${esc(slug)}" target="_blank" rel="noopener" style="font-size:12px">sapasesama.github.io/${esc(slug)}</a>`:""}</td><td>${lencana(d)}</td><td>${rupiah(d.jumlah)}</td><td>${p?rupiah(p):"—"}</td><td>${d.status==="sukses"?rupiah(d.jumlah-p):"—"}</td><td>${esc(d.status)}</td><td>${esc(d.metode||"—")}</td><td>${d.bukti_manual?`<a ${atributBerkas(d.bukti_manual)} target="_blank" rel="noopener">Lihat bukti</a>`:"—"}</td><td>${sumberDonasi(d)==="manual"&&(window.tingkatAdmin??4)<=2?`<button class="btn btn-kecil" onclick="editDonasiManual(${Number(d.id)||0})">Ubah</button>`:""}${d.status==="pending"&&sumberDonasi(d)==="otomatis"?`<button class="btn btn-kecil" onclick="cekStatusDonasi(${Number(d.id)||0})">Cek Status</button> <button class="btn btn-merah btn-kecil" onclick="tandaiGagalDonasi(${Number(d.id)||0})">Tandai Gagal</button>`:""}</td></tr>`; }).join("")}</table>` : "Belum ada donasi tercatat untuk saringan ini.";
   selesaikanBerkasPribadi(document.getElementById("listDonasi"));
 }
 function bukaFormDonasiManual(){
   if(!wajibJobdesk(["keuangan"],"mencatat donasi manual")) return;
+  document.getElementById("dmEditId").value="";
+  document.getElementById("dmJudulForm").textContent="Catat Donasi Manual";
+  document.getElementById("btnCatatDonasiManual").textContent="Simpan Donasi Manual";
   const f=document.getElementById("formDonasiManual");
   f.style.display="";
   if(!document.getElementById("dmTanggal").value) document.getElementById("dmTanggal").value=new Date().toISOString().slice(0,10);
@@ -78,6 +81,27 @@ function pilihDmCampaign(){
   if(!kata||!c){ document.getElementById("dmCampaign").value=""; wadah.textContent=kata?"Campaign belum ditemukan, lanjutkan mengetik lalu pilih dari daftar.":"Belum memilih campaign."; return; }
   document.getElementById("dmCampaign").value=c.id;
   wadah.innerHTML="Terpilih: <b>"+esc(c.judul)+"</b>"+(c.slug?' · <a href="https://sapasesama.github.io/'+esc(c.slug)+'" target="_blank" rel="noopener">sapasesama.github.io/'+esc(c.slug)+"</a>":"");
+}
+function editDonasiManual(id){
+  if((window.tingkatAdmin??4)>2){ alert("Donasi manual hanya boleh diubah Founder sampai Pengawas."); return; }
+  const d=DONASI_SEMUA.find(x=>x.id===id);
+  if(!d||sumberDonasi(d)!=="manual") return;
+  bukaFormDonasiManual();
+  document.getElementById("dmEditId").value=d.id;
+  document.getElementById("dmJudulForm").textContent="Ubah Donasi Manual (Founder–Pengawas)";
+  document.getElementById("btnCatatDonasiManual").textContent="Simpan Perubahan Donasi Manual";
+  const c=daftarCampaign.find(x=>x.id===d.campaign_id);
+  document.getElementById("dmCampaignCari").value=c?((c.nama_penerima?c.nama_penerima+" — ":"")+c.judul+" #"+(c.slug||c.id)):(d.campaigns?.judul||"");
+  document.getElementById("dmCampaign").value=d.campaign_id||"";
+  pilihDmCampaign();
+  document.getElementById("dmNama").value=d.nama_tampil||"";
+  document.getElementById("dmEmail").value=d.email||"";
+  document.getElementById("dmNominal").value=d.jumlah||"";
+  document.getElementById("dmTanggal").value=String(d.dibuat_pada||"").slice(0,10);
+  const metode=document.getElementById("dmMetode");
+  metode.value=[...metode.options].some(o=>o.value===d.metode)?d.metode:"Lainnya";
+  document.getElementById("dmPesan").value=d.pesan||"";
+  document.getElementById("dmPesanHasil").innerHTML='<div class="pesan ok">Mengubah donasi manual yang sudah tercatat. Bukti lama tetap dipakai bila tidak memilih berkas baru.</div>';
 }
 async function catatDonasiManual(){
   if(!wajibJobdesk(["keuangan"],"mencatat donasi manual")) return;
@@ -99,7 +123,9 @@ async function catatDonasiManual(){
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ hasil.innerHTML='<div class="pesan err">Email donatur belum benar. Perbaiki atau kosongkan emailnya.</div>'; return; }
   if(berkas&&berkas.size>5*1024*1024){ hasil.innerHTML='<div class="pesan err">Bukti lebih dari 5 MB. Kecilkan dulu berkasnya, lalu simpan lagi.</div>'; return; }
   const c=daftarCampaign.find(x=>x.id===campaignId);
-  if(!confirm("Apakah perubahan data ini sudah benar?\n\nDonasi manual "+rupiah(nominal)+" dari "+nama+" untuk "+(c?c.judul:"campaign terpilih")+" akan tercatat sukses dan menambah terkumpul campaign itu.")) return;
+  const editId=Number(document.getElementById("dmEditId").value||0);
+  if(editId&&(window.tingkatAdmin??4)>2){ hasil.innerHTML='<div class="pesan err">Donasi manual hanya boleh diubah Founder sampai Pengawas.</div>'; return; }
+  if(!confirm("Apakah perubahan data ini sudah benar?\n\nDonasi manual "+rupiah(nominal)+" dari "+nama+" untuk "+(c?c.judul:"campaign terpilih")+(editId?" akan diubah dan terkumpul campaign disesuaikan.":" akan tercatat sukses dan menambah terkumpul campaign itu."))) return;
   if(!mulaiAksi("donasiManual")){ hasil.innerHTML='<div class="pesan err">Donasi manual sedang disimpan. Tunggu sampai selesai.</div>'; return; }
   const tombol=document.getElementById("btnCatatDonasiManual"); tombol.disabled=true;
   try{
@@ -110,14 +136,19 @@ async function catatDonasiManual(){
       if(salahUnggah) throw new Error("Bukti gagal diunggah. Periksa koneksi lalu coba simpan lagi.");
       bukti="pribadi:"+namaBerkas;
     }
-    const {error}=await sb.rpc("donasi_manual_catat",{
+    const namaRpc=editId?"donasi_manual_ubah":"donasi_manual_catat";
+    const {error}=await sb.rpc(namaRpc,{
+      ...(editId?{p_id:editId}:{}),
       p_campaign_id:campaignId,p_nama_tampil:nama,p_email:email||null,
       p_jumlah:nominal,p_tanggal:tanggal,p_metode:metode,
       p_bukti:bukti,p_pesan:pesanDonatur||null});
-    if(error) throw new Error(rpcAdminBelumTerpasang(error,"donasi_manual_catat")
+    if(error) throw new Error(rpcAdminBelumTerpasang(error,namaRpc)
       ? "Pencatatan donasi manual belum aktif di server. Donasi belum tersimpan; hubungi pengelola website untuk mengaktifkannya."
       : "Donasi manual gagal disimpan. Periksa isian lalu coba lagi.");
-    hasil.innerHTML='<div class="pesan ok">Donasi manual berhasil dicatat dan tampil di daftar dengan tanda Manual.</div>';
+    hasil.innerHTML='<div class="pesan ok">'+(editId?"Donasi manual berhasil diubah.":"Donasi manual berhasil dicatat dan tampil di daftar dengan tanda Manual.")+'</div>';
+    document.getElementById("dmEditId").value="";
+    document.getElementById("dmJudulForm").textContent="Catat Donasi Manual";
+    document.getElementById("btnCatatDonasiManual").textContent="Simpan Donasi Manual";
     ["dmCampaignCari","dmCampaign","dmNama","dmEmail","dmNominal","dmPesan"].forEach(id=>document.getElementById(id).value="");
     document.getElementById("dmBukti").value="";
     document.getElementById("dmCampaignTerpilih").textContent="Belum memilih campaign.";
