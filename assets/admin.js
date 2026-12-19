@@ -73,7 +73,10 @@ function bersihkanHtmlCerita(html){
   });
   return doc.body.innerHTML;
 }
-function pesan(el, teks, ok=true){ const wadah=document.getElementById(el); if(wadah) wadah.innerHTML = teks ? `<div class="pesan ${ok?'ok':'err'}">${esc(teks)}</div>` : ""; }
+function pesan(el, teks, ok=true){ const wadah=document.getElementById(el); if(wadah){ wadah.innerHTML = teks ? `<div class="pesan ${ok?'ok':'err'}">${esc(teks)}</div>` : "";
+  /* Pemberitahuan simpan/terbitkan tampil tepat di bawah tombolnya dan
+     digulir ke pandangan, bukan di panel atas yang jauh dari tombol. */
+  if(teks&&el==="pesanSimpanCampaign") wadah.scrollIntoView({behavior:"smooth",block:"center"}); } }
 /* Anti klik dobel untuk aksi tulis (pencairan, review, banner, dsb). */
 const _aksiBerjalan=new Set();
 function mulaiAksi(kunci){ if(_aksiBerjalan.has(kunci)) return false; _aksiBerjalan.add(kunci); return true; }
@@ -1309,8 +1312,8 @@ async function simpanDraftAdmin(){
   const isi={cerita:document.getElementById("cCerita").innerHTML,rincian:rincianDariEditor(),disimpan:new Date().toISOString()};
   KOLOM_DRAFT_ADMIN.forEach(id=>{ const el=document.getElementById(id); if(el) isi[id]=el.value; });
   try{ localStorage.setItem(KUNCI_DRAFT_ADMIN,JSON.stringify(isi)); }
-  catch(e){ alert("Draft gagal disimpan di browser ini (penyimpanan penuh/diblokir). Salin isian pentingmu dulu, lalu coba lagi."); return; }
-  alert("Draft campaign tersimpan di browser ini. Belum tampil publik; draft dibuka kembali otomatis saat panel dimuat, atau lewat tombol Buka Draft Tersimpan.");
+  catch(e){ pesan("pesanSimpanCampaign","Draft gagal disimpan di browser ini (penyimpanan penuh/diblokir). Salin isian pentingmu dulu, lalu coba Simpan Campaign lagi.",false); return; }
+  pesan("pesanSimpanCampaign","Draft campaign tersimpan di browser ini. Belum tampil publik; draft dibuka kembali otomatis saat panel dimuat, atau lewat tombol Buka Draft Tersimpan.",true);
 }
 /* Draft yang dulu hanya disimpan kini dibaca kembali ke formulir.
    Hanya mengisi formulir kosong (tidak menimpa campaign yang sedang diubah);
@@ -1345,9 +1348,9 @@ async function simpanCampaign(){
   try{
     const id = document.getElementById("cId").value;
     const judul = document.getElementById("cJudul").value.trim();
-    if (!judul) return pesan("panelPesan", "Judul campaign wajib diisi.", false);
+    if (!judul) return pesan("pesanSimpanCampaign", "Judul campaign wajib diisi.", false);
     const foto = await fotoDariForm("cFotoFile","cFotoUrl");
-    if(foto&&!urlAman(foto)) return pesan("panelPesan","Alamat foto sampul harus diawali http://, https://, atau assets/.",false);
+    if(foto&&!urlAman(foto)) return pesan("pesanSimpanCampaign","Alamat foto sampul harus diawali http://, https://, atau assets/.",false);
     const lamaAwal = id ? daftarCampaign.find(x=>x.id==id) : null;
     const sudahIklan = lamaAwal && (lamaAwal.tingkat_verifikasi==="optimasi" || (lamaAwal.iklan_terpakai||0)>0);
     const data = {
@@ -1421,10 +1424,10 @@ async function simpanCampaign(){
     }
     hapusDraftAdmin();
     resetFormCampaign(true);
-    pesan("panelPesan", kabarGagal?"Campaign tersimpan, tetapi kabar otomatisnya gagal diterbitkan. Terbitkan manual lewat Formulir Kabar Terbaru.":"Berhasil diterbitkan dan tersimpan.", !kabarGagal);
+    pesan("pesanSimpanCampaign", kabarGagal?"Campaign tersimpan, tetapi kabar otomatisnya gagal diterbitkan. Terbitkan manual lewat Formulir Kabar Terbaru.":"Berhasil diterbitkan dan tersimpan.", !kabarGagal);
     await muatCampaign();
     if(asalReview){ asalReview=false; await muatPengajuan(); pindahTab("pengajuan"); }
-  }catch(e){ pesan("panelPesan", e.message, false); }
+  }catch(e){ pesan("pesanSimpanCampaign", e.message, false); }
   finally{ selesaiAksi("simpanCampaign"); }
 }
 function salinPenggalang(){

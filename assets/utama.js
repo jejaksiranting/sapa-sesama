@@ -2889,10 +2889,10 @@ function kumpulDraftGalang(email){
 }
 async function simpanDraftGalang(otomatis){
   const pesan=document.getElementById("pjDraftPesan");
-  if(window.ubahCampaignId){ if(!otomatis&&pesan) pesan.textContent="Mode Ubah Data Program tidak memakai draft. Tekan Terbitkan Perubahan Sekarang untuk menyimpan perubahan."; return false; }
+  if(window.ubahCampaignId){ if(!otomatis&&pesan) keteranganHasil(pesan,"perbaiki","Mode Ubah Data Program tidak memakai draft. Tekan Terbitkan Perubahan Sekarang untuk menyimpan perubahan."); return false; }
   const {data}=await klienPublik().auth.getSession();
   if(!data.session){
-    if(pesan) pesan.textContent="Draft belum tersimpan: masuk akun dulu agar draft terikat pada akunmu dan tidak terbaca pengguna lain di perangkat ini.";
+    if(pesan&&!otomatis) keteranganHasil(pesan,"perbaiki","Draft belum tersimpan: masuk akun dulu agar draft terikat pada akunmu dan tidak terbaca pengguna lain di perangkat ini.");
     return false;
   }
   const email=data.session.user.email;
@@ -2905,9 +2905,11 @@ async function simpanDraftGalang(otomatis){
   }catch(e){}
   if(pesan){
     const jam=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-    if(server) pesan.textContent=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+jam+" pada akunmu. Hanya terlihat olehmu dan admin, tidak tampil publik.";
-    else if(lokal) pesan.textContent="Draft tersimpan di perangkat ini untuk akunmu pukul "+jam+", tetapi belum tersimpan ke server. Periksa sambungan internetmu lalu tekan Simpan Draft lagi.";
-    else pesan.textContent="Draft gagal disimpan. Periksa sambungan internetmu lalu tekan Simpan Draft lagi; jangan tutup halaman ini sebelum berhasil.";
+    if(server){ const t=(otomatis?"Draft tersimpan otomatis ":"Draft tersimpan ")+jam+" pada akunmu. Hanya terlihat olehmu dan admin, tidak tampil publik.";
+      if(otomatis) pesan.textContent=t; else keteranganHasil(pesan,"berhasil",t); }
+    else if(lokal){ const t="Draft tersimpan di perangkat ini untuk akunmu pukul "+jam+", tetapi belum tersimpan ke server. Periksa sambungan internetmu lalu tekan Simpan Draft lagi.";
+      if(otomatis) pesan.textContent=t; else keteranganHasil(pesan,"perbaiki",t); }
+    else keteranganHasil(pesan,"gagal","Draft gagal disimpan. Periksa sambungan internetmu lalu tekan Simpan Draft lagi; jangan tutup halaman ini sebelum berhasil.");
   }
   return server||lokal;
 }
