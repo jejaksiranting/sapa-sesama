@@ -24,7 +24,11 @@ function rincianAman(rincian){
   if(!Array.isArray(rincian)) return [];
   return rincian.filter(r=>Array.isArray(r)).map(r=>[
     teksAman(r[0]), Number(r[1])||0,
-    Array.isArray(r[2]) ? r[2].filter(x=>Array.isArray(x)).map(x=>[teksAman(x[0]),Number(x[1])||0]) : []
+    Array.isArray(r[2]) ? r[2].filter(x=>Array.isArray(x)).map(x=>{
+      const harga=x[2]==null?(Number(x[1])||0):Math.max(0,Number(x[2])||0);
+      const banyak=x[3]==null?1:Math.max(0,Number(x[3])||0);
+      return [teksAman(x[0]),Math.round(harga*banyak),harga,banyak];
+    }) : []
   ]);
 }
 

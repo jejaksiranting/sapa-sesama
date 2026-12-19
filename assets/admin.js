@@ -822,7 +822,8 @@ function sesuaikanPosPencairan(c){
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
       <b data-total-pos="${esc(nama)}" style="white-space:nowrap">Rp0</b>
     </div>
-    <div data-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
+    <div data-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:6px"></div>
     ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubCair(this)">+ Tambah Sub Rincian</button>`:""}
   </div>`).join("");
   wadah.querySelectorAll("[data-sub-pos]").forEach(w=>{ if(w.nextElementSibling) tambahSubCair(w.nextElementSibling,true); });
@@ -834,9 +835,11 @@ function sesuaikanPosPencairan(c){
 function tambahSubCair(tombol,awal){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
   const baris=document.createElement("div");
-  baris.style.cssText="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center";
-  baris.innerHTML=`<input placeholder="Nama sub rincian, mis. Pembayaran tindakan operasi" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
-    <input type="number" min="0" value="0" oninput="hitungTotalPos()" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+  baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  baris.innerHTML=`<input class="namaSubCairAdmin" placeholder="Nama kebutuhan, mis. Pembayaran tindakan operasi" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="hargaSubCairAdmin" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="hitungTotalPos()" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="banyakSubCairAdmin" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="hitungTotalPos()" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="jumlahSubCairAdmin" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700">
     <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalPos()">Hapus</button>`;
   wadah.appendChild(baris);
   if(!awal) baris.querySelector("input").focus();
@@ -844,8 +847,11 @@ function tambahSubCair(tombol,awal){
 function bacaPosPencairan(){
   return [...document.querySelectorAll("#pcDaftarPos [data-sub-pos]")].map(wadah=>{
     const sub=[...wadah.children].map(baris=>{
-      const isi=baris.querySelectorAll("input");
-      return [isi[0].value.trim(),Number(isi[1].value||0)];
+      const harga=Math.max(0,Number(baris.querySelector(".hargaSubCairAdmin")?.value||0));
+      const banyak=Math.max(0,Number(baris.querySelector(".banyakSubCairAdmin")?.value||0));
+      const jumlah=Math.round(harga*banyak);
+      const el=baris.querySelector(".jumlahSubCairAdmin"); if(el) el.value=jumlah;
+      return [baris.querySelector(".namaSubCairAdmin")?.value.trim()||"",jumlah,harga,banyak];
     }).filter(r=>r[1]>0);
     return [wadah.dataset.subPos,sub.reduce((a,r)=>a+r[1],0),sub];
   }).filter(r=>r[1]>0);
@@ -952,7 +958,22 @@ const POS_BAKU=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjan
 const POS_YAYASAN="Operasional Yayasan SAPA (maks 10%)";
 const POS_PLATFORM="Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)";
 const POS_IKLAN="Estimasi Biaya Optimasi/Iklan";
-function nilaiPosAdmin(pos){ return pos[2]&&pos[2].length?pos[2].reduce((a,x)=>a+(Number(x[1])||0),0):(Number(pos[1])||0); }
+function normalSubAdmin(sub){
+  const jumlahLama=Number(sub&&sub[1])||0;
+  const harga=sub&&sub[2]!=null?Math.max(0,Number(sub[2])||0):jumlahLama;
+  const banyak=sub&&sub[3]!=null?Math.max(0,Number(sub[3])||0):1;
+  return [sub?sub[0]||"":"",Math.round(harga*banyak),harga,banyak];
+}
+function labelSubAdmin(sub){ const x=normalSubAdmin(sub); return esc(x[0])+" ("+rupiah(x[2])+" × "+x[3]+")"; }
+function nilaiPosAdmin(pos){ return pos[2]&&pos[2].length?pos[2].reduce((a,x)=>a+normalSubAdmin(x)[1],0):(Number(pos[1])||0); }
+function ubahSubRincianAdmin(i,j,el,jenis){
+  const sub=rincianAdmin[i][2][j]; if(!sub) return;
+  if(jenis==="harga") sub[2]=Math.max(0,Number(el.value||0));
+  if(jenis==="banyak") sub[3]=Math.max(0,Number(el.value||0));
+  sub[1]=Math.round((Number(sub[2])||0)*(Number(sub[3])||0));
+  const jumlah=el.parentElement.querySelector(".jumlahSubAdmin"); if(jumlah) jumlah.value=sub[1];
+  hitungTotalRincianAdmin();
+}
 /* Pos yayasan (maks 10%) dan platform (5%) terhitung otomatis dari
    harapan capaian: dasar kebutuhan = 85%, yayasan 10%, platform 5%.
    Biaya iklan di luar dasar persen (persen dari dana bersih sesudah
@@ -980,22 +1001,22 @@ let asalReview=false;
 function rincianBaku(terisi){
   const program=document.getElementById("cJenisCampaign")&&document.getElementById("cJenisCampaign").value==="program";
   const pos=program?POS_BAKU.filter(n=>!["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(n)):POS_BAKU;
-  const peta={}; (terisi||[]).forEach(x=>{ const nama=x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?POS_YAYASAN:x[0]; peta[nama]=[nama,x[1],Array.isArray(x[2])?x[2].map(y=>[y[0],y[1]]):[]]; });
+  const peta={}; (terisi||[]).forEach(x=>{ const nama=x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?POS_YAYASAN:x[0]; peta[nama]=[nama,x[1],Array.isArray(x[2])?x[2].map(normalSubAdmin):[]]; });
   const hasil=pos.map(nama=>peta[nama]||[nama,0,[]]);
   (terisi||[]).forEach(x=>{ const nama=x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?POS_YAYASAN:x[0]; if(!POS_BAKU.includes(nama)) hasil.push(peta[nama]); });
   return hasil;
 }
 const INFO_POS={
-"Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya. Jika penerima punya BPJS, pos ini dikosongkan saja.",
-"Operasional Pengobatan":"Biaya pendukung selama pengobatan di luar biaya rumah sakit: transport ke RS, makan dan penginapan pendamping, serta kebutuhan harian selama perawatan. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
-"Kebutuhan Penunjang Pengobatan":"Kebutuhan penunjang di luar rumah sakit, misalnya obat, susu khusus, popok, atau alat bantu. WAJIB berdasarkan resep/rekomendasi dokter. Pencairan dengan sistem reimburse wajib melampirkan kwitansi resmi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
-"Kebutuhan Utama Program":"Kebutuhan inti program penerima manfaat: barang, bantuan, atau kegiatan utama yang menjadi tujuan campaign. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
-"Kebutuhan Lainnya":"Kebutuhan tambahan di luar pos utama. WAJIB diberi penjelasan pada nama sub rinciannya agar donatur paham peruntukannya. Kosongkan bila tidak ada. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
-"Subsidi Silang Program":"Bagian dana yang dialokasikan untuk membantu program lain yang lebih mendesak. Pos ini dan pengajuannya terpisah; isi hanya bila memang direncanakan. Klik + Tambah Rincian, lalu isi nama dan nominalnya.",
-"Operasional Lembaga/Relawan Pendamping":"Hanya untuk pengaju lembaga, relawan, atau komunitas (bukan pribadi). Berisi biaya pendampingan dan penyaluran, diisi manual sebagai sub rincian. Relawan/komunitas kecil maksimal 5% kecuali nominal wajar disetujui admin; lembaga tanpa batas persen tetapi tidak melebihi total kebutuhan penerima manfaat. Tidak ada penolakan otomatis, dinilai admin saat verifikasi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama dan nominalnya.",
+"Biaya Rumah Sakit":"Hanya untuk penerima manfaat yang TIDAK memiliki BPJS. Isi biaya perawatan di rumah sakit: rawat inap, tindakan/operasi, obat dari RS, dan pemeriksaan penunjang. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis. Jika penerima punya BPJS, pos ini dikosongkan saja.",
+"Operasional Pengobatan":"Biaya pendukung selama pengobatan di luar biaya rumah sakit: transport ke RS, makan dan penginapan pendamping, serta kebutuhan harian selama perawatan. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Penunjang Pengobatan":"Kebutuhan penunjang di luar rumah sakit, misalnya obat, susu khusus, popok, atau alat bantu. WAJIB berdasarkan resep/rekomendasi dokter. Pencairan dengan sistem reimburse wajib melampirkan kwitansi resmi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Utama Program":"Kebutuhan inti program penerima manfaat: barang, bantuan, atau kegiatan utama yang menjadi tujuan campaign. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Kebutuhan Lainnya":"Kebutuhan tambahan di luar pos utama. WAJIB diberi penjelasan pada nama sub rinciannya agar donatur paham peruntukannya. Kosongkan bila tidak ada. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Subsidi Silang Program":"Bagian dana yang dialokasikan untuk membantu program lain yang lebih mendesak. Pos ini dan pengajuannya terpisah; isi hanya bila memang direncanakan. Klik + Tambah Rincian, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
+"Operasional Lembaga/Relawan Pendamping":"Hanya untuk pengaju lembaga, relawan, atau komunitas (bukan pribadi). Berisi biaya pendampingan dan penyaluran, diisi manual sebagai sub rincian. Relawan/komunitas kecil maksimal 5% kecuali nominal wajar disetujui admin; lembaga tanpa batas persen tetapi tidak melebihi total kebutuhan penerima manfaat. Tidak ada penolakan otomatis, dinilai admin saat verifikasi. Klik + Tambah Rincian untuk tiap kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.",
 "Operasional Yayasan SAPA (maks 10%)":"Biaya operasional yayasan, maksimal 10% dari dana bersih setelah biaya iklan dan admin bank. Berlaku sama untuk semua campaign termasuk zakat dan wakaf, kecuali ada kesepakatan dengan penerima manfaat. Nominalnya terhitung otomatis mengikuti total rincian/harapan capaian.",
 "Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)":"Biaya pengembangan dan pemeliharaan platform SAPA Sesama, 5% dari dana bersih setelah biaya iklan dan admin bank. Nominalnya terhitung otomatis mengikuti total rincian/harapan capaian.",
-"Estimasi Biaya Optimasi/Iklan":"Perkiraan biaya iklan/optimasi penggalangan. Pos ini selalu tampil; isi Rp0 bila campaign tidak diiklankan. Klik + Tambah Rincian, lalu isi nama dan nominalnya."
+"Estimasi Biaya Optimasi/Iklan":"Perkiraan biaya iklan/optimasi penggalangan. Pos ini selalu tampil; isi Rp0 bila campaign tidak diiklankan. Klik + Tambah Rincian, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis."
 };
 function infoPos(nama){
   let latar=document.getElementById("modalInfoPos");
@@ -1016,7 +1037,7 @@ function infoPos(nama){
     document.body.appendChild(latar);
   }
   document.getElementById("modalInfoPosJudul").textContent=nama;
-  document.getElementById("modalInfoPosIsi").textContent=INFO_POS[nama]||"Klik + Tambah Rincian untuk menambahkan kebutuhan, lalu isi nama dan nominalnya.";
+  document.getElementById("modalInfoPosIsi").textContent=INFO_POS[nama]||"Klik + Tambah Rincian untuk menambahkan kebutuhan, lalu isi nama kebutuhan, harga, dan banyaknya; jumlah terhitung otomatis.";
   latar.style.display="flex";
 }
 function gambarEditorRincian(){
@@ -1032,14 +1053,17 @@ function gambarEditorRincian(){
       </div>
       ${(pos[0]===POS_YAYASAN||pos[0]===POS_PLATFORM)
         ? `<div style="color:#5a7182;font-size:13px;margin-top:8px">Terhitung otomatis ${pos[0]===POS_YAYASAN?"maks 10%":"5%"} dari harapan capaian, mengikuti total rincian secara realtime.</div>`
-        : `<div style="display:grid;gap:8px;margin-top:10px">
-      ${pos[2].map((sub,j)=>`<div style="display:flex;gap:8px">
-        <input value="${esc(sub[0])}" placeholder="Nama sub rincian" style="flex:1" oninput="rincianAdmin[${i}][2][${j}][0]=this.value">
-        <input type="number" min="0" value="${Number(sub[1])||0}" placeholder="Nominal (Rp)" style="width:170px" oninput="rincianAdmin[${i}][2][${j}][1]=Number(this.value||0);hitungTotalRincianAdmin()">
+        : `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:10px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:38px"></span></div>
+      <div style="display:grid;gap:8px;margin-top:6px">
+      ${pos[2].map((subAwal,j)=>{const sub=normalSubAdmin(subAwal);rincianAdmin[i][2][j]=sub;return `<div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input value="${esc(sub[0])}" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0" oninput="rincianAdmin[${i}][2][${j}][0]=this.value">
+        <input type="number" min="0" value="${sub[2]}" placeholder="Harga (Rp)" style="flex:1 1 110px;min-width:0" oninput="ubahSubRincianAdmin(${i},${j},this,'harga')">
+        <input type="number" min="0" step="any" value="${sub[3]}" placeholder="Banyaknya" style="flex:0 1 75px;min-width:0" oninput="ubahSubRincianAdmin(${i},${j},this,'banyak')">
+        <input class="jumlahSubAdmin" type="number" min="0" value="${sub[1]}" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;background:#f4f8fa;font-weight:700">
         <button type="button" class="btn btn-merah btn-kecil" onclick="hapusSubRincianAdmin(${i},${j})">×</button>
-      </div>`).join("")}
+      </div>`}).join("")}
       </div>
-      <button type="button" class="btn btn-kecil" style="margin-top:10px" onclick="rincianAdmin[${i}][2].push(['',0]);gambarEditorRincian()">+ Tambah Rincian</button>`}
+      <button type="button" class="btn btn-kecil" style="margin-top:10px" onclick="rincianAdmin[${i}][2].push(['',0,0,1]);gambarEditorRincian()">+ Tambah Rincian</button>`}
     </div>`).join("") || '<p style="color:#6b7f8d">Belum ada pos. Tambahkan pos dari pilihan di bawah.</p>';
   hitungTotalRincianAdmin();
 }
@@ -1072,8 +1096,8 @@ function rincianDariEditor(){
   sesuaikanPosPersenAdmin();
   return rincianAdmin.map(pos=>{
     if(pos[0]===POS_YAYASAN||pos[0]===POS_PLATFORM) return [pos[0],pos[1],[]];
-    const sub=pos[2].filter(x=>x[0].trim());
-    return [pos[0], sub.length?sub.reduce((a,x)=>a+(Number(x[1])||0),0):pos[1], sub];
+    const sub=pos[2].map(normalSubAdmin).filter(x=>x[0].trim());
+    return [pos[0], sub.length?sub.reduce((a,x)=>a+x[1],0):pos[1], sub];
   });
 }
 
@@ -1126,7 +1150,7 @@ function unduhInstrumen(){
   <h2>Rincian Penggunaan Dana</h2>
   <table><tr><th>Pos / Sub rincian</th><th class="kanan">Nominal</th></tr>
   ${rincian.map((pos,i)=>`<tr><td><b>${i+1}. ${esc(pos[0])}</b></td><td class="kanan"><b>${rupiah(pos[1])}</b></td></tr>`+
-    pos[2].map((sub,j)=>`<tr><td style="padding-left:28px">${String.fromCharCode(97+j)}. ${esc(sub[0])}</td><td class="kanan">${rupiah(sub[1])}</td></tr>`).join("")).join("")}
+    pos[2].map((sub,j)=>`<tr><td style="padding-left:28px">${String.fromCharCode(97+j)}. ${labelSubAdmin(sub)}</td><td class="kanan">${rupiah(normalSubAdmin(sub)[1])}</td></tr>`).join("")).join("")}
   <tr><td><b>Total rincian</b></td><td class="kanan"><b>${rupiah(totalRincian)}</b></td></tr></table>
   <h2>Cerita &amp; Latar Belakang Program</h2>
   <div style="font-size:13.5px;line-height:1.7">${bersihkanHtmlCerita(document.getElementById("cCerita").innerHTML)}</div>
@@ -1756,7 +1780,7 @@ function gambarPengajuan(){
       const pelengkap=(Array.isArray(b.pelengkap_data)?b.pelengkap_data:[]).map((x,i)=>`<a ${atributBerkas(x&&x.url)} download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x&&x.keterangan?" ("+esc(x.keterangan)+")":""}</a>`);
       const semua=[...tautan,...pelengkap];
       return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
-    <b>Rincian:</b><br>${(Array.isArray(p.rincian)?p.rincian:[]).map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+esc(sub[0])+": "+rupiah(sub[1])).join("<br>"):"")).join("<br>")||"-"}<br>
+    <b>Rincian:</b><br>${(Array.isArray(p.rincian)?p.rincian:[]).map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
     <b>Cerita &amp; Latar Belakang Program:</b>
     <p style="white-space:pre-line;margin:6px 0">${esc(p.cerita||"")}</p>
     </div></details>
@@ -1978,7 +2002,7 @@ function unduhLaporanPencairan(){
   let sisa=d.boleh;
   const barisTahap=d.tahap.map((p,i)=>{ sisa-=(p.nominal||0)+(p.admin_bank_transfer||0);
     const tanggal=p.tanggal_cair||p.dibuat;
-    const rincian=(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>"<b>"+esc(r[0])+"</b>: "+rupiah(r[1])+(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+esc(s[0])+": "+rupiah(s[1])).join("")).join("<br>");
+    const rincian=(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>"<b>"+esc(r[0])+"</b>: "+rupiah(r[1])+(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+labelSubAdmin(s)+": "+rupiah(normalSubAdmin(s)[1])).join("")).join("<br>");
     return `<tr><td>${i+1}</td><td>${tanggal?new Date(tanggal).toLocaleDateString("id-ID"):"-"}</td><td>${rincian||esc(p.pos||"-")}</td><td>${esc(p.keperluan||"")}</td><td class="kanan">${rupiah(p.nominal)}</td><td class="kanan">${rupiah(p.admin_bank_transfer||0)}</td><td class="kanan">${rupiah(sisa)}</td></tr>`; }).join("");
   const w=window.open("","_blank");
   if(!w){ alert("Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi."); return; }
@@ -2179,7 +2203,7 @@ function gambarPencairan(){
       <label>Tanggal pencairan<input id="editCairTanggal${Number(p.id)||0}" type="date" value="${esc(p.tanggal_cair||"")}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>
       <label>Biaya admin bank transfer (Rp)<input id="editCairAdmin${Number(p.id)||0}" type="number" min="0" value="${Number(p.admin_bank_transfer)||0}" style="width:100%;padding:10px;border:1px solid #cfdde6;border-radius:9px"></label>`
       :`<span>Pos tujuan: <b>${esc(p.pos||"-")}</b> · Nominal: <b>${rupiah(p.nominal)}</b>${p.tanggal_cair?" · Tanggal pencairan: "+new Date(p.tanggal_cair).toLocaleDateString("id-ID"):""}${p.admin_bank_transfer?" · Admin bank transfer: "+rupiah(p.admin_bank_transfer):""}</span>
-      ${(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>`<span><b>${esc(r[0])}</b>: ${rupiah(r[1])}${(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+esc(s[0])+": "+rupiah(s[1])).join("")}</span>`).join("")}
+      ${(Array.isArray(p.rincian_pos)?p.rincian_pos:[]).map(r=>`<span><b>${esc(r[0])}</b>: ${rupiah(r[1])}${(r[2]||[]).map(s=>"<br>&nbsp;&nbsp;· "+labelSubAdmin(s)+": "+rupiah(normalSubAdmin(s)[1])).join("")}</span>`).join("")}
       ${p.status==="menunggu"?"<span style='color:#5a7182'>Isi pengajuan hanya dapat diubah admin kontrol penuh dan admin keuangan. Admin bidang lain dapat menyetujui atau menolak.</span>":""}` }
       ${p.status==="menunggu"&&punyaJobdesk("keuangan")?`<button type="button" class="btn" onclick="simpanEditPencairan(${Number(p.id)||0})">Edit &amp; Simpan Pengajuan</button>`:""}
     </div></details>
@@ -2199,7 +2223,8 @@ function gambarPosEditCair(p,c){
     const sub=terisi[nama]&&terisi[nama].length?terisi[nama]:(nominal[nama]?[["",0]]:[]);
     return `<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
-      <div data-edit-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:8px">${sub.map(s=>`<div style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" value="${esc(s[0]||"")}" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="${Number(s[1])||0}" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${Number(p.id)||0})">Hapus</button></div>`).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
+      <div data-edit-sub-pos="${esc(nama)}" style="display:grid;gap:6px;margin-top:6px">${sub.map(sAwal=>{const s=normalSubAdmin(sAwal);return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="namaSubEditCair" placeholder="Nama kebutuhan" value="${esc(s[0]||"")}" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="hargaSubEditCair" type="number" min="0" value="${s[2]}" placeholder="Harga (Rp)" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="banyakSubEditCair" type="number" min="0" step="any" value="${s[3]}" placeholder="Banyaknya" oninput="hitungTotalEditCair(${Number(p.id)||0})" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="jumlahSubEditCair" type="number" min="0" value="${s[1]}" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700"><button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${Number(p.id)||0})">Hapus</button></div>`}).join("")}</div>
       ${nominal[nama]?`<button type="button" class="btn btn-abu" style="margin-top:8px;padding:7px 12px" onclick="tambahSubEditCair(this,${Number(p.id)||0})">+ Tambah Sub Rincian</button>`:""}
     </div>`;
   }).join("");
@@ -2207,17 +2232,22 @@ function gambarPosEditCair(p,c){
 function tambahSubEditCair(tombol,id){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
   const baris=document.createElement("div");
-  baris.style.cssText="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center";
-  baris.innerHTML=`<input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
-    <input type="number" min="0" value="0" oninput="hitungTotalEditCair(${id})" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+  baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  baris.innerHTML=`<input class="namaSubEditCair" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="hargaSubEditCair" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="hitungTotalEditCair(${id})" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="banyakSubEditCair" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="hitungTotalEditCair(${id})" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="jumlahSubEditCair" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700">
     <button type="button" class="btn btn-abu" style="padding:7px 10px" onclick="this.parentElement.remove();hitungTotalEditCair(${id})">Hapus</button>`;
   wadah.appendChild(baris); baris.querySelector("input").focus();
 }
 function bacaPosEditCair(id){
   return [...document.querySelectorAll("#editCairDaftarPos"+id+" [data-edit-sub-pos]")].map(wadah=>{
     const sub=[...wadah.children].map(baris=>{
-      const isi=baris.querySelectorAll("input");
-      return [isi[0].value.trim(),Number(isi[1].value||0)];
+      const harga=Math.max(0,Number(baris.querySelector(".hargaSubEditCair")?.value||0));
+      const banyak=Math.max(0,Number(baris.querySelector(".banyakSubEditCair")?.value||0));
+      const jumlah=Math.round(harga*banyak);
+      const el=baris.querySelector(".jumlahSubEditCair"); if(el) el.value=jumlah;
+      return [baris.querySelector(".namaSubEditCair")?.value.trim()||"",jumlah,harga,banyak];
     }).filter(r=>r[1]>0);
     return [wadah.dataset.editSubPos,sub.reduce((x,r)=>x+r[1],0),sub];
   }).filter(r=>r[1]>0);

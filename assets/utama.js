@@ -620,9 +620,9 @@ window.addEventListener("resize", sesuaikanStat);
 const RINCIAN_BAWAAN={"Wahyu": [["Kaki palsu & penyesuaian", 21250000], ["Pengobatan & kontrol lanjutan", 10200000], ["Transportasi & akomodasi berobat", 5100000], ["Pendampingan relawan", 3400000], ["Kebutuhan penunjang pemulihan", 2550000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Noval": [["Operasi lanjutan & tindakan medis di Bandung", 25500000], ["Obat-obatan & kebutuhan perawatan", 34000000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Transportasi, akomodasi & kebutuhan penunjang pemulihan", 11475000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 10350000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 5175000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Givar": [["Operasi mata", 17000000], ["Bola mata palsu baru", 12750000], ["Transportasi & akomodasi ke Bandung", 6800000], ["Pendampingan selama pengobatan", 5950000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Aulia": [["Pengobatan & kemoterapi berkala", 18700000], ["Resep obat di luar BPJS", 8500000], ["Transportasi Tasikmalaya–Bandung", 7650000], ["Kebutuhan selama pengobatan & tempat tinggal sementara", 7650000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 5000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 2500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Rehan": [["Pengobatan & pemeriksaan lanjutan", 12750000], ["Susu khusus rekomendasi dokter", 5100000], ["Pendampingan selama perawatan", 4250000], ["Kebutuhan penunjang lainnya", 3400000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 3000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 1500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]], "Putri": [["Biaya rumah sakit & tindakan medis", 114750000], ["Pengobatan & perawatan lanjutan", 25500000], ["Kebutuhan penunjang pengobatan", 38250000], ["Pendampingan & pemantauan oleh relawan SAPA", 17000000], ["Operasional yayasan/lembaga pendamping (maks 10%)", 23000000], ["Pengembangan & pemeliharaan platform SAPA Sesama (5%)", 11500000], ["Biaya optimasi/iklan", 0], ["Biaya admin bank & pembayaran", 0], ["Subsidi silang program", 0]]};
 function kelompokkanRincian(daftar){
   daftar=daftar.map(r=>r[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?["Operasional Yayasan SAPA (maks 10%)",r[1],r[2]]:r);
-  if(daftar.some(r=>Array.isArray(r[2])&&r[2].length)) return daftar;
+  if(daftar.some(r=>Array.isArray(r[2])&&r[2].length)) return daftar.map(r=>[r[0],r[1],Array.isArray(r[2])?r[2].map(normalSubRincian):[]]);
   const grup={}; const urutan=[];
-  const tambah=(pos,sub,nominal)=>{ if(!grup[pos]){grup[pos]=[pos,0,[]];urutan.push(pos);} grup[pos][1]+=nominal; if(sub) grup[pos][2].push([sub,nominal]); };
+  const tambah=(pos,sub,nominal)=>{ if(!grup[pos]){grup[pos]=[pos,0,[]];urutan.push(pos);} grup[pos][1]+=nominal; if(sub) grup[pos][2].push([sub,nominal,nominal,1]); };
   daftar.forEach(r=>{
     const n=String(r[0]), low=n.toLowerCase(), v=Number(r[1])||0;
     if(low.includes("operasional yayasan")) tambah("Operasional Yayasan SAPA (maks 10%)",null,v);
@@ -639,6 +639,24 @@ function kelompokkanRincian(daftar){
   });
   const prioritas=["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping","Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"];
   return urutan.sort((a,b)=>prioritas.indexOf(a)-prioritas.indexOf(b)).map(k=>grup[k]);
+}
+function normalSubRincian(sub){
+  const jumlahLama=Number(sub&&sub[1])||0;
+  const harga=sub&&sub[2]!=null?Math.max(0,Number(sub[2])||0):jumlahLama;
+  const banyak=sub&&sub[3]!=null?Math.max(0,Number(sub[3])||0):1;
+  return [sub?sub[0]||"":"",Math.round(harga*banyak),harga,banyak];
+}
+function labelSubRincian(sub){
+  const x=normalSubRincian(sub);
+  return escHTML(x[0])+" ("+rp(x[2])+" × "+x[3]+")";
+}
+function perbaruiJumlahBaris(baris,hargaKelas,banyakKelas,jumlahKelas){
+  if(!baris) return 0;
+  const harga=Math.max(0,Number(baris.querySelector("."+hargaKelas)?.value||0));
+  const banyak=Math.max(0,Number(baris.querySelector("."+banyakKelas)?.value||0));
+  const jumlah=Math.round(harga*banyak);
+  const el=baris.querySelector("."+jumlahKelas); if(el) el.value=jumlah;
+  return jumlah;
 }
 function rincianCampaign(c){
   let daftar=[];
@@ -1587,12 +1605,15 @@ function gambarCampaignSaya(){
             const subs=Array.isArray(r[2])&&r[2].length?r[2]:[[r[0],nominal]];
             return `<div data-pos-saya="${escHTML(r[0]||"")}" style="border:1px solid #dbe7ee;border-radius:12px;padding:12px;display:grid;gap:8px">
               <b style="font-size:14px">${ri+1}. ${escHTML(r[0]||"")}</b>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:38px"></span></div>
               <div id="subRincianSaya${i}-${ri}" style="display:grid;gap:6px">
-              ${subs.map(sub=>`<div style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center">
-                <input class="namaSubSaya" placeholder="Nama kebutuhan" value="${escHTML(sub[0]||"")}" ${kunci} style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
-                <input class="nominalSubSaya" type="number" min="0" placeholder="Nominal (Rp)" value="${Number(sub[1])||0}" ${kunci} oninput="hitungRincianSaya(${i})" style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+              ${subs.map(subAwal=>{const sub=normalSubRincian(subAwal);return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <input class="namaSubSaya" placeholder="Nama kebutuhan" value="${escHTML(sub[0]||"")}" ${kunci} style="flex:2 1 180px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <input class="hargaSubSaya" type="number" min="0" placeholder="Harga (Rp)" value="${sub[2]}" ${kunci} oninput="hitungRincianSaya(${i})" style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <input class="banyakSubSaya" type="number" min="0" step="any" placeholder="Banyaknya" value="${sub[3]}" ${kunci} oninput="hitungRincianSaya(${i})" style="flex:0 1 75px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">
+                <input class="nominalSubSaya" type="number" min="0" placeholder="Jumlah (Rp)" value="${sub[1]}" readonly ${kunci} style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0;background:#f4f8fa;font-weight:700">
                 <button type="button" class="tombol" style="padding:8px 11px;background:#e8f2f7;color:var(--biru-gelap)" ${kunci} onclick="hapusSubRincianSaya(this,${i})">×</button>
-              </div>`).join("")}
+              </div>`}).join("")}
               </div>
               <div><button type="button" class="tombol tombol-biru" style="padding:8px 13px" ${kunci} onclick="tambahRincianSaya(${i},${ri})">+ Tambah Rincian</button></div>
             </div>`; }).join("");
@@ -1630,7 +1651,8 @@ function gambarCampaignSaya(){
             return baku.filter(nama=>!(pribadi&&nama==="Operasional Lembaga/Relawan Pendamping"))
               .map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
                 <span style="font-size:13.5px"><b>${escHTML(nama)}</b><br><small style="color:#5a7182">rencana ${rp(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
-                <div data-sub-pos="${escHTML(nama)}" style="display:grid;gap:6px;margin-top:8px">${nominal[nama]?`<div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center"><input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px"><button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button></div>`:""}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#5a7182;margin-top:8px"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:62px"></span></div>
+                <div data-sub-pos="${escHTML(nama)}" style="display:grid;gap:6px;margin-top:6px">${nominal[nama]?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="namaSubCair" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="hargaSubCair" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="perbaruiJumlahBaris(this.parentElement,'hargaSubCair','banyakSubCair','jumlahSubCair')" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="banyakSubCair" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="perbaruiJumlahBaris(this.parentElement,'hargaSubCair','banyakSubCair','jumlahSubCair')" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px"><input class="jumlahSubCair" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700"><button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button></div>`:""}</div>
                 ${nominal[nama]?`<button type="button" class="tombol" style="margin-top:8px;padding:7px 12px;background:#e8f2f7;color:var(--biru-gelap)" onclick="tambahSubCairSaya(this)">+ Tambah Sub Rincian</button>`:""}
               </div>`).join("");
           })()}
@@ -1645,7 +1667,7 @@ function gambarCampaignSaya(){
           if(!daftar.length) return "<span style='font-size:13px;color:#5a7182'>Belum ada pengajuan pencairan.</span>";
           return daftar.map(p=>{
             const label=p.status==="disetujui"?"Disetujui":p.status==="ditolak"?"Ditolak":"Menunggu pemeriksaan admin";
-            const rincian=Array.isArray(p.rincian_pos)?p.rincian_pos.map(r=>escHTML(r[0])+" "+rp(r[1])+(Array.isArray(r[2])&&r[2].length?" ("+r[2].map(x=>escHTML(x[0])+" "+rp(x[1])).join(", ")+")":"")).join(" · "):escHTML(p.pos||"");
+            const rincian=Array.isArray(p.rincian_pos)?p.rincian_pos.map(r=>escHTML(r[0])+" "+rp(r[1])+(Array.isArray(r[2])&&r[2].length?" ("+r[2].map(x=>labelSubRincian(x)+" "+rp(normalSubRincian(x)[1])).join(", ")+")":"")).join(" · "):escHTML(p.pos||"");
             return `<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;font-size:13.5px">
               <b>${rp(p.nominal)}</b> · ${label}${p.dibuat?" · "+new Date(p.dibuat).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):""}<br>
               <span style="color:#5a7182">${rincian}</span><br>
@@ -1706,9 +1728,11 @@ function isiSubSaya(i){
 function tambahRincianSaya(i,ri){
   const wadah=document.getElementById("subRincianSaya"+i+"-"+ri); if(!wadah) return;
   const baris=document.createElement("div");
-  baris.style.cssText="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center";
-  baris.innerHTML='<input class="namaSubSaya" placeholder="Nama kebutuhan" style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
-    +'<input class="nominalSubSaya" type="number" min="0" placeholder="Nominal (Rp)" oninput="hitungRincianSaya('+i+')" style="padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+  baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  baris.innerHTML='<input class="namaSubSaya" placeholder="Nama kebutuhan" style="flex:2 1 180px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+    +'<input class="hargaSubSaya" type="number" min="0" placeholder="Harga (Rp)" oninput="hitungRincianSaya('+i+')" style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+    +'<input class="banyakSubSaya" type="number" min="0" step="any" placeholder="Banyaknya" value="1" oninput="hitungRincianSaya('+i+')" style="flex:0 1 75px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0">'
+    +'<input class="nominalSubSaya" type="number" min="0" placeholder="Jumlah (Rp)" value="0" readonly style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:9px;min-width:0;background:#f4f8fa;font-weight:700">'
     +'<button type="button" class="tombol" style="padding:8px 11px;background:#e8f2f7;color:var(--biru-gelap)" onclick="hapusSubRincianSaya(this,'+i+')">×</button>';
   wadah.appendChild(baris);
 }
@@ -1728,7 +1752,7 @@ function hitungRincianSaya(i){
     const pos=kartu.dataset.posSaya;
     if(pos==="Operasional Yayasan SAPA (maks 10%)"||pos==="Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)") return;
     let jumlah=0;
-    kartu.querySelectorAll(".nominalSubSaya").forEach(el=>{ jumlah+=Number(el.value||0); });
+    kartu.querySelectorAll(".nominalSubSaya").forEach(el=>{ jumlah+=perbaruiJumlahBaris(el.parentElement,"hargaSubSaya","banyakSubSaya","nominalSubSaya"); });
     if(pos==="Estimasi Biaya Optimasi/Iklan") iklan+=jumlah; else dasar+=jumlah;
   });
   const bersih=dasar>0?Math.round(dasar/0.85):0;
@@ -1767,9 +1791,11 @@ function tutupDetailSaya(){
 function tambahSubCairSaya(tombol){
   const wadah=tombol.previousElementSibling; if(!wadah) return;
   const baris=document.createElement("div");
-  baris.style.cssText="display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center";
-  baris.innerHTML=`<input placeholder="Nama sub rincian" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
-    <input type="number" min="0" value="0" style="padding:9px;border:1px solid #cfdde6;border-radius:9px">
+  baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+  baris.innerHTML=`<input class="namaSubCair" placeholder="Nama kebutuhan" style="flex:2 1 180px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="hargaSubCair" type="number" min="0" value="0" placeholder="Harga (Rp)" oninput="perbaruiJumlahBaris(this.parentElement,'hargaSubCair','banyakSubCair','jumlahSubCair')" style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="banyakSubCair" type="number" min="0" step="any" value="1" placeholder="Banyaknya" oninput="perbaruiJumlahBaris(this.parentElement,'hargaSubCair','banyakSubCair','jumlahSubCair')" style="flex:0 1 75px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px">
+    <input class="jumlahSubCair" type="number" min="0" value="0" placeholder="Jumlah (Rp)" readonly style="flex:1 1 110px;min-width:0;padding:9px;border:1px solid #cfdde6;border-radius:9px;background:#f4f8fa;font-weight:700">
     <button type="button" class="tombol" style="padding:7px 10px;background:#e8f2f7;color:var(--biru-gelap)" onclick="this.parentElement.remove()">Hapus</button>`;
   wadah.appendChild(baris);
   baris.querySelector("input").focus();
@@ -1792,7 +1818,7 @@ async function ubahPencairanSaya(id,i){
   let rincianPos=Array.isArray(p.rincian_pos)?p.rincian_pos:null;
   if(rincianPos&&rincianPos.length===1){
     const sub=Array.isArray(rincianPos[0][2])&&rincianPos[0][2].length===1
-      ? [[rincianPos[0][2][0][0],nominal]] : rincianPos[0][2];
+      ? [[rincianPos[0][2][0][0],nominal,nominal,1]] : rincianPos[0][2].map(normalSubRincian);
     rincianPos=[[rincianPos[0][0],nominal,sub]];
   }
   const ubah={keperluan:keperluan.trim(),nominal:nominal};
@@ -1855,8 +1881,9 @@ async function ajukanPencairanSaya(i){
   const pesan=document.getElementById("cairPesan"+i);
   const rincianPos=[...document.querySelectorAll("#cairDaftarPos"+i+" [data-sub-pos]")].map(wadah=>{
     const sub=[...wadah.children].map(baris=>{
-      const isi=baris.querySelectorAll("input");
-      return [isi[0].value.trim(),Number(isi[1].value||0)];
+      const harga=Math.max(0,Number(baris.querySelector(".hargaSubCair")?.value||0));
+      const banyak=Math.max(0,Number(baris.querySelector(".banyakSubCair")?.value||0));
+      return [baris.querySelector(".namaSubCair")?.value.trim()||"",Math.round(harga*banyak),harga,banyak];
     }).filter(r=>r[1]>0);
     return [wadah.dataset.subPos,sub.reduce((a,r)=>a+r[1],0),sub];
   }).filter(r=>r[1]>0);
@@ -1953,7 +1980,7 @@ async function simpanCampaignSaya(i){
       if(r[0]==="Operasional Yayasan SAPA (maks 10%)") return [r[0],hitungSaya?hitungSaya.yayasan:0,[]];
       if(r[0]==="Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)") return [r[0],hitungSaya?hitungSaya.platform:0,[]];
       const wadah=document.getElementById("subRincianSaya"+i+"-"+ri);
-      const subs=wadah?[...wadah.children].map(baris=>[baris.querySelector(".namaSubSaya").value.trim(),Number(baris.querySelector(".nominalSubSaya").value||0)]).filter(sub=>sub[0]||sub[1]):[];
+      const subs=wadah?[...wadah.children].map(baris=>{const harga=Math.max(0,Number(baris.querySelector(".hargaSubSaya")?.value||0));const banyak=Math.max(0,Number(baris.querySelector(".banyakSubSaya")?.value||0));return [baris.querySelector(".namaSubSaya").value.trim(),Math.round(harga*banyak),harga,banyak];}).filter(sub=>sub[0]||sub[1]):[];
       return [r[0],subs.reduce((a,sub)=>a+sub[1],0),subs];
     });
     if(hitungSaya&&hitungSaya.dasar>0) target=hitungSaya.total;
@@ -2418,6 +2445,8 @@ function sesuaikanBpjs(){
     document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
       const judul=wadah.querySelector("b");
       if(judul&&judul.textContent.replace(/^\d+\.\s*/,"")==="Biaya Rumah Sakit"){
+        wadah.querySelectorAll(".pjSubHarga").forEach(x=>x.value=0);
+        wadah.querySelectorAll(".pjSubBanyak").forEach(x=>x.value=1);
         wadah.querySelectorAll(".pjSubNominal").forEach(x=>x.value=0);
         const nama=wadah.querySelector(".pjSubNama"); if(nama&&!nama.value) nama.value="Ditanggung BPJS";
       }});
@@ -2459,7 +2488,9 @@ function gambarRincianPengajuan(){
     const namaPos=judulPos?judulPos.textContent.replace(/^\d+\.\s*/,""):"";
     isianLama[namaPos]=[...wadah.querySelectorAll(":scope > div")].map(b=>[
       b.querySelector(".pjSubNama")?b.querySelector(".pjSubNama").value:"",
-      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""
+      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:"",
+      b.querySelector(".pjSubHarga")?b.querySelector(".pjSubHarga").value:(b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""),
+      b.querySelector(".pjSubBanyak")?b.querySelector(".pjSubBanyak").value:1
     ]).filter(x=>x[0]||x[1]);
     isianPerUrutan.push(isianLama[namaPos]);
   });
@@ -2469,6 +2500,7 @@ function gambarRincianPengajuan(){
     return `<div style="border:1px solid #dbe7ee;border-radius:12px;padding:12px">
       <b style="font-size:14.5px">${i+1}. ${escHTML(pos[0])}</b>
       <div style="color:var(--abu);font-size:12.5px;margin:3px 0 8px">${escHTML(pos[1])}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--abu)"><span style="flex:2 1 180px">Nama kebutuhan</span><span style="flex:1 1 110px">Harga (Rp)</span><span style="flex:0 1 75px">Banyaknya</span><span style="flex:1 1 110px">Jumlah (Rp)</span><span style="width:36px"></span></div>
       <div id="pjPos${i}" style="display:grid;gap:8px"></div>
       <button type="button" class="tombol tombol-biru" style="padding:9px 14px;margin-top:8px;font-size:13.5px" onclick="tambahBarisRincian(${i})">+ Tambah Rincian</button>
     </div>`;}).join("");
@@ -2480,8 +2512,11 @@ function gambarRincianPengajuan(){
       tambahBarisRincian(i);
       const wadah=document.getElementById("pjPos"+i);
       const baris=wadah.lastElementChild;
-      baris.querySelector(".pjSubNama").value=x[0];
-      baris.querySelector(".pjSubNominal").value=x[1];
+      const sub=normalSubRincian(x);
+      baris.querySelector(".pjSubNama").value=sub[0];
+      baris.querySelector(".pjSubHarga").value=sub[2];
+      baris.querySelector(".pjSubBanyak").value=sub[3];
+      baris.querySelector(".pjSubNominal").value=sub[1];
     });
   });
   hitungRincianPengajuan();
@@ -2489,10 +2524,12 @@ function gambarRincianPengajuan(){
 function tambahBarisRincian(i){
   const wadah=document.getElementById("pjPos"+i); if(!wadah) return;
   const baris=document.createElement("div");
-  baris.style.cssText="display:grid;grid-template-columns:1fr 130px 36px;gap:8px";
-  baris.innerHTML=`<input placeholder="Nama kebutuhan" class="pjSubNama" style="padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
-    <input type="number" min="0" placeholder="Nominal (Rp)" class="pjSubNominal" oninput="hitungRincianPengajuan()" style="padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
-    <button type="button" onclick="hapusBarisRincianPengajuan(this)" style="border:1px solid #cfdde6;border-radius:10px;background:#fff;cursor:pointer">×</button>`;
+  baris.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  baris.innerHTML=`<input placeholder="Nama kebutuhan" class="pjSubNama" style="flex:2 1 180px;padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+    <input type="number" min="0" placeholder="Harga (Rp)" class="pjSubHarga" oninput="hitungRincianPengajuan()" style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+    <input type="number" min="0" step="any" placeholder="Banyaknya" value="1" class="pjSubBanyak" oninput="hitungRincianPengajuan()" style="flex:0 1 75px;padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0">
+    <input type="number" min="0" placeholder="Jumlah (Rp)" value="0" readonly class="pjSubNominal" style="flex:1 1 110px;padding:10px;border:1px solid #cfdde6;border-radius:10px;min-width:0;background:#f4f8fa;font-weight:700">
+    <button type="button" onclick="hapusBarisRincianPengajuan(this)" style="width:36px;border:1px solid #cfdde6;border-radius:10px;background:#fff;cursor:pointer">×</button>`;
   wadah.appendChild(baris);
 }
 function hapusBarisRincianPengajuan(tombol){
@@ -2510,8 +2547,10 @@ function bacaRincianPengajuan(){
     const sub=[];
     wadah.querySelectorAll(":scope > div").forEach(b=>{
       const nama=b.querySelector(".pjSubNama").value.trim();
-      const nominal=parseInt(b.querySelector(".pjSubNominal").value||"0",10);
-      if(nama&&nominal>0) sub.push([nama,nominal]);
+      const harga=Math.max(0,Number(b.querySelector(".pjSubHarga")?.value||0));
+      const banyak=Math.max(0,Number(b.querySelector(".pjSubBanyak")?.value||0));
+      const nominal=perbaruiJumlahBaris(b,"pjSubHarga","pjSubBanyak","pjSubNominal");
+      if(nama&&nominal>0) sub.push([nama,nominal,harga,banyak]);
     });
     const total=sub.reduce((a,x)=>a+x[1],0);
     if(total>0) hasil.push([pos[0],total,sub]);
@@ -2664,8 +2703,11 @@ async function ubahProgramSaya(i){
         kotak.innerHTML="";
         sub.forEach(x=>{ tambahBarisRincian(Number(kotak.id.replace("pjPos","")));
           const baris=kotak.lastElementChild;
-          baris.querySelector(".pjSubNama").value=x[0]||pos[0];
-          baris.querySelector(".pjSubNominal").value=x[1]||0; });
+          const sub=normalSubRincian(x);
+          baris.querySelector(".pjSubNama").value=sub[0]||pos[0];
+          baris.querySelector(".pjSubHarga").value=sub[2];
+          baris.querySelector(".pjSubBanyak").value=sub[3];
+          baris.querySelector(".pjSubNominal").value=sub[1]; });
       });
     });
     hitungRincianPengajuan();
@@ -2699,7 +2741,9 @@ function kumpulDraftGalang(email){
     const pos=judul.textContent.replace(/^\d+\.\s*/,"");
     const sub=[...wadah.querySelectorAll(":scope [id^='pjPos'] > div")].map(b=>[
       b.querySelector(".pjSubNama")?b.querySelector(".pjSubNama").value:"",
-      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:""]);
+      b.querySelector(".pjSubNominal")?b.querySelector(".pjSubNominal").value:"",
+      b.querySelector(".pjSubHarga")?b.querySelector(".pjSubHarga").value:"",
+      b.querySelector(".pjSubBanyak")?b.querySelector(".pjSubBanyak").value:1]);
     rincian.push([pos,sub]);
   });
   return {email:email||"",jenis:ambil("pjJenis"),nama:ambil("pjNama"),wa:ambil("pjWa"),
@@ -2802,8 +2846,11 @@ async function muatDraftGalang(){
         kotak.innerHTML="";
         (sub.length?sub:[["",""]]).forEach(x=>{ tambahBarisRincian(Number(kotak.id.replace("pjPos","")));
           const baris=kotak.lastElementChild;
-          baris.querySelector(".pjSubNama").value=x[0]||"";
-          baris.querySelector(".pjSubNominal").value=x[1]||""; });
+          const sub=normalSubRincian(x);
+          baris.querySelector(".pjSubNama").value=sub[0]||"";
+          baris.querySelector(".pjSubHarga").value=x[2]==null?"":sub[2];
+          baris.querySelector(".pjSubBanyak").value=sub[3];
+          baris.querySelector(".pjSubNominal").value=sub[1]||""; });
       });
     });
     hitungRincianPengajuan();
@@ -3113,7 +3160,7 @@ function bukaRincian(){
       const sub=Array.isArray(r[2])?r[2]:[];
       return `<div style="padding:9px 0;border-bottom:1px solid #e6f0f4;font-size:14px">
         <div style="display:flex;justify-content:space-between;gap:12px"><b>${i+1}. ${escHTML(nama)}</b><b style="white-space:nowrap">${rp(r[1])}</b></div>
-        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${escHTML(x[0])}</span><span style="white-space:nowrap">${rp(x[1])}</span></div>`).join("")+'</div>':''}
+        ${sub.length?'<div style="margin-top:4px;display:grid;gap:3px">'+sub.map((x,j)=>{const s=normalSubRincian(x);return `<div style="display:flex;justify-content:space-between;gap:12px;padding-left:18px;color:#3c4f5e;font-size:13.5px"><span>${String.fromCharCode(97+j)}. ${labelSubRincian(s)}</span><span style="white-space:nowrap">${rp(s[1])}</span></div>`}).join("")+'</div>':''}
       </div>`;}).join("")
     +`<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0 2px;font-size:14px"><b>Harapan capaian</b><b style="color:var(--biru-gelap);white-space:nowrap">${rp(campaignAktif.target)}</b></div>`
     +(()=>{ const c=campaignAktif;
