@@ -540,11 +540,11 @@ function renderCerita(teks){
   });
   /* Span ukuran dari editor penggalang menjadi penanda teks baku;
      hanya data-ukuran dikenal / font-size persis daftar baku. */
-  const petaPx={"13":"kecil","15":"normal","18":"besar","22":"judul"};
+  const petaPx={"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"};
   let sebelumUkuran;
   do{
     sebelumUkuran=t;
-    t=t.replace(/<span\b[^>]*?(?:data-ukuran=["'](kecil|normal|besar|judul)["']|style=["'][^"']*font-size\s*:\s*(13|15|18|22)px[^"']*["'])[^>]*>((?:(?!<\/?span\b)[\s\S])*?)<\/span>/gi,
+    t=t.replace(/<span\b[^>]*?(?:data-ukuran=["'](kecil|normal|besar|judul)["']|style=["'][^"']*font-size\s*:\s*(13|14|15|16|18|20|22|24)px[^"']*["'])[^>]*>((?:(?!<\/?span\b)[\s\S])*?)<\/span>/gi,
       function(m,dariData,px,isi){ return "[[ukuran:"+(dariData||petaPx[px])+"]]"+isi+"[[/ukuran]]"; });
   }while(t!==sebelumUkuran);
   t=t.replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi,"**$2**")
@@ -591,9 +591,9 @@ function renderCerita(teks){
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
   /* Penanda ukuran dirender hanya dengan gaya tetap daftar baku;
      penanda tutup berlebih dibuang, yang belum tertutup ditutup. */
-  const gaya={kecil:"font-size:13px;line-height:1.55",normal:"font-size:15px;line-height:1.65",
-    besar:"font-size:18px;line-height:1.55",
-    judul:"display:block;font-size:22px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"};
+  const gaya={kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
+    besar:"font-size:20px;line-height:1.55",
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"};
   let keluar="",terakhir=0; const tumpukan=[];
   const pola=/\[\[ukuran:(kecil|normal|besar|judul)\]\]|\[\[\/ukuran\]\]/g;
   let cocok;

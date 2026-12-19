@@ -42,9 +42,9 @@ function urlAman(v){
   return "";
 }
 function gayaUkuranCerita(ukuran){
-  return {kecil:"font-size:13px;line-height:1.55",normal:"font-size:15px;line-height:1.65",
-    besar:"font-size:18px;line-height:1.55",
-    judul:"display:block;font-size:22px;line-height:1.35;font-weight:800;color:#0a5a84;margin:14px 0 6px"}[ukuran]||"";
+  return {kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
+    besar:"font-size:20px;line-height:1.55",
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:#0a5a84;margin:14px 0 6px"}[ukuran]||"";
 }
 function bersihkanHtmlCerita(html){
   const doc=new DOMParser().parseFromString(String(html||"")
@@ -57,8 +57,8 @@ function bersihkanHtmlCerita(html){
     let ukuran="";
     if(el.tagName==="SPAN"){
       const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
-      const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|15|18|22)px/i);
-      ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","15":"normal","18":"besar","22":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
+      const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
+      ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
     }
     [...el.attributes].forEach(a=>{
       const nama=a.name.toLowerCase();
@@ -931,6 +931,28 @@ function sisipLinkCerita(){
   if(!/^https?:\/\//i.test(url.trim())){ alert("Alamat link harus diawali http:// atau https://"); return; }
   document.execCommand("createLink",false,url.trim());
 }
+/* Posisi kursor terakhir di editor cerita disimpan terus, karena klik
+   tombol Sisipkan Foto dan unggahan asinkron menghilangkan seleksi;
+   tanpa ini foto selalu masuk di awal cerita sesudah ed.focus(). */
+let rentangTerakhirCeritaAdmin=null;
+document.addEventListener("selectionchange",()=>{
+  const ed=document.getElementById("cCerita"), pilihan=window.getSelection();
+  if(ed&&pilihan&&pilihan.rangeCount&&ed.contains(pilihan.anchorNode)&&ed.contains(pilihan.focusNode))
+    rentangTerakhirCeritaAdmin=pilihan.getRangeAt(0).cloneRange();
+});
+function sisipkanFotoDiKursorAdmin(ed,url){
+  ed.focus();
+  const pilihan=window.getSelection();
+  let rentang=rentangTerakhirCeritaAdmin;
+  if(!rentang||!ed.contains(rentang.startContainer)||!ed.contains(rentang.endContainer)){
+    rentang=document.createRange(); rentang.selectNodeContents(ed); rentang.collapse(false);
+  }else rentang=rentang.cloneRange();
+  rentang.collapse(false);
+  pilihan.removeAllRanges(); pilihan.addRange(rentang);
+  document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+  if(pilihan.rangeCount&&ed.contains(pilihan.anchorNode))
+    rentangTerakhirCeritaAdmin=pilihan.getRangeAt(0).cloneRange();
+}
 async function sisipFotoCerita(){
   if(!wajibJobdesk(["campaign","sapa"],"menyisipkan foto cerita")) return;
   const status=document.getElementById("cFotoSisipStatus");
@@ -940,8 +962,7 @@ async function sisipFotoCerita(){
   try{
     const url=await unggahFoto("cFotoSisipFile");
     if(!url){ status.textContent="Pilih foto dulu."; return; }
-    ed.focus();
-    document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+    sisipkanFotoDiKursorAdmin(ed,url);
     status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/15).";
   }catch(e){ status.textContent=e.message; }
   document.getElementById("cFotoSisipFile").value="";
@@ -953,8 +974,8 @@ function ceritaKeTeks(){
      format cerita admin dan hanya dirender publik dari daftar aman. */
   klon.querySelectorAll("span").forEach(el=>{
     const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
-    const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|15|18|22)px/i);
-    const ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","15":"normal","18":"besar","22":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
+    const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
+    const ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
     if(ukuran) el.replaceWith(document.createTextNode("[[ukuran:"+ukuran+"]]"),...el.childNodes,document.createTextNode("[[/ukuran]]"));
   });
   klon.querySelectorAll("img").forEach(img=>img.replaceWith(document.createTextNode(N+N+"[[foto:"+img.src+"]]"+N+N)));

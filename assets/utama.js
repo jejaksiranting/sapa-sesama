@@ -118,9 +118,9 @@ function hitungKeuangan(terkumpul,iklan,bank,dicairkan,menunggu,kunciYayasan,kun
     saldo:Math.max(0,bersih-yayasan-platform-cair-tunggu)};
 }
 function gayaUkuranCerita(ukuran){
-  return {kecil:"font-size:13px;line-height:1.55",normal:"font-size:15px;line-height:1.65",
-    besar:"font-size:18px;line-height:1.55",
-    judul:"display:block;font-size:22px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"}[ukuran]||"";
+  return {kecil:"font-size:14px;line-height:1.55",normal:"font-size:16px;line-height:1.65",
+    besar:"font-size:20px;line-height:1.55",
+    judul:"display:block;font-size:24px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"}[ukuran]||"";
 }
 function bersihkanHTMLCerita(html){
   const wadah=document.createElement("div");
@@ -133,13 +133,13 @@ function bersihkanHTMLCerita(html){
   [...wadah.querySelectorAll("*")].forEach(el=>{
     if(!boleh.has(el.tagName)){ el.replaceWith(...el.childNodes); return; }
     /* Ukuran huruf hanya dari daftar baku: data-ukuran dikenal, atau
-       tempelan font-size persis 13/15/18/22px. Gaya bebas dibuang dan
+       tempelan font-size persis 14/16/20/24px (ukuran lama 13/15/18/22px tetap dikenali). Gaya bebas dibuang dan
        gaya tampil ditulis ulang dari daftar baku, bukan dari masukan. */
     let ukuran="";
     if(el.tagName==="SPAN"){
       const dariData=String(el.getAttribute("data-ukuran")||"").toLowerCase();
-      const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|15|18|22)px/i);
-      ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","15":"normal","18":"besar","22":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
+      const cocokGaya=String(el.getAttribute("style")||"").match(/font-size\s*:\s*(13|14|15|16|18|20|22|24)px/i);
+      ukuran=gayaUkuranCerita(dariData)?dariData:({"13":"kecil","14":"kecil","15":"normal","16":"normal","18":"besar","20":"besar","22":"judul","24":"judul"}[cocokGaya?cocokGaya[1]:""]||"");
     }
     [...el.attributes].forEach(a=>{
       const nama=a.name.toLowerCase();
@@ -2434,6 +2434,28 @@ function sisipLinkPengajuan(){
   const url=prompt('Alamat link untuk "'+dipilih+'":',"https://");
   if(url) document.execCommand("createLink",false,url);
 }
+/* Posisi kursor terakhir di editor cerita disimpan terus, karena klik
+   tombol Sisipkan Foto dan unggahan asinkron menghilangkan seleksi;
+   tanpa ini foto selalu masuk di awal cerita sesudah ed.focus(). */
+let rentangTerakhirCeritaPengajuan=null;
+document.addEventListener("selectionchange",()=>{
+  const ed=document.getElementById("pjCerita"), pilihan=window.getSelection();
+  if(ed&&pilihan&&pilihan.rangeCount&&ed.contains(pilihan.anchorNode)&&ed.contains(pilihan.focusNode))
+    rentangTerakhirCeritaPengajuan=pilihan.getRangeAt(0).cloneRange();
+});
+function sisipkanFotoDiKursorPengajuan(ed,url){
+  ed.focus();
+  const pilihan=window.getSelection();
+  let rentang=rentangTerakhirCeritaPengajuan;
+  if(!rentang||!ed.contains(rentang.startContainer)||!ed.contains(rentang.endContainer)){
+    rentang=document.createRange(); rentang.selectNodeContents(ed); rentang.collapse(false);
+  }else rentang=rentang.cloneRange();
+  rentang.collapse(false);
+  pilihan.removeAllRanges(); pilihan.addRange(rentang);
+  document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+  if(pilihan.rangeCount&&ed.contains(pilihan.anchorNode))
+    rentangTerakhirCeritaPengajuan=pilihan.getRangeAt(0).cloneRange();
+}
 async function sisipFotoPengajuan(){
   const status=document.getElementById("pjFotoSisipStatus"), ed=document.getElementById("pjCerita");
   if(ed.querySelectorAll("img").length>=15){ status.textContent="Maksimal 15 foto dalam satu cerita."; return; }
@@ -2456,8 +2478,7 @@ async function sisipFotoPengajuan(){
     const {error}=await klienPublik().storage.from("media").upload(nama,blob,{contentType:"image/jpeg"});
     if(error){ status.textContent="Berkas gagal diunggah. Coba lagi."; return; }
     const url=klienPublik().storage.from("media").getPublicUrl(nama).data.publicUrl;
-    ed.focus();
-    document.execCommand("insertHTML",false,'<img src="'+url+'" style="max-width:100%;border-radius:12px;margin:14px auto;display:block"><p><br></p>');
+    sisipkanFotoDiKursorPengajuan(ed,url);
     status.textContent="Foto tersisip ("+ed.querySelectorAll("img").length+"/15).";
   }catch(e){ status.textContent="Foto tidak bisa diproses. Coba foto lain."; }
   document.getElementById("pjFotoSisipFile").value="";
