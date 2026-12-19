@@ -27,10 +27,7 @@ begin
     return rincian;
   end if;
 
-  select coalesce(bool_or(elem->>0 in ('Biaya Rumah Sakit','Operasional Pengobatan','Kebutuhan Penunjang Pengobatan')), false)
-    into kesehatan
-    from jsonb_array_elements(rincian) elem;
-  kesehatan := kesehatan and not program;
+  kesehatan := not program;
 
   select coalesce(sum((elem->>1)::numeric), 0) > 0
     into utama_terisi
@@ -99,8 +96,8 @@ declare
   total_lama numeric;
   total_baru numeric;
 begin
-  for r in select id, slug, penggalang, jenis_campaign, rincian from public.campaigns loop
-    baru := pg_temp.standarkan_rincian(r.rincian, r.jenis_campaign = 'program' or r.penggalang = 'SAPA Sesama');
+  for r in select id, slug, penggalang, jenis_campaign, kategori, rincian from public.campaigns loop
+    baru := pg_temp.standarkan_rincian(r.rincian, r.jenis_campaign = 'program' or r.penggalang = 'SAPA Sesama' or coalesce(r.kategori,'') not in ('Kesehatan','Pengobatan Bayi & Anak','Pengobatan Remaja & Dewasa','Pengobatan Lansia','Ibu & Persalinan','Alat Bantu Medis','Operasi','Rawat Inap','Pengobatan Kanker','Cuci Darah','Kesehatan Jiwa'));
     select coalesce(sum((e->>1)::numeric),0) into total_lama from jsonb_array_elements(coalesce(r.rincian,'[]'::jsonb)) e;
     select coalesce(sum((e->>1)::numeric),0) into total_baru from jsonb_array_elements(coalesce(baru,'[]'::jsonb)) e;
     if total_lama <> total_baru then
@@ -111,8 +108,8 @@ begin
     end if;
   end loop;
 
-  for r in select id, jenis_campaign, rincian from public.pengajuan loop
-    baru := pg_temp.standarkan_rincian(r.rincian, r.jenis_campaign = 'program');
+  for r in select id, jenis_campaign, kategori, rincian from public.pengajuan loop
+    baru := pg_temp.standarkan_rincian(r.rincian, r.jenis_campaign = 'program' or coalesce(r.kategori,'') not in ('Kesehatan','Pengobatan Bayi & Anak','Pengobatan Remaja & Dewasa','Pengobatan Lansia','Ibu & Persalinan','Alat Bantu Medis','Operasi','Rawat Inap','Pengobatan Kanker','Cuci Darah','Kesehatan Jiwa'));
     select coalesce(sum((e->>1)::numeric),0) into total_lama from jsonb_array_elements(coalesce(r.rincian,'[]'::jsonb)) e;
     select coalesce(sum((e->>1)::numeric),0) into total_baru from jsonb_array_elements(coalesce(baru,'[]'::jsonb)) e;
     if total_lama <> total_baru then

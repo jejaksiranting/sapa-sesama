@@ -663,7 +663,7 @@ function targetPosKhusus(nama,daftar,program){
 function kelompokkanRincian(daftar,program){
   daftar=(daftar||[]).filter(r=>Array.isArray(r)).map(r=>r[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?["Operasional Yayasan SAPA (maks 10%)",r[1],r[2]]:r);
   const adaSub=daftar.some(r=>Array.isArray(r[2])&&r[2].length);
-  const kesehatan=!program&&daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const kesehatan=!program;
   const grup={};
   const tambah=(pos,subs,nominal)=>{
     if(!grup[pos]) grup[pos]=[pos,0,[]];
@@ -699,7 +699,7 @@ function kelompokkanRincian(daftar,program){
   return POS_RINCIAN_BAKU.filter(nama=>grup[nama]).map(nama=>grup[nama]);
 }
 function programCampaign(c,daftar){
-  return String(c.jenisCampaign||c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama"||((daftar||[]).some(r=>r[0]==="Kebutuhan Utama Program")&&!(daftar||[]).some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
+  return String(c.jenisCampaign||c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama";
 }
 function normalSubRincian(sub){
   const jumlahLama=Number(sub&&sub[1])||0;
@@ -721,7 +721,9 @@ function perbaruiJumlahBaris(baris,hargaKelas,banyakKelas,jumlahKelas){
 }
 function rincianCampaign(c){
   let daftar=[];
-  const program=programCampaign(c,c.rincian);
+  /* Struktur terkunci: kesehatan satu penerima = pos kesehatan;
+     program umum & non-kesehatan satu penerima = Kebutuhan Utama/Lainnya. */
+  const program=programCampaign(c,c.rincian)||indukKategori(c.kategori)!=="Kesehatan";
   if(c.rincian && c.rincian.length) daftar=kelompokkanRincian(c.rincian,program);
   else for(const k in RINCIAN_BAWAAN) if(c.judul.includes(k)){ daftar=kelompokkanRincian(RINCIAN_BAWAAN[k],false); break; }
   if(!daftar.length) return [];
@@ -1646,7 +1648,7 @@ function gambarCampaignSaya(){
           const bakuSaya=(kesehatanSaya?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"])
             .filter(nama=>!(pribadiSaya&&nama==="Operasional Lembaga/Relawan Pendamping"))
             .concat(["Operasional Yayasan SAPA (maks 10%)","Pengembangan & Pemeliharaan Platform SAPA Sesama (5%)","Estimasi Biaya Optimasi/Iklan"]);
-          const petaSaya={}; kelompokkanRincian(daftar,programSaya).forEach(r=>{ petaSaya[r[0]]=r; });
+          const petaSaya={}; kelompokkanRincian(daftar,!kesehatanSaya).forEach(r=>{ petaSaya[r[0]]=r; });
           daftar=bakuSaya.map(nama=>petaSaya[nama]||[nama,0,[]]);
           c.rincian=daftar;
           const nilaiAwal=r=>{ const subs=Array.isArray(r[2])&&r[2].length?r[2]:null; return subs?subs.reduce((a,x)=>a+(Number(x[1])||0),0):(Number(r[1])||0); };
@@ -1711,8 +1713,8 @@ function gambarCampaignSaya(){
         <div id="cairDaftarPos${i}" style="display:grid;gap:8px">
           ${(()=>{ const daftarMentah=Array.isArray(c.rincian)?c.rincian:[];
             const program=programCampaign(c,daftarMentah);
-            const daftar=kelompokkanRincian(daftarMentah,program);
-            const kesehatan=!program&&(indukKategori(c.kategori)==="Kesehatan"||daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
+            const kesehatan=!program&&indukKategori(c.kategori)==="Kesehatan";
+            const daftar=kelompokkanRincian(daftarMentah,!kesehatan);
             const pribadi=String(c.jenis_pengaju||"").toLowerCase()==="pribadi";
             const baku=kesehatan?["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"]:["Kebutuhan Utama Program","Kebutuhan Lainnya","Subsidi Silang Program","Operasional Lembaga/Relawan Pendamping"];
             const nominal={}; daftar.forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
@@ -2865,7 +2867,7 @@ async function ubahProgramSaya(i){
     pelengkap.innerHTML=lama.length?`<div style="font-size:13px;color:#5a7182">${lama.length} file pelengkap lama tersimpan (hanya terlihat admin) dan tetap dipertahankan. Tambah file baru di bawah ini bila perlu.</div>`:"";
   }
   try{ gambarRincianPengajuan();
-    kelompokkanRincian(c.rincian||[],programCampaign(c,c.rincian)).forEach(pos=>{
+    kelompokkanRincian(c.rincian||[],programCampaign(c,c.rincian)||indukKategori(c.kategori)!=="Kesehatan").forEach(pos=>{
       document.querySelectorAll("#pjRincian > div").forEach(wadah=>{
         const judul=wadah.querySelector("b");
         if(!judul||judul.textContent.replace(/^\d+\.\s*/,"")!==pos[0]) return;

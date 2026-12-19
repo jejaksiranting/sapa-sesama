@@ -828,7 +828,12 @@ function pilihPcCampaign(){
   if(c){ document.getElementById("pcCampaign").value=c.id; sesuaikanPosPencairan(c); }
 }
 function programCampaignAdmin(c,daftar){
-  return String(c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama"||((daftar||[]).some(r=>r[0]==="Kebutuhan Utama Program")&&!(daftar||[]).some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0])));
+  return String(c.jenis_campaign||"")==="program"||String(c.penggalang||"")==="SAPA Sesama";
+}
+/* Struktur terkunci: kesehatan satu penerima = pos kesehatan;
+   program umum & non-kesehatan satu penerima = Kebutuhan Utama/Lainnya. */
+function umumCampaignAdmin(c,daftar){
+  return programCampaignAdmin(c,daftar)||indukKategori(c.kategori)!=="Kesehatan";
 }
 function posUntukCampaign(c){
   const daftar=Array.isArray(c.rincian)?c.rincian:[];
@@ -842,7 +847,7 @@ function posUntukCampaign(c){
 function sesuaikanPosPencairan(c){
   const wadah=document.getElementById("pcDaftarPos"); if(!wadah||!c) return;
   const pos=posUntukCampaign(c);
-  const nominal={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  const nominal={}; standarkanRincianAdmin(c.rincian,umumCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
   wadah.innerHTML=pos.map(nama=>`<div style="border:1px solid #e3edf3;border-radius:10px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
       <span style="font-size:14px"><b>${esc(nama)}</b><br><small style="color:#5a7182">rencana ${rupiah(nominal[nama]||0)}${nominal[nama]?"":" (Rp0, tidak bisa dicairkan)"}</small></span>
@@ -1143,7 +1148,7 @@ let asalReview=false;
    kesehatan perorangan mengikuti pos kesehatan baku. Total tetap. */
 function standarkanRincianAdmin(terisi,program){
   const daftar=(terisi||[]).filter(x=>Array.isArray(x)).map(x=>x[0]==="Operasional Yayasan SAPA Tasikmalaya (maks 10%)"?[POS_YAYASAN,x[1],x[2]]:x);
-  const kesehatan=!program&&daftar.some(r=>["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(r[0]));
+  const kesehatan=!program;
   const nilai=r=>Array.isArray(r[2])&&r[2].length?r[2].reduce((s,x)=>s+normalSubAdmin(x)[1],0):(Number(r[1])||0);
   const utama=daftar.find(r=>r[0]==="Kebutuhan Utama Program");
   const utamaTerisi=utama?nilai(utama)>0:false;
@@ -1169,9 +1174,12 @@ function standarkanRincianAdmin(terisi,program){
   return POS_BAKU.filter(nama=>peta[nama]).map(nama=>peta[nama]);
 }
 function rincianBaku(terisi){
-  const program=document.getElementById("cJenisCampaign")&&document.getElementById("cJenisCampaign").value==="program";
-  const pos=program?POS_BAKU.filter(n=>!["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(n)):POS_BAKU;
-  const peta={}; standarkanRincianAdmin(terisi,program).forEach(x=>{ peta[x[0]]=x; });
+  const jenis=document.getElementById("cJenisCampaign")?document.getElementById("cJenisCampaign").value:"";
+  const kategori=document.getElementById("cKategori")?document.getElementById("cKategori").value:"";
+  const umum=jenis==="program"||indukKategori(kategori)!=="Kesehatan";
+  const pos=umum?POS_BAKU.filter(n=>!["Biaya Rumah Sakit","Operasional Pengobatan","Kebutuhan Penunjang Pengobatan"].includes(n))
+                :POS_BAKU.filter(n=>n!=="Kebutuhan Utama Program");
+  const peta={}; standarkanRincianAdmin(terisi,umum).forEach(x=>{ peta[x[0]]=x; });
   return pos.map(nama=>peta[nama]||[nama,0,[]]);
 }
 const INFO_POS={
@@ -1338,6 +1346,9 @@ function sesuaikanJenisCampaignAdmin(){
     const el=document.getElementById(id);
     if(el&&el.parentElement) el.parentElement.style.display=program?"none":"";
   });
+  if(typeof rincianAdmin!=="undefined"&&rincianAdmin.length&&document.getElementById("editorRincian")){
+    rincianAdmin=rincianBaku(rincianDariEditor()); gambarEditorRincian();
+  }
 }
 const KUNCI_DRAFT_ADMIN="draftAdminSapa";
 const KOLOM_DRAFT_ADMIN=["cJudul","cSlug","cKategori","cSubkategori","cJenisCampaign","cJenisPengaju","cPenggalang","cTarget","cSisa","cBerakhir","cStatus","cPrioritas","cTerverifikasi","cFotoUrl","cNamaPenerima","cNikPenerima","cKkPenerima","cAlamatPenerima","cTeleponPenerima","cWilayah","cDiagnosis","cAjakan","cUsia","cNamaLembaga","cNamaPenggalang","cNikPenggalang","cAlamatPenggalang","cTeleponPenggalang"];
@@ -1950,7 +1961,7 @@ function gambarPengajuan(){
       const pelengkap=(Array.isArray(b.pelengkap_data)?b.pelengkap_data:[]).map((x,i)=>`<a ${atributBerkas(x&&x.url)} download target="_blank" rel="noopener">Unduh pelengkap data ${i+1}${x&&x.keterangan?" ("+esc(x.keterangan)+")":""}</a>`);
       const semua=[...tautan,...pelengkap];
       return semua.length?"<b>Berkas admin:</b><br>"+semua.join("<br>")+"<br>":""; })():""}
-    <b>Rincian:</b><br>${standarkanRincianAdmin(p.rincian,String(p.jenis_campaign||"")==="program").map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
+    <b>Rincian:</b><br>${standarkanRincianAdmin(p.rincian,String(p.jenis_campaign||"")==="program"||indukKategori(p.kategori)!=="Kesehatan").map(pos=>esc(pos[0])+": "+rupiah(pos[1])+(Array.isArray(pos[2])?"<br>"+pos[2].map(sub=>"&nbsp;&nbsp;- "+labelSubAdmin(sub)+": "+rupiah(normalSubAdmin(sub)[1])).join("<br>"):"")).join("<br>")||"-"}<br>
     <b>Cerita &amp; Latar Belakang Program:</b>
     <p style="white-space:pre-line;margin:6px 0">${esc(p.cerita||"")}</p>
     </div></details>
@@ -2125,7 +2136,7 @@ function unduhSlipPencairan(id){
   let sisaAwal=bersih-yayasan-platform;
   tahap.slice(0,nomor-1).forEach(x=>{ sisaAwal-=(x.nominal||0)+(x.admin_bank_transfer||0); });
   const sisaAkhir=sisaAwal-(p.nominal||0)-(p.admin_bank_transfer||0);
-  const rencana={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ rencana[r[0]]=Number(r[1])||0; });
+  const rencana={}; standarkanRincianAdmin(c.rincian,umumCampaignAdmin(c,c.rincian)).forEach(r=>{ rencana[r[0]]=Number(r[1])||0; });
   const cair={}, subCair={};
   (Array.isArray(p.rincian_pos)&&p.rincian_pos.length?p.rincian_pos:[[p.pos,p.nominal]]).forEach(r=>{
     cair[r[0]]=(cair[r[0]]||0)+(Number(r[1])||0);
@@ -2386,7 +2397,7 @@ function gambarPencairan(){
 }
 function gambarPosEditCair(p,c){
   if(!c) return "";
-  const nominal={}; standarkanRincianAdmin(c.rincian,programCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
+  const nominal={}; standarkanRincianAdmin(c.rincian,umumCampaignAdmin(c,c.rincian)).forEach(r=>{ nominal[r[0]]=Number(r[1])||0; });
   const terisi={}; (Array.isArray(p.rincian_pos)?p.rincian_pos:[]).forEach(r=>{ terisi[r[0]]=r[2]||[]; });
   if(!Object.keys(terisi).length&&p.pos&&nominal[p.pos]) terisi[p.pos]=[["",p.nominal||0]];
   return posUntukCampaign(c).map(nama=>{
