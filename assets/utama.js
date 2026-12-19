@@ -2445,6 +2445,65 @@ document.addEventListener("selectionchange",()=>{
   if(ed&&pilihan&&pilihan.rangeCount&&ed.contains(pilihan.anchorNode)&&ed.contains(pilihan.focusNode))
     rentangTerakhirCeritaPengajuan=pilihan.getRangeAt(0).cloneRange();
 });
+
+/* Toolbar melayang: saat teks cerita diblok, pilihan fitur yang sama
+   dengan toolbar di atas editor muncul dekat bloknya, jadi tidak perlu
+   menggerakkan kursor ke atas. Klik tombol tidak menghilangkan blok
+   (mousedown dicegah), dan posisinya mengikuti blok saat digulir. */
+(function(){
+  const tombol=[
+    ["B","Tebal",()=>formatCeritaPengajuan('bold') ,14],
+    ["I","Miring",()=>formatCeritaPengajuan('italic')],
+    ["Judul kecil","Judul kecil",()=>formatCeritaPengajuan('judul')],
+    ["\u2022 Poin","Daftar poin",()=>formatCeritaPengajuan('poin')],
+    ["Kutipan","Kutipan",()=>formatCeritaPengajuan('kutipan')],
+    ["Kecil","Huruf kecil",()=>ukuranCeritaPengajuan('kecil'),12],
+    ["Normal","Huruf normal",()=>ukuranCeritaPengajuan('normal')],
+    ["Besar","Huruf besar",()=>ukuranCeritaPengajuan('besar'),15],
+    ["Judul","Ukuran judul",()=>ukuranCeritaPengajuan('judul'),16],
+    ["Link","Link",()=>sisipLinkPengajuan()],
+    ["Sisipkan Foto","Sisipkan foto di posisi kursor terakhir",()=>document.getElementById('pjFotoSisipFile').click()]
+  ];
+  let bar=null;
+  function buatBar(){
+    bar=document.createElement("div");
+    bar.setAttribute("role","toolbar");
+    bar.setAttribute("aria-label","Format teks cerita");
+    bar.style.cssText="position:fixed;z-index:9999;display:none;flex-wrap:wrap;gap:4px;max-width:min(94vw,560px);padding:6px;background:#fff;border:1px solid #c9dde4;border-radius:12px;box-shadow:0 8px 24px rgba(10,90,132,.25)";
+    tombol.forEach(([label,judul,aksi,ukuran])=>{
+      const b=document.createElement("button");
+      b.type="button"; b.textContent=label; b.title=judul;
+      b.style.cssText="padding:6px 10px;border:0;border-radius:8px;background:#e8f2f7;color:#0a5a84;cursor:pointer;font-family:inherit;font-size:"+(ukuran||13)+"px";
+      b.addEventListener("mousedown",e=>e.preventDefault());
+      b.addEventListener("click",()=>{ aksi(); posisikan(); });
+      bar.appendChild(b);
+    });
+    document.body.appendChild(bar);
+  }
+  function rentangBlok(){
+    const ed=document.getElementById("pjCerita"), pilihan=window.getSelection();
+    if(!ed||!pilihan||!pilihan.rangeCount||pilihan.isCollapsed) return null;
+    if(!ed.contains(pilihan.anchorNode)||!ed.contains(pilihan.focusNode)) return null;
+    const r=pilihan.getRangeAt(0), kotak=r.getBoundingClientRect();
+    return (kotak.width||kotak.height)?kotak:null;
+  }
+  function posisikan(){
+    const kotak=rentangBlok();
+    if(!kotak){ if(bar) bar.style.display="none"; return; }
+    if(!bar) buatBar();
+    bar.style.display="flex"; bar.style.visibility="hidden";
+    const lebar=bar.offsetWidth, tinggi=bar.offsetHeight;
+    let kiri=kotak.left+kotak.width/2-lebar/2;
+    kiri=Math.max(8,Math.min(kiri,window.innerWidth-lebar-8));
+    let atas=kotak.top-tinggi-8;
+    if(atas<8) atas=kotak.bottom+8;
+    bar.style.left=kiri+"px"; bar.style.top=atas+"px";
+    bar.style.visibility="visible";
+  }
+  document.addEventListener("selectionchange",posisikan);
+  document.addEventListener("scroll",posisikan,true);
+  window.addEventListener("resize",posisikan);
+})();
 function sisipkanFotoDiKursorPengajuan(ed,url){
   ed.focus();
   const pilihan=window.getSelection();
