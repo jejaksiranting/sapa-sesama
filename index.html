@@ -789,6 +789,8 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
       </div>
     </div>
     <aside class="kotak-donasi" id="kotakDonasi" style="position:static">
+        <b style="color:var(--biru-gelap);display:block;margin-bottom:4px">1. Donasi Otomatis (Midtrans)</b>
+        <span style="font-size:13px;color:#3c4f5e;display:block;margin-bottom:10px">Cara tercepat: bayar lewat QRIS, e-wallet, atau transfer bank, donasi langsung tercatat otomatis.</span>
         <label for="dNominal" style="margin-top:0">Nominal donasi (Rp)</label>
         <div class="nominal" id="dPilihanNominal">
           <button data-n="10000">10 rb</button>
@@ -818,9 +820,9 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
         </div>
         <label for="dPesan">Doa / pesan kebaikan (opsional)</label>
         <textarea id="dPesan" rows="2" placeholder="Semoga lekas sembuh..."></textarea>
-        <button class="tombol tombol-merah" style="width:100%;margin-top:18px" onclick="kirimDonasi()">Lanjutkan Pembayaran</button>
+        <button class="tombol tombol-merah" style="width:100%;margin-top:18px" onclick="kirimDonasi()">Lanjutkan Pembayaran Otomatis</button>
         <div style="margin-top:16px;border:1.5px solid #bfe0d8;background:#f2faf7;border-radius:14px;padding:14px">
-          <b style="color:var(--biru-gelap)">Donasi Manual (Transfer Bank)</b>
+          <b style="color:var(--biru-gelap)">2. Donasi Manual (Transfer Bank BRI)</b>
           <p style="margin:6px 0 10px;color:#3c4f5e;font-size:14px;line-height:1.6">Transfer ke rekening yayasan berikut, lalu isi konfirmasi dan unggah bukti transfernya di bawah ini. Donasi tampil sesudah diperiksa dan disetujui Admin SAPA.</p>
           <div style="background:#fff;border:1px solid #d7e7f0;border-radius:12px;padding:12px;text-align:center">
             <div style="color:var(--abu);font-size:13px">BANK BRI</div>
