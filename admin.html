@@ -224,12 +224,17 @@
           <button type="button" class="btn btn-kecil" onclick="formatCerita('## ','')" title="Judul kecil">Judul kecil</button>
           <button type="button" class="btn btn-kecil" onclick="formatCerita('- ','')" title="Daftar poin">• Poin</button>
           <button type="button" class="btn btn-kecil" onclick="formatCerita('> ','')" title="Kutipan">Kutipan</button>
+          <span style="align-self:center;font-size:13px;font-weight:600;color:#0a5a84">Ukuran huruf:</span>
+          <button type="button" class="btn btn-kecil" style="font-size:12px" onmousedown="event.preventDefault()" onclick="ukuranCeritaAdmin('kecil')" title="Huruf kecil">Kecil</button>
+          <button type="button" class="btn btn-kecil" style="font-size:13px" onmousedown="event.preventDefault()" onclick="ukuranCeritaAdmin('normal')" title="Huruf normal">Normal</button>
+          <button type="button" class="btn btn-kecil" style="font-size:15px" onmousedown="event.preventDefault()" onclick="ukuranCeritaAdmin('besar')" title="Huruf besar">Besar</button>
+          <button type="button" class="btn btn-kecil" style="font-size:16px;font-weight:800" onmousedown="event.preventDefault()" onclick="ukuranCeritaAdmin('judul')" title="Ukuran judul">Judul</button>
           <button type="button" class="btn btn-kecil" onclick="sisipLinkCerita()" title="Link">Link</button>
           <label class="btn btn-kecil" style="cursor:pointer;margin:0">Sisipkan Foto<input id="cFotoSisipFile" type="file" accept="image/*" class="sembunyi" onchange="sisipFotoCerita()"></label>
           <span id="cFotoSisipStatus" style="align-self:center;font-size:13px;color:#5a7182"></span>
         </div>
         <div id="cCerita" contenteditable="true" style="min-height:480px;border:1.5px solid #c9dde4;border-radius:9px;padding:14px;font-size:15px;line-height:1.6;overflow-y:auto"></div>
-        <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata lalu klik B untuk tebal, I untuk miring, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
+        <small style="color:#6b7f8d">Tulis cerita program di sini. Blok kata atau paragraf lalu klik B untuk tebal, I untuk miring, Ukuran huruf Kecil/Normal/Besar/Judul, Link untuk tautan. Foto bebas di baris mana pun, maks 15 foto, otomatis maks 1 MB — foto langsung terlihat di sini.</small>
         <h4 style="margin:18px 0 4px;color:#0a5a84">Khusus Admin</h4>
         <div class="grid2">
           <div><label>Penggalang dana (tampil publik, mengikuti data di atas)</label><input id="cPenggalang" value="SAPA Tasikmalaya"></div>
@@ -637,7 +642,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=540"></script>
+<script src="assets/admin.js?v=542"></script>
 <script src="assets/admin-dana.js?v=540"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>

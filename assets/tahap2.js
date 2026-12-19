@@ -538,6 +538,15 @@ function renderCerita(teks){
     const label=isi.replace(/<[^>]+>/g,"").trim()||url;
     return "["+label+"]("+url+")";
   });
+  /* Span ukuran dari editor penggalang menjadi penanda teks baku;
+     hanya data-ukuran dikenal / font-size persis daftar baku. */
+  const petaPx={"13":"kecil","15":"normal","18":"besar","22":"judul"};
+  let sebelumUkuran;
+  do{
+    sebelumUkuran=t;
+    t=t.replace(/<span\b[^>]*?(?:data-ukuran=["'](kecil|normal|besar|judul)["']|style=["'][^"']*font-size\s*:\s*(13|15|18|22)px[^"']*["'])[^>]*>((?:(?!<\/?span\b)[\s\S])*?)<\/span>/gi,
+      function(m,dariData,px,isi){ return "[[ukuran:"+(dariData||petaPx[px])+"]]"+isi+"[[/ukuran]]"; });
+  }while(t!==sebelumUkuran);
   t=t.replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi,"**$2**")
      .replace(/<(i|em)>([\s\S]*?)<\/\1>/gi,"*$2*")
      .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi,"\n\n## $1\n\n")
@@ -562,7 +571,7 @@ function renderCerita(teks){
   t=t.replace(/\n{3,}/g,"\n\n").trim();
   // Escape penuh (termasuk kutip) sebelum markdown menjadi HTML, dan URL
   // foto/tautan divalidasi agar tidak bisa keluar dari atribut src/href.
-  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")
+  const hasil=t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")
     .replace(/\[\[foto:((?:https?:\/\/|assets\/)[^\]]+)\]\]/g,function(m,urlMentah){
       const url=urlAman(urlMentah.replace(/&amp;/g,"&"));
       if(!url) return "";
@@ -580,6 +589,23 @@ function renderCerita(teks){
     .replace(/^&gt; (.+)$/gm,'<span style="display:block;border-left:4px solid #0aa6bd;background:#f4f8fb;padding:10px 14px;margin:12px 0;font-style:italic">$1</span>')
     .replace(/^- (.+)$/gm,'<span style="display:block;padding-left:18px;text-indent:-12px">• $1</span>')
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
+  /* Penanda ukuran dirender hanya dengan gaya tetap daftar baku;
+     penanda tutup berlebih dibuang, yang belum tertutup ditutup. */
+  const gaya={kecil:"font-size:13px;line-height:1.55",normal:"font-size:15px;line-height:1.65",
+    besar:"font-size:18px;line-height:1.55",
+    judul:"display:block;font-size:22px;line-height:1.35;font-weight:800;color:var(--biru-gelap);margin:14px 0 6px"};
+  let keluar="",terakhir=0; const tumpukan=[];
+  const pola=/\[\[ukuran:(kecil|normal|besar|judul)\]\]|\[\[\/ukuran\]\]/g;
+  let cocok;
+  while((cocok=pola.exec(hasil))){
+    keluar+=hasil.slice(terakhir,cocok.index);
+    if(cocok[1]){ tumpukan.push(cocok[1]); keluar+='<span style="'+gaya[cocok[1]]+'">'; }
+    else if(tumpukan.length){ tumpukan.pop(); keluar+="</span>"; }
+    terakhir=pola.lastIndex;
+  }
+  keluar+=hasil.slice(terakhir);
+  while(tumpukan.length){ tumpukan.pop(); keluar+="</span>"; }
+  return keluar;
 }
 
 function pasangKegiatanRelawan(daftar,bergerak){
