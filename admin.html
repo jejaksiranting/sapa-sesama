@@ -318,6 +318,11 @@
       <div id="formDonasiManual" style="display:none;border:1px solid #bfe0d8;background:#f2faf7;border-radius:12px;padding:14px;margin-bottom:12px">
         <h4 style="margin:0 0 4px" id="dmJudulForm">Catat Donasi Manual</h4><input id="dmEditId" type="hidden">
         <p style="color:#5a7182;font-size:13px;margin:0 0 10px">Hanya catat donasi yang dananya sudah diterima (transfer langsung, tunai, atau cara lain di luar Midtrans). Donasi langsung tercatat sukses dan menambah terkumpul campaign-nya.</p>
+        <div style="background:#fff;border:1px solid #d7e7f0;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="flex:1;min-width:240px"><span style="color:#5a7182;font-size:13px">Rekening donasi manual yayasan</span><br><b style="font-size:18px;letter-spacing:.5px">BANK BRI 010001002052560</b><br><span style="font-size:13px;color:#3c4f5e">a.n. SAHABAT AMAL PEDULI SESAMA TASIKMALAYA</span></div>
+          <button type="button" class="btn btn-abu" onclick="salinRekeningManualAdmin()">Salin Nomor Rekening</button>
+          <span id="dmRekeningStatus" style="font-size:13px;color:#146c2e"></span>
+        </div>
         <label>Campaign / program — ketik nama penerima, judul, atau link <span style="color:#c0392b">(wajib diisi)</span></label>
         <input id="dmCampaignCari" list="daftarDmCampaign" placeholder="mis. Wahyu" oninput="pilihDmCampaign()" style="width:100%;padding:11px;border:1px solid #cfdde6;border-radius:10px">
         <datalist id="daftarDmCampaign"></datalist>
@@ -333,7 +338,7 @@
         </div>
         <div class="grid2">
           <div><label>Metode <span style="color:#c0392b">(wajib diisi)</span></label>
-            <select id="dmMetode"><option>Transfer Bank</option><option>Tunai</option><option>E-Wallet</option><option>QRIS Manual</option><option>Lainnya</option></select></div>
+            <select id="dmMetode"><option value="Transfer Bank">Transfer Bank (BRI)</option><option>Tunai</option><option>E-Wallet</option><option>QRIS Manual</option><option>Lainnya</option></select></div>
           <div><label>Bukti transfer/penerimaan (foto/PDF, maks 5 MB)</label><input id="dmBukti" type="file" accept="image/*,.pdf"></div>
         </div>
         <label>Doa / pesan donatur (bila ada)</label><input id="dmPesan" placeholder="Doa atau pesan yang menyertai donasi">
@@ -632,7 +637,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/admin.js?v=536"></script>
-<script src="assets/admin-dana.js?v=538"></script>
+<script src="assets/admin-dana.js?v=539"></script>
 <script src="assets/admin-atur.js?v=527"></script>
 </body>
 </html>

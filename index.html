@@ -819,6 +819,19 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
         <label for="dPesan">Doa / pesan kebaikan (opsional)</label>
         <textarea id="dPesan" rows="2" placeholder="Semoga lekas sembuh..."></textarea>
         <button class="tombol tombol-merah" style="width:100%;margin-top:18px" onclick="kirimDonasi()">Lanjutkan Pembayaran</button>
+        <div style="margin-top:16px;border:1.5px solid #bfe0d8;background:#f2faf7;border-radius:14px;padding:14px">
+          <b style="color:var(--biru-gelap)">Donasi Manual (Transfer Bank)</b>
+          <p style="margin:6px 0 10px;color:#3c4f5e;font-size:14px;line-height:1.6">Transfer ke rekening yayasan berikut, lalu konfirmasi lewat WhatsApp Admin SAPA beserta bukti transfernya agar donasimu dicatat untuk galang dana ini.</p>
+          <div style="background:#fff;border:1px solid #d7e7f0;border-radius:12px;padding:12px;text-align:center">
+            <div style="color:var(--abu);font-size:13px">BANK BRI</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:1px;color:#1c2b36">010001002052560</div>
+            <div style="font-size:13px;color:#3c4f5e">a.n. SAHABAT AMAL PEDULI SESAMA TASIKMALAYA</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <button type="button" class="tombol" style="padding:12px;background:#fff;color:var(--biru-gelap);border:1.5px solid var(--biru,#0a7ea4)" onclick="salinRekeningManual()">Salin Nomor Rekening</button>
+            <button type="button" class="tombol" style="padding:12px;background:#1faa6b;color:#fff" onclick="konfirmasiDonasiManualWA()">Konfirmasi via WhatsApp</button>
+          </div>
+        </div>
         <p id="dStatusDonasi" style="font-size:13px;color:var(--abu);margin-top:10px;text-align:center"></p>
     </aside>
   </div>
@@ -1380,8 +1393,8 @@ if(jalur.length>1&&dikenal.indexOf(jalur)===-1&&location.hash.indexOf("access_to
   <button data-hal="tentang" onclick="tampilHalaman('tentang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/></svg>Tentang</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/utama.js?v=536"></script>
-<script src="/assets/info.js?v=529"></script>
+<script src="/assets/utama.js?v=539"></script>
+<script src="/assets/info.js?v=539"></script>
 <script src="/assets/tahap2.js?v=536"></script>
 <script src="https://app.midtrans.com/snap/snap.js" data-client-key="Mid-client-VwQzDBTEvQ64uux1"></script><script>selesaikanRuteAwal();</script>
 </body>

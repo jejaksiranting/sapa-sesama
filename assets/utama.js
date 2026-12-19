@@ -7,6 +7,8 @@
    ============================================================ */
 const TAUTAN_MIDTRANS = "https://app.midtrans.com/payment-links/donasi-sapa-sesama-xI0mBH8w";
 const NOMOR_WA_YAYASAN = "6281214444922";
+/* Rekening donasi manual (transfer langsung) yayasan. */
+const REKENING_MANUAL = {bank:"BRI", nomor:"010001002052560", nama:"SAHABAT AMAL PEDULI SESAMA TASIKMALAYA"};
 const DANA_TERSALURKAN = 0; // total dana yang sudah disalurkan yayasan (diperbarui manual lewat Juno)
 /* Client Key Midtrans (kunci publik, aman tampil di website) — dipakai pada Tahap 2 untuk pembayaran Snap per galang dana. */
 const MIDTRANS_CLIENT_KEY = "Mid-client-VwQzDBTEvQ64uux1";
@@ -3524,6 +3526,36 @@ function namaTampilDonasi(){
     return String(samaran).trim().slice(0,60)||"Sahabat SAPA";
   }
   return ((document.getElementById("dNama")||{}).value||"").trim().slice(0,60)||"Hamba Allah";
+}
+async function salinRekeningManual(){
+  const status=document.getElementById("dStatusDonasi");
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(REKENING_MANUAL.nomor);
+    else{
+      const ta=document.createElement("textarea"); ta.value=REKENING_MANUAL.nomor;
+      ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    keteranganHasil(status,"berhasil","Nomor rekening BRI "+REKENING_MANUAL.nomor+" berhasil disalin. Silakan transfer, lalu konfirmasi lewat WhatsApp Admin SAPA beserta bukti transfernya.");
+  }catch(e){
+    keteranganHasil(status,"gagal","Nomor rekening belum berhasil disalin. Catat manual: BRI "+REKENING_MANUAL.nomor+" a.n. "+REKENING_MANUAL.nama+".");
+  }
+}
+function konfirmasiDonasiManualWA(){
+  const status=document.getElementById("dStatusDonasi");
+  if(!campaignAktif){ keteranganHasil(status,"perbaiki","Pilih galang dana terlebih dahulu, lalu konfirmasi donasi manualnya."); return; }
+  const nominal=Math.floor(Number(document.getElementById("dNominal").value||0));
+  const nama=namaTampilDonasi();
+  const pesan=(document.getElementById("dPesan")||{}).value||"";
+  const baris=[
+    "Assalamualaikum Admin SAPA, saya "+nama+" ingin konfirmasi donasi manual (transfer BRI) untuk galang dana \""+campaignAktif.judul+"\" (https://sapasesama.github.io/"+(campaignAktif.slug||campaignAktif.id)+").",
+    "Nominal: "+(nominal>=1000?rp(nominal):"(saya isi di bukti transfer)"),
+    "Rekening tujuan: BRI "+REKENING_MANUAL.nomor+" a.n. "+REKENING_MANUAL.nama,
+    pesan.trim()?("Doa/pesan: "+pesan.trim()):"",
+    "Bukti transfer saya lampirkan di chat ini. Mohon dicatat sebagai donasi manual. Terima kasih."
+  ].filter(Boolean).join("\n");
+  keteranganHasil(status,"berhasil","Terima kasih, "+nama+". Anda diarahkan ke WhatsApp Admin SAPA untuk konfirmasi donasi manual galang dana \""+campaignAktif.judul+"\". Lampirkan bukti transfernya di chat WhatsApp.");
+  window.open("https://wa.me/"+NOMOR_WA_YAYASAN+"?text="+encodeURIComponent(baris),"_blank","noopener");
 }
 function kirimDonasi(){
   const nominal=Math.floor(Number(document.getElementById("dNominal").value||0));

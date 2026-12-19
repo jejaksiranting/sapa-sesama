@@ -1,3 +1,18 @@
+const REKENING_MANUAL_ADMIN={bank:"BRI",nomor:"010001002052560",nama:"SAHABAT AMAL PEDULI SESAMA TASIKMALAYA"};
+async function salinRekeningManualAdmin(){
+  const status=document.getElementById("dmRekeningStatus");
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(REKENING_MANUAL_ADMIN.nomor);
+    else{
+      const ta=document.createElement("textarea"); ta.value=REKENING_MANUAL_ADMIN.nomor;
+      ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    if(status) status.textContent="Nomor rekening BRI "+REKENING_MANUAL_ADMIN.nomor+" berhasil disalin.";
+  }catch(e){
+    if(status) status.textContent="Belum berhasil disalin. Catat manual: BRI "+REKENING_MANUAL_ADMIN.nomor+" a.n. "+REKENING_MANUAL_ADMIN.nama+".";
+  }
+}
 async function muatDonasi(){
   const { data, error } = await bacaRpcAdmin("donasi_admin_lengkap",{},()=>
     sb.from("donations").select("*, campaigns(judul,slug,nama_penerima,alamat_penerima,wilayah_tampil)").order("id",{ascending:false}).limit(1000));
